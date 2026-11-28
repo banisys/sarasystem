@@ -28,6 +28,7 @@ import SessionExamFields from '../Components/SessionExamFields.vue';
 import SessionExamSettingsDialog from '../Components/SessionExamSettingsDialog.vue';
 import { formatDateTime } from '../format.js';
 
+const embedded = typeof window !== 'undefined' && window.self !== window.top;
 const props = defineProps({ context: Object, banks: Array, exams: Array, results: Object, settings_form: Object });
 const page = usePage();
 const examListTitle = 'آزمون ساخته‌شده';
@@ -146,14 +147,14 @@ function remove() {
 </script>
 
 <template>
-    <AppLayout>
+    <AppLayout :embedded="embedded">
         <Head :title="examListTitle" />
         <div class="space-y-6">
             <UiPageHeader
                 :title="examListTitle"
                 :description="context.title"
                 icon="clipboard"
-                :back-href="context.back_url"
+                :back-href="embedded ? undefined : context.back_url"
                 full-page-back
                 :back-label="`بازگشت به ${context.host_label}`"
             >

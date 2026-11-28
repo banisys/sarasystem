@@ -12,12 +12,13 @@ import PanelIcon from '@/Components/PanelIcon.vue';
 import { Head, useForm } from '@inertiajs/vue3';
 import AppLayout from '@/Layouts/AppLayout.vue';
 
+const embedded = typeof window !== 'undefined' && window.self !== window.top;
 const props = defineProps({ title: String, name: String, status: String, can_grade: Boolean, back_url: String, save_url: String, answers: Array });
 const form = useForm({ scores: Object.fromEntries(props.answers.filter(answer => answer.requires_manual_grading).map(answer => [answer.id, answer.score])) });
 </script>
 
 <template>
-    <AppLayout>
+    <AppLayout :embedded="embedded">
         <Head title="پاسخ‌ها و تصحیح" />
         <div class="grid gap-4 sm:gap-5">
             <UiPageHeader :title="title" :description="name" icon="pencil" :back-href="back_url" back-label="آزمون‌های جلسه">

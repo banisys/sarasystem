@@ -14,7 +14,7 @@ import TutorialBar from '@/Components/TutorialBar.vue';
 import PanelNavigation from './PanelNavigation.vue';
 import { useProfileTheme } from './useProfileTheme.js';
 
-defineProps({ fullWidth: Boolean });
+defineProps({ fullWidth: Boolean, embedded: Boolean });
 
 const page = usePage();
 const impersonator = computed(() => page.props.auth.impersonator);
@@ -70,6 +70,7 @@ function leaveImpersonation() {
             </div>
 
             <ElDrawer
+                v-if="!embedded"
                 v-model="menuOpen" title="منوی پنل کاربری" direction="rtl"
                 size="min(20rem, calc(100% - 1.5rem))" :with-header="false" destroy-on-close
             >
@@ -83,7 +84,7 @@ function leaveImpersonation() {
             </ElDrawer>
 
             <ElContainer direction="vertical">
-                <ElHeader height="auto" class="sticky top-0 z-30 flex min-h-16 items-center justify-between border-b border-ui-line bg-ui-surface px-4! lg:hidden">
+                <ElHeader v-if="!embedded" height="auto" class="sticky top-0 z-30 flex min-h-16 items-center justify-between border-b border-ui-line bg-ui-surface px-4! lg:hidden">
                     <PanelButton variant="outline" aria-haspopup="dialog" :aria-expanded="menuOpen" aria-label="باز کردن منوی پنل" @click="menuOpen = true">
                         <PanelIcon name="menu" class="size-5" />
                     </PanelButton>
@@ -95,9 +96,9 @@ function leaveImpersonation() {
                     </PanelButton>
                 </ElHeader>
 
-                <ElContainer class="mx-auto w-full items-start px-4 py-6 sm:px-6 lg:gap-6 lg:px-8 lg:py-8"
-                    :class="{ 'max-w-7xl': !fullWidth }">
-                    <ElAside class="hidden overflow-visible! [--el-aside-width:16rem] lg:sticky lg:top-8 lg:block xl:[--el-aside-width:17.5rem]">
+                <ElContainer class="mx-auto w-full items-start"
+                    :class="embedded ? 'p-3 sm:p-4' : ['px-4 py-6 sm:px-6 lg:gap-6 lg:px-8 lg:py-8', { 'max-w-7xl': !fullWidth }]">
+                    <ElAside v-if="!embedded" class="hidden overflow-visible! [--el-aside-width:16rem] lg:sticky lg:top-8 lg:block xl:[--el-aside-width:17.5rem]">
                         <PanelCard class="h-[min(48rem,calc(100dvh-4rem))] [--panel-card-overflow:hidden]" body-class="h-full">
                             <PanelNavigation>
                                 <template #appearance>

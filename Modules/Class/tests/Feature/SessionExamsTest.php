@@ -10,6 +10,7 @@ use Inertia\Testing\AssertableInertia;
 use Livewire\Livewire;
 use Modules\Class\Enums\SessionKind;
 use Modules\Class\Enums\SessionStatus;
+use Modules\Class\Filament\Resources\ClassSessions\Pages\ViewClassSession;
 use Modules\Class\Models\ClassMember;
 use Modules\Class\Models\ClassRole;
 use Modules\Class\Models\Classroom;
@@ -72,6 +73,21 @@ class SessionExamsTest extends TestCase
         Question::factory()->for($this->tenant)->descriptive()->create(['owner_id' => $this->teacher->id, 'score' => 4, 'model_answer' => 'راه‌حل نمونه'])->banks()->attach($this->bank);
         $this->template = Exam::factory()->for($this->tenant)->create(['max_attempts' => 1, 'total_score' => 20]);
         $this->template->sections()->create(['question_bank_id' => $this->bank->id, 'question_count' => 1]);
+    }
+
+    public function test_admin_session_opens_its_exam_context_in_a_modal(): void
+    {
+        $this->actingInPanel(User::factory()->superAdmin()->create(), $this->tenant);
+
+        $page = Livewire::test(ViewClassSession::class, ['record' => $this->session->id])
+            ->mountAction('sessionExams')
+            ->assertActionMounted('sessionExams');
+
+        $action = $page->instance()->getMountedAction();
+        $this->assertNull($action->getUrl());
+        $content = $action->getModalContent()->render();
+        $this->assertStringContainsString('<iframe', $content);
+        $this->assertStringContainsString(route('exams.context', ['class-session', $this->session->id], absolute: false).'"', $content);
     }
 
     public function test_generating_exams_creates_independent_attempts_per_session(): void

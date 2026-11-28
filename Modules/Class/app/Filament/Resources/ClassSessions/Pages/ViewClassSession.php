@@ -11,6 +11,7 @@ use Filament\Schemas\Components\View as SchemaView;
 use Filament\Schemas\Schema;
 use Filament\Support\Colors\Color;
 use Filament\Support\Enums\Size;
+use Filament\Support\Enums\Width;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Contracts\View\View;
@@ -117,8 +118,11 @@ class ViewClassSession extends ViewRecord
                     ->label('آزمون‌های جلسه')
                     ->icon(Heroicon::OutlinedDocumentText)
                     ->color(Color::Teal)
-                    ->url($url)
-                    ->openUrlInNewTab();
+                    ->modalHeading('آزمون‌های جلسه')
+                    ->modalWidth(Width::SevenExtraLarge)
+                    ->modalSubmitAction(false)
+                    ->modalCancelAction(false)
+                    ->modalContent(fn (): View => view('class::filament.session-exams-modal', ['url' => $url]));
             }
         }
 
