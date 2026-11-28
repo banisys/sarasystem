@@ -79,6 +79,11 @@ class MyClassesTest extends TestCase
     {
         $other = Classroom::factory()->for($this->west)->create();
         ClassSession::factory()->create(['classroom_id' => $other->id, 'starts_at' => '2026-11-01 10:00', 'ends_at' => '2026-11-01 11:00']);
+        ClassSession::factory()->create([
+            'classroom_id' => $this->classroom->id,
+            'starts_at' => '2026-10-31 08:30',
+            'ends_at' => '2026-10-31 09:30',
+        ]);
         Holiday::factory()->for($this->west)->create(['title' => 'اردو', 'starts_on' => '2026-11-04', 'ends_on' => '2026-11-04']);
 
         $this->travelTo(CarbonImmutable::parse('2026-10-31 08:30'));
@@ -87,6 +92,12 @@ class MyClassesTest extends TestCase
             ->component('Class::Index')
             ->where('calendar.view', 'week')
             ->has('calendar.days', 7)
+            ->where('calendar.hours', range(8, 17))
+            ->where('calendar.days.0.sessions.0.top', 0)
+            ->where('calendar.days.0.sessions.0.height', 15)
+            ->where('calendar.days.0.sessions.0.inline_end', 50)
+            ->where('calendar.days.0.sessions.1.top', 5)
+            ->where('calendar.days.0.sessions.1.inline_start', 50)
             ->where('calendar.days.0.date', '2026-10-31')
             ->where('calendar.days.0.sessions.0.class', 'هفتم الف')
             ->where('calendar.days.0.sessions.0.time', '08:00–09:30')

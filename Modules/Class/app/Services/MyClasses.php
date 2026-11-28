@@ -160,6 +160,7 @@ class MyClasses
             ->when($subjectId !== null, fn (Builder $query) => $query->where('subject_id', $subjectId))
             ->with(['classroom.onlineRooms.server', 'subject', 'teachers', 'substitutes'])
             ->orderBy('starts_at')
+            ->orderBy('class_sessions.id')
             ->get();
 
         if ($mode !== null) {
@@ -177,10 +178,14 @@ class MyClasses
                 'day_number' => (int) self::jalali($day, 'j'),
                 'label' => self::jalali($day, 'l j F'),
                 'is_today' => $day->isToday(),
+                'is_friday' => $day->dayOfWeek === Weekday::Friday->value,
                 'holiday' => $holidays->first(fn (Holiday $holiday): bool => $day->betweenIncluded($holiday->starts_on, $holiday->ends_on))?->title,
                 'sessions' => $sessions
                     ->filter(fn (ClassSession $session): bool => $session->starts_at->isSameDay($day))
-                    ->map(fn (ClassSession $session): array => $this->sessionCard($session, $attendance->get($session->getKey()), $submissions->get($session->getKey())))
+                    ->map(fn (ClassSession $session): array => [
+                        ...$this->sessionCard($session, $attendance->get($session->getKey()), $submissions->get($session->getKey())),
+                        ...($view === 'week' ? SessionCalendar::timelineMinutes($session) : []),
+                    ])
                     ->values()
                     ->all(),
             ];
@@ -201,7 +206,7 @@ class MyClasses
                 'subjects' => $subjects->map(fn (string $label, int $value): array => ['value' => $value, 'label' => $label])->values()->all(),
                 'modes' => array_map(fn (ClassMode $mode): array => ['value' => $mode->value, 'label' => $mode->getLabel()], ClassMode::cases()),
             ],
-            'days' => $days,
+            ...($view === 'week' ? app(SessionCalendar::class)->layoutTimeline($days, $sessions) : ['days' => $days]),
         ];
     }
 

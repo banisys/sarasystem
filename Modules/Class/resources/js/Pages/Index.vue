@@ -46,7 +46,16 @@ const sessionToneClass = {
 const liveTagClass = '[--el-tag-bg-color:var(--color-violet-50)]! [--el-tag-border-color:var(--color-violet-300)]! [--el-tag-text-color:var(--color-violet-800)]! panel-dark:[--el-tag-bg-color:var(--color-violet-950)]! panel-dark:[--el-tag-border-color:var(--color-violet-700)]! panel-dark:[--el-tag-text-color:var(--color-violet-200)]!';
 const examTagClass = '[--el-tag-bg-color:var(--color-fuchsia-700)]! [--el-tag-border-color:transparent]! [--el-tag-text-color:white]! panel-dark:[--el-tag-bg-color:var(--color-fuchsia-300)]! panel-dark:[--el-tag-text-color:var(--color-fuchsia-950)]!';
 
-const visibleDays = computed(() => (props.calendar.view === 'week' ? props.calendar.days : props.calendar.days.filter((day) => day.sessions.length || day.holiday || day.is_today)));
+const visibleDays = computed(() => props.calendar.days.filter((day) => day.sessions.length || day.holiday || day.is_today));
+
+function sessionPosition(session) {
+    return {
+        top: `${session.top}%`,
+        height: `${session.height}%`,
+        insetInlineStart: `calc(${session.inline_start}% + 0.25rem)`,
+        insetInlineEnd: `calc(${session.inline_end}% + 0.25rem)`,
+    };
+}
 
 function at(date, view = props.calendar.view, { classroom, subject, mode } = props.calendar.filters) {
     return route('my-classes.index', { view, date, classroom, subject, mode, ...forWard.value });
@@ -191,8 +200,58 @@ function setFilter(key, value) {
                     </PanelCard>
                 </div>
 
-                <!-- Day and week (and month on small screens): one block per day. -->
-                <div class="grid gap-3" :class="calendar.view === 'month' ? 'md:hidden' : ''">
+                <div v-if="calendar.view === 'week'" class="min-w-0 overflow-x-auto rounded-md focus-visible:outline-2 focus-visible:outline-brand-700"
+                    tabindex="0" role="region" aria-label="جدول ساعتی هفته">
+                    <div class="grid min-w-[52rem] grid-cols-[3.5rem_repeat(7,minmax(0,1fr))]">
+                        <div />
+                        <Link v-for="day in calendar.days" :key="day.date" :href="at(day.date, 'day')"
+                            :aria-current="day.is_today ? 'date' : undefined"
+                            class="flex flex-col items-center justify-center gap-0.5 rounded-t-lg border-b border-ui-line px-1 py-2 text-center text-sm font-semibold focus-visible:outline-2 focus-visible:outline-brand-700"
+                            :class="day.is_today ? 'bg-brand-50 text-brand-700' : (day.is_friday || day.holiday ? 'text-red-600 panel-dark:text-red-300' : 'text-ui-ink')">
+                            {{ day.label }}
+                            <span v-if="day.holiday" class="max-w-full truncate rounded bg-ui-canvas px-1.5 text-[11px] text-ui-muted">{{ day.holiday }}</span>
+                        </Link>
+
+                        <div class="relative" :style="{ height: `${calendar.hours.length * 3.5}rem` }">
+                            <bdi v-for="(hour, index) in calendar.hours" :key="hour" dir="ltr"
+                                class="absolute inset-s-0 text-[11px] tabular-nums text-ui-muted"
+                                :class="{ '-translate-y-1/2': index > 0 }"
+                                :style="{ top: `${index * 3.5}rem` }">{{ String(hour).padStart(2, '0') }}:00</bdi>
+                        </div>
+                        <div v-for="day in calendar.days" :key="day.date" class="relative border-s border-ui-line"
+                            :class="day.holiday ? 'bg-ui-canvas' : (day.is_today ? 'bg-brand-50/50' : '')">
+                            <div v-for="(hour, index) in calendar.hours" :key="hour" aria-hidden="true"
+                                class="absolute inset-x-0 border-t border-dashed border-ui-line"
+                                :style="{ top: `${index * 3.5}rem` }" />
+
+                            <Link v-for="session in day.sessions" :key="session.id" :href="sessionUrl(session)"
+                                class="absolute z-10 flex flex-col overflow-hidden rounded-md border-s-4 px-2 py-1 text-xs shadow-sm focus-visible:z-20 focus-visible:outline-2 focus-visible:outline-brand-700"
+                                :class="sessionToneClass[session.tone]"
+                                :style="sessionPosition(session)"
+                                :title="[session.title ?? session.class, session.subject, session.time, session.kind_label, session.tone_label].filter(Boolean).join(' · ')">
+                                <span class="flex items-center gap-1 font-semibold">
+                                    <span class="truncate" :class="{ 'line-through': session.tone === 'cancelled' }">{{ session.title ?? session.class }}</span>
+                                    <span v-if="session.is_live" class="relative size-2.5 shrink-0 text-violet-600 panel-dark:text-violet-300" :aria-label="session.tone_label">
+                                        <span class="absolute inset-0 rounded-full bg-current motion-safe:animate-ping" />
+                                        <span class="absolute inset-0 rounded-full bg-current" />
+                                    </span>
+                                </span>
+                                <span class="flex flex-wrap items-center gap-x-1.5 opacity-85">
+                                    <bdi dir="ltr" class="tabular-nums">{{ session.time }}</bdi>
+                                    <span v-if="session.is_exam" class="rounded bg-fuchsia-700 px-1 text-white panel-dark:bg-fuchsia-300 panel-dark:text-fuchsia-950">{{ session.kind_label }}</span>
+                                    <span v-else-if="session.kind_label !== 'عادی'">{{ session.kind_label }}</span>
+                                    <span>{{ session.mode_label }}</span>
+                                </span>
+                                <span v-if="session.subject || session.title || session.teacher" class="truncate">{{ [session.title ? session.class : null, session.subject, session.teacher].filter(Boolean).join(' · ') }}</span>
+                                <span v-if="session.my_attendance" class="truncate">{{ session.my_attendance }}</span>
+                                <span v-if="session.my_homework || session.has_homework" class="truncate">{{ session.my_homework ?? 'تکلیف دارد' }}</span>
+                            </Link>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Day and month on small screens: one block per day. -->
+                <div v-else class="grid gap-3" :class="calendar.view === 'month' ? 'md:hidden' : ''">
                     <PanelEmpty v-if="!visibleDays.length" description="جلسه‌ای در این بازه نیست." />
 
                     <PanelCard

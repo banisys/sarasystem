@@ -23,6 +23,7 @@ Defining scope of the redesign: which LMS features to keep, drop and add.
 - Decide how modules ship Inertia pages (resolver for `Module::Page` names, module Vite configs via `vite-module-loader.js`).
 
 ## Done
+- 2026-11-28 — Matched the user-panel weekly calendar to the admin hourly grid and reused its session placement.
 - 2026-11-28 — Opened teaching session exams in an admin modal with the existing Exam context and grading screens ([ADR 0167](decisions/0167-admin-session-exams-modal.md)).
 - 2026-11-27 — Standardized user-panel page headings to match the course detail page. The frontend build passed, and the course list and detail preview both measured 20px on mobile and 24px on desktop.
 - 2026-11-27 — Made syllabus lesson codes copyable by mouse and keyboard. The frontend build passed, and clipboard contents and course-page navigation were verified in the browser with sample lessons.

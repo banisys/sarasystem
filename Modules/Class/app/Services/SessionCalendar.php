@@ -201,13 +201,23 @@ class SessionCalendar
             return [...$calendar, 'leading_blanks' => Weekday::from($period['first']->dayOfWeek)->position(), 'days' => $days];
         }
 
-        [$fromHour, $toHour] = $this->hours($sessions);
-
         if ($view === 'day') {
             $calendar['mini_month'] = $this->miniMonth($query, $tenant, $date);
         }
 
-        return [...$calendar, 'days' => array_map(fn (array $day): array => [
+        return [...$calendar, ...$this->layoutTimeline($days, $sessions)];
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $days
+     * @param  Collection<int, ClassSession>  $sessions
+     * @return array{days: list<array<string, mixed>>, hours: list<int>}
+     */
+    public function layoutTimeline(array $days, Collection $sessions): array
+    {
+        [$fromHour, $toHour] = $this->hours($sessions);
+
+        return ['days' => array_map(fn (array $day): array => [
             ...$day,
             'sessions' => $this->timeline($day['sessions'], $fromHour * 60, $toHour * 60),
         ], $days), 'hours' => range($fromHour, $toHour - 1)];
@@ -293,6 +303,16 @@ class SessionCalendar
         ];
     }
 
+    /** @return array{start_minute: int, end_minute: int} */
+    public static function timelineMinutes(ClassSession $session): array
+    {
+        return [
+            'start_minute' => $session->starts_at->hour * 60 + $session->starts_at->minute,
+            // A session ending after midnight is drawn to the end of its day.
+            'end_minute' => $session->ends_at->isSameDay($session->starts_at) ? $session->ends_at->hour * 60 + $session->ends_at->minute : 24 * 60,
+        ];
+    }
+
     /**
      * @return array<string, mixed>
      */
@@ -302,9 +322,7 @@ class SessionCalendar
             ...($this->extra ? ($this->extra)($session) : []),
             'id' => $session->getKey(),
             'time' => $session->starts_at->format('H:i').'–'.$session->ends_at->format('H:i'),
-            'start_minute' => $session->starts_at->hour * 60 + $session->starts_at->minute,
-            // A session ending after midnight is drawn to the end of its day.
-            'end_minute' => $session->ends_at->isSameDay($session->starts_at) ? $session->ends_at->hour * 60 + $session->ends_at->minute : 24 * 60,
+            ...self::timelineMinutes($session),
             'custom_title' => $session->title,
             'title' => $session->title ?? $session->subject?->title ?? 'جلسه',
             'classroom' => $session->classroom?->title,
