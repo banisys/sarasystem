@@ -145,7 +145,7 @@ async function save(fixOrder = false) {
         <PanelButton variant="outline-brand" circle title="پیش‌نمایش سؤال‌ها" aria-label="پیش‌نمایش سؤال‌ها" aria-haspopup="dialog" @click="open">
             <PanelIcon name="clipboard" class="size-5" />
         </PanelButton>
-        <PanelDialog v-model="previewOpen" title="پیش‌نمایش سؤال‌ها" :busy="reorder.processing" @close="close">
+        <PanelDialog v-model="previewOpen" class="exam-question-preview-dialog" title="پیش‌نمایش سؤال‌ها" :busy="reorder.processing" @close="close">
             <div class="space-y-3">
                 <p class="wrap-break-word text-sm text-ui-muted">{{ exam.title }}</p>
                 <p v-if="preview.processing" class="text-sm text-gray-600 panel-dark:text-ui-muted" role="status">در حال دریافت سؤال‌ها…</p>

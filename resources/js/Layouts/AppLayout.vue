@@ -14,7 +14,10 @@ import TutorialBar from '@/Components/TutorialBar.vue';
 import PanelNavigation from './PanelNavigation.vue';
 import { useProfileTheme } from './useProfileTheme.js';
 
-defineProps({ fullWidth: Boolean, embedded: Boolean });
+const props = defineProps({ fullWidth: Boolean, embedded: Boolean });
+const adminFrame = props.embedded && typeof window !== 'undefined'
+    ? window.frameElement?.closest('iframe[data-admin-exam-frame]')
+    : null;
 
 const page = usePage();
 const impersonator = computed(() => page.props.auth.impersonator);
@@ -22,6 +25,9 @@ const homeUrl = computed(() => page.props.panelHome ?? route('dashboard'));
 const menuOpen = ref(false);
 const overlays = useTemplateRef('profile-overlays');
 const { theme, toggleTheme } = useProfileTheme();
+const panelTheme = computed(() => adminFrame
+    ? (adminFrame.ownerDocument.documentElement.classList.contains('dark') ? 'dark' : 'light')
+    : theme.value);
 
 watch([overlays, () => page.flash], ([container, flash]) => {
     if (!container || !flash?.status) return;
@@ -56,7 +62,7 @@ function leaveImpersonation() {
 
 <template>
     <ElConfigProvider :locale="fa" size="large">
-        <div class="profile-panel min-h-screen bg-ui-canvas text-ui-ink" :data-profile-theme="theme">
+        <div class="profile-panel min-h-screen bg-ui-canvas text-ui-ink" :data-profile-theme="panelTheme" :data-admin-exam-frame="adminFrame ? '' : undefined">
             <div id="profile-overlays" ref="profile-overlays" class="relative" />
             <TutorialBar :action="PanelButton" />
             <div
@@ -97,7 +103,7 @@ function leaveImpersonation() {
                 </ElHeader>
 
                 <ElContainer class="mx-auto w-full items-start"
-                    :class="embedded ? 'p-3 sm:p-4' : ['px-4 py-6 sm:px-6 lg:gap-6 lg:px-8 lg:py-8', { 'max-w-7xl': !fullWidth }]">
+                    :class="embedded ? 'p-1' : ['px-4 py-6 sm:px-6 lg:gap-6 lg:px-8 lg:py-8', { 'max-w-[88rem]': !fullWidth }]">
                     <ElAside v-if="!embedded" class="hidden overflow-visible! [--el-aside-width:16rem] lg:sticky lg:top-8 lg:block xl:[--el-aside-width:17.5rem]">
                         <PanelCard class="h-[min(48rem,calc(100dvh-4rem))] [--panel-card-overflow:hidden]" body-class="h-full">
                             <PanelNavigation>

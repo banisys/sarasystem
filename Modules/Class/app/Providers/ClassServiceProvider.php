@@ -12,8 +12,12 @@ use App\Models\User;
 use App\Support\ClassRoster;
 use App\UserPanel\UserPanel;
 use Filament\Actions\Action;
+use Filament\Support\Facades\FilamentView;
 use Filament\Support\Icons\Heroicon;
+use Filament\View\PanelsRenderHook;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\HtmlString;
+use Modules\Class\Filament\Resources\Classrooms\Pages\ClassSessions;
 use Modules\Class\Filament\Resources\ClassSessions\Pages\LearnerSessions;
 use Modules\Class\Filament\Resources\ClassSessions\Pages\TeacherSessions;
 use Modules\Class\Models\Term;
@@ -61,6 +65,12 @@ class ClassServiceProvider extends ModuleServiceProvider
     public function boot(): void
     {
         parent::boot();
+
+        FilamentView::registerRenderHook(
+            PanelsRenderHook::PAGE_HEADER_ACTIONS_AFTER,
+            fn (): HtmlString => new HtmlString('<div id="class-calendar-header-actions"></div>'),
+            scopes: [ClassSessions::class],
+        );
 
         if (Module::isEnabled('Exam')) {
             app(ExamContexts::class)->register(

@@ -115,9 +115,14 @@ html:not(.dark) .fi-sidebar {
     @apply gap-y-4;
 }
 
+.fi-page-header-main-ctn:has(> .fi-header #class-calendar-header-actions) {
+    @apply gap-y-1;
+}
+
 /* Neutral glass for page and table header actions, including dropdown triggers. */
 :is(
     .fi-page-header-main-ctn:has(> .fi-page-main > .fi-page-content .fi-ta) > .fi-header > .fi-header-actions-ctn,
+    .fi-header-actions-ctn > #class-calendar-header-actions,
     .fi-ta-header > .fi-ta-actions,
     .fi-ta-header-toolbar > .fi-ta-actions
 ) .fi-btn:not(.fi-dropdown-panel *, .fi-modal *, [aria-pressed], label) {
@@ -130,6 +135,14 @@ html:not(.dark) .fi-sidebar {
     &.fi-force-enabled,
     &:not(.fi-disabled, [disabled]) {
         @apply hover:bg-white/90 hover:text-gray-950 focus-visible:ring-gray-500/50 dark:hover:bg-white/10 dark:hover:text-white dark:focus-visible:ring-gray-400/60;
+    }
+}
+
+.fi-header:has(#class-calendar-header-actions .fi-btn) {
+    @apply max-sm:flex-row max-sm:items-center max-sm:justify-between;
+
+    & > div:first-child {
+        @apply max-sm:min-w-0;
     }
 }
 
@@ -150,7 +163,7 @@ html:not(.dark) .fi-sidebar {
 }
 
 .sara-sidebar-filters {
-    @apply absolute inset-0 z-10 bg-white dark:bg-gray-900;
+    @apply absolute inset-0 z-10 bg-white dark:bg-[#1e293b];
 
     & .sara-sidebar-filter-form {
         @apply grid h-full min-h-0 grid-rows-[auto_minmax(0,1fr)_auto];
@@ -173,7 +186,11 @@ html:not(.dark) .fi-sidebar {
         }
 
         & .fi-ta-filters-actions-ctn {
-            @apply flex-col items-stretch border-t;
+            @apply flex-col items-stretch border-t pb-6;
+
+            & > .fi-btn:first-child {
+                @apply py-3;
+            }
         }
     }
 }
@@ -357,6 +374,14 @@ html:not(.dark) .fi-modal > .fi-modal-close-overlay {
     flex: 1;
 }
 
+.fi-modal.fi-modal-fullscreen > .fi-modal-window-ctn > .fi-modal-window > .fi-modal-content:has(> iframe[data-admin-exam-frame]) {
+    @apply min-h-0 overflow-hidden;
+
+    & > iframe {
+        @apply h-0 min-h-0 flex-1;
+    }
+}
+
 /* A refused file in SpreadsheetImportAction: «نوع فایل نامعتبر» alone, without FilePond's list of MIME types (ADR 0063). */
 .fi-spreadsheet-upload .filepond--item[data-filepond-item-state*='invalid'] .filepond--file-status-sub {
     display: none;
@@ -387,4 +412,22 @@ html.dark .fi-ta-row[data-clicked-row] {
 
 html.dark .fi-ta-ctn .table-row-pinned {
     background-color: color-mix(in oklab, var(--primary-500) 21%, var(--gray-900));
+}
+
+.session-attendance-roster {
+    & .fi-fo-repeater-items {
+        @apply gap-2;
+    }
+
+    & .fi-fo-repeater-item-content {
+        @apply p-3;
+
+        & > .fi-sc {
+            @apply items-center gap-2;
+        }
+    }
+
+    & .fi-fo-toggle-buttons.fi-inline {
+        @apply gap-2;
+    }
 }

@@ -30,7 +30,7 @@ The legacy LMS keeps it in `schl_activity_session_attendance`:
   - `refusal()` / `canTake()`;
   - `record()`, which refuses users who are not on the list and marks the session «برگزارشده» (held). A held session is no longer rebuilt by its schedule.
 - **Admin:**
-  - Row action «حضور و غیاب» in a class's «جلسه‌ها» tab and in «کلاس‌ها → جلسه‌ها»: one row per attendee, filled with what was recorded, otherwise «حاضر».
+  - Row action «حضور و غیاب» in a class's «جلسه‌ها» tab and in «کلاس‌ها → جلسه‌ها»: one compact row per attendee on desktop, stacked fields on smaller screens, and a sticky save footer. Each row starts with its recorded status or «حاضر».
   - The sessions lists show «حاضر X · غایب Y».
   - The «اعضا» tab shows each attendee's absences (and excused ones) and lateness in the class.
 - **Demo:** the demo `teacher`, `supervisor` and `supporter` roles can view classes and the sessions list so they can take attendance.

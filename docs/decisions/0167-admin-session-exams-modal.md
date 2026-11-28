@@ -14,7 +14,7 @@ Staff need to use the session exam tools without leaving the teaching session’
 
 ## Decision
 
-Embed the same-origin Exam context in a Filament modal. Its list and review pages use the profile styles and overlay target with a compact layout when framed. The existing context routes own all access, branch selection, and form submissions.
+Embed the same-origin Exam context in a Filament modal. Its list and review pages use a compact layout when framed, apply the admin palette and theme, and retain the overlay target for forms and menus. The existing context routes own all access, branch selection, and form submissions.
 
 ## Consequences
 

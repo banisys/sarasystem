@@ -12,8 +12,8 @@ use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TimePicker;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Components\Actions;
+use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
-use Filament\Support\Enums\Alignment;
 use Filament\Support\Enums\Size;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
@@ -72,16 +72,20 @@ class SessionsRelationManager extends RelationManager
     public function content(Schema $schema): Schema
     {
         return $schema->components([
-            Actions::make([
-                ActionGroup::make([
-                    $this->addScheduleAction(),
-                    $this->addExamScheduleAction(),
-                    $this->addSessionAction(),
+            View::make('class::filament.session-calendar-header-actions')
+                ->schema([
+                    Actions::make([
+                        ActionGroup::make([
+                            $this->addScheduleAction(),
+                            $this->addExamScheduleAction(),
+                            $this->addSessionAction(),
+                        ])
+                            ->label('افزودن')
+                            ->icon(Heroicon::OutlinedPlus)
+                            ->button(),
+                    ]),
                 ])
-                    ->label('افزودن')
-                    ->icon(Heroicon::OutlinedPlus)
-                    ->button(),
-            ])->alignment(Alignment::End),
+                ->hidden(fn (View $component): bool => $component->getChildSchema()->getComponents() === []),
             $this->sessionCalendarComponent(
                 Subject::definedSubjects()
                     ->whereIn('id', $this->classroom()->sessions()->select('subject_id'))

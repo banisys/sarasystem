@@ -162,6 +162,7 @@ function setFilter(key, value) {
                         v-for="day in calendar.days"
                         :key="day.date"
                         body-class="grid min-h-24 content-start gap-1 text-xs [--el-card-padding:0.5rem]"
+                        class="[--radius-ui:0.625rem]"
                         :class="[day.is_today ? '[--panel-card-border:var(--color-brand-500)]' : '', day.holiday ? '[--panel-card-bg:var(--color-red-50)] panel-dark:[--panel-card-bg:var(--color-red-950)]' : '']"
                     >
                         <Link
@@ -176,7 +177,7 @@ function setFilter(key, value) {
                             v-for="session in day.sessions"
                             :key="session.id"
                             :href="sessionUrl(session)"
-                            class="min-w-0 overflow-hidden rounded-md border border-ui-line border-s-4 px-1.5 py-1 leading-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
+                            class="min-w-0 overflow-hidden rounded-[5px] border border-ui-line border-s-4 px-1.5 py-1 leading-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
                             :class="sessionToneClass[session.tone]"
                             :title="session.tone_label"
                         >
@@ -251,7 +252,7 @@ function setFilter(key, value) {
                 </div>
 
                 <!-- Day and month on small screens: one block per day. -->
-                <div v-else class="grid gap-3" :class="calendar.view === 'month' ? 'md:hidden' : ''">
+                <div v-else class="grid gap-3" :class="calendar.view === 'month' ? 'md:hidden [--radius-ui:0.625rem]' : ''">
                     <PanelEmpty v-if="!visibleDays.length" description="جلسه‌ای در این بازه نیست." />
 
                     <PanelCard

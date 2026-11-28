@@ -28,8 +28,23 @@ Defining scope of the redesign: which LMS features to keep, drop and add.
 - 2026-11-28 — Made score entry more compact, clarified the selected period and field errors, and kept the save action visible while scrolling.
 - 2026-11-28 — Grouped the teacher’s score books by classroom, added search by classroom or subject, and made period links easier to scan on narrow screens.
 - 2026-11-28 — Improved the user-panel report cards for narrow screens, moved the summary above the grades, and made the PDF action easier to find.
+- 2026-11-28 — Added the calendar’s live-session indicator to the admin session heading.
+- 2026-11-28 — Increased the bottom spacing and vertical padding of the admin sidebar filter apply button.
+- 2026-11-28 — Matched the admin sidebar filter background to the opaque exam question preview.
+- 2026-11-28 — Made the exam question preview dialog background opaque.
+- 2026-11-28 — Made the exam frame fill the session modal in fullscreen mode.
+- 2026-11-28 — Increased the default user-panel layout width to 88rem. The academic calendar continues to use the full width.
+- 2026-11-28 — Reduced the corner radius of cards in the monthly academic calendar.
 - 2026-11-28 — Matched the user-panel weekly calendar to the admin hourly grid and reused its session placement.
+- 2026-11-28 — Matched the embedded session exams to the admin panel’s light and dark themes, with compact headers and tabs.
 - 2026-11-28 — Opened teaching session exams in an admin modal with the existing Exam context and grading screens ([ADR 0167](decisions/0167-admin-session-exams-modal.md)).
+- 2026-11-28 — Moved the session date and time beside the attendance modal title with more spacing and larger text.
+- 2026-11-28 — Compacted the admin session attendance modal, stacked its fields on smaller screens, and kept the save footer visible while scrolling.
+- 2026-11-28 — Displayed the class name as a badge with spacing next to the session title in the admin header.
+- 2026-11-28 — Added spacing between the live indicator and the session title in the monthly calendar.
+- 2026-11-28 — Reused the weekly calendar’s pulsing live-session indicator in the monthly view.
+- 2026-11-28 — Reduced the vertical gap between the class calendar header and the calendar to 4px.
+- 2026-11-28 — Aligned the class calendar’s «افزودن» menu with the page title and matched the self-paced course create button. Checked desktop and mobile alignment and opened the non-instructional session form in the browser. All 44 targeted tests, Pint, and the frontend build passed.
 - 2026-11-27 — Standardized user-panel page headings to match the course detail page. The frontend build passed, and the course list and detail preview both measured 20px on mobile and 24px on desktop.
 - 2026-11-27 — Made syllabus lesson codes copyable by mouse and keyboard. The frontend build passed, and clipboard contents and course-page navigation were verified in the browser with sample lessons.
 - 2026-11-27 — Displayed lesson codes beside titles in the user-panel course syllabus for users eligible to browse all published courses. All 10 course-learning tests, targeted Pint, and the frontend build passed.

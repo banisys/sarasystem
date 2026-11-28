@@ -213,6 +213,10 @@ html:has(.profile-panel[data-profile-theme="dark"]) {
     flex-direction: column;
 }
 
+.profile-panel .exam-question-preview-dialog {
+    --el-dialog-bg-color: var(--el-bg-color-overlay, white);
+}
+
 .profile-panel .el-dialog__body {
     min-height: 0;
     overflow-y: auto;
@@ -467,4 +471,78 @@ html:has(.profile-panel[data-profile-theme="dark"]) {
     min-width: 0;
     gap: 0.375rem;
     overflow-wrap: anywhere;
+}
+
+.profile-panel[data-admin-exam-frame] {
+    --color-ui-canvas: var(--color-gray-50);
+    --color-ui-surface: white;
+    --color-ui-ink: var(--color-gray-950);
+    --color-ui-muted: var(--color-gray-600);
+    --color-ui-line: var(--color-gray-200);
+    --color-ui-field: var(--color-gray-500);
+    --color-brand-600: var(--color-violet-600);
+    --color-brand-700: var(--color-violet-700);
+    --color-brand-contrast: white;
+    --color-brand-action-hover: var(--color-violet-700);
+    --el-border-radius-base: 0.375rem;
+    --radius-ui: 0.75rem;
+
+    background-color: transparent;
+
+    & .panel-page-header {
+        background-image: none;
+
+        & > .el-card__body {
+            min-height: 0;
+            padding: 1rem;
+        }
+    }
+
+    & .el-tabs__header {
+        border: 1px solid var(--color-ui-line);
+        border-radius: 0.75rem;
+        padding: 0.25rem;
+        background-color: var(--color-ui-surface);
+    }
+
+    & .el-tabs__active-bar,
+    & .el-tabs__nav-wrap::after {
+        display: none;
+    }
+
+    & .el-tabs__nav .el-tabs__item {
+        height: 2.25rem;
+        padding-inline: 0.75rem;
+        border-radius: 0.5rem;
+
+        &.is-active {
+            background-color: var(--color-ui-canvas);
+        }
+    }
+}
+
+.profile-panel[data-admin-exam-frame][data-profile-theme="dark"] {
+    --color-ui-canvas: rgb(255 255 255 / 0.06);
+    --color-ui-surface: rgb(15 23 42 / 0.42);
+    --color-ui-ink: var(--color-slate-50);
+    --color-ui-muted: var(--color-slate-300);
+    --color-ui-line: rgb(255 255 255 / 0.12);
+    --color-ui-field: var(--color-slate-400);
+    --color-brand-600: var(--color-blue-600);
+    --color-brand-700: var(--color-blue-300);
+    --color-brand-action-hover: var(--color-blue-700);
+    --el-bg-color-overlay: #1e293b;
+    --el-fill-color-blank: #172033;
+    --el-fill-color-extra-light: #172033;
+    --el-fill-color-light: #25334a;
+    --el-fill-color-dark: #334155;
+    --el-fill-color-darker: #475569;
+    --el-border-color-extra-light: var(--color-ui-line);
+    --el-border-color-dark: var(--color-slate-600);
+    --el-border-color-darker: var(--color-slate-500);
+    --el-text-color-disabled: var(--color-slate-400);
+    --el-mask-color: rgb(2 6 23 / 78%);
+    --el-mask-color-extra-light: rgb(2 6 23 / 38%);
+    --el-box-shadow-light: 0 0.5rem 1.5rem rgb(2 6 23 / 50%);
+    --el-box-shadow: 0 0.75rem 2rem rgb(2 6 23 / 60%);
 }

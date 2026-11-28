@@ -478,8 +478,15 @@ class SessionActions
             ->icon(Heroicon::OutlinedClipboardDocumentCheck)
             ->color('success')
             ->visible(fn (ClassSession $record): bool => ($user = auth()->user()) instanceof User && app(AttendanceRegister::class)->canTake($user, $record))
-            ->modalHeading(fn (ClassSession $record): string => 'حضور و غیاب · '.self::when($record))
-            ->modalWidth('4xl')
+            ->modalHeading(fn (ClassSession $record): HtmlString => new HtmlString(view('filament.admin.page-heading', [
+                'title' => 'حضور و غیاب',
+                'context' => self::when($record),
+                'contextClass' => 'ms-3 text-[0.875em]',
+            ])->render()))
+            ->modalWidth('5xl')
+            ->stickyModalHeader()
+            ->stickyModalFooter()
+            ->modalSubmitActionLabel('ثبت حضور و غیاب')
             ->fillForm(function (ClassSession $record, AttendanceRegister $register): array {
                 $recorded = $record->attendances()->get()->keyBy('user_id');
 
@@ -502,16 +509,20 @@ class SessionActions
                         ->addable(false)
                         ->deletable(false)
                         ->reorderable(false)
-                        ->columns(12)
+                        ->extraAttributes(['class' => 'session-attendance-roster'])
+                        ->columns(['default' => 1, 'lg' => 12])
                         ->schema([
                             Hidden::make('user_id'),
-                            TextInput::make('name')->hiddenLabel()->disabled()->dehydrated(false)->columnSpan(3)
+                            TextInput::make('name')->hiddenLabel()->disabled()->dehydrated(false)->columnSpan(['lg' => 3])
                                 ->suffixAction(self::impersonate($record, fn (Get $get): ?User => $attendees->get((int) $get('user_id'))), isInline: true),
-                            ToggleButtons::make('status')->hiddenLabel()->options(AttendanceStatus::class)->inline()->required()->live()->columnSpan(5),
-                            TextInput::make('late_minutes')->hiddenLabel()->placeholder('دقیقه')->numeric()->minValue(1)->maxValue(600)
+                            ToggleButtons::make('status')
+                                ->label('وضعیت حضور')->hiddenLabel()->options(AttendanceStatus::class)
+                                ->inline()->required()->live()->columnSpan(['lg' => 5]),
+                            TextInput::make('late_minutes')->label('دقیقهٔ تأخیر')->hiddenLabel()->placeholder('دقیقه')->numeric()->minValue(1)->maxValue(600)
                                 ->visible(fn (Get $get): bool => $get('status') === AttendanceStatus::Late->value || $get('status') === AttendanceStatus::Late)
-                                ->columnSpan(1),
-                            TextInput::make('note')->hiddenLabel()->placeholder('توضیح')->maxLength(255)->columnSpan(3),
+                                ->columnSpan(['lg' => 1]),
+                            TextInput::make('note')->label('توضیح')->hiddenLabel()->placeholder('توضیح')->maxLength(255)
+                                ->columnSpan(fn (Get $get): array => ['lg' => in_array($get('status'), [AttendanceStatus::Late->value, AttendanceStatus::Late], true) ? 3 : 4]),
                         ]),
                 ];
             })
