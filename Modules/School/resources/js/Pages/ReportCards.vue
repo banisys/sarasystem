@@ -1,10 +1,9 @@
 <script setup>
-import PanelEmpty from '@/Components/Ui/PanelEmpty.vue';
-import PanelCard from '@/Components/Ui/PanelCard.vue';
-import { ElTable, ElTableColumn } from 'element-plus';
-import 'element-plus/es/components/table/style/css';
-import UiPageHeader from '@/Components/Ui/UiPageHeader.vue';
 import PanelButton from '@/Components/Ui/PanelButton.vue';
+import PanelCard from '@/Components/Ui/PanelCard.vue';
+import PanelEmpty from '@/Components/Ui/PanelEmpty.vue';
+import PanelIcon from '@/Components/PanelIcon.vue';
+import UiPageHeader from '@/Components/Ui/UiPageHeader.vue';
 import { Head } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import AppLayout from '@/Layouts/AppLayout.vue';
@@ -27,40 +26,99 @@ function pdfUrl(card) {
     <Head :title="title" />
 
     <AppLayout>
-        <div class="space-y-4">
+        <div class="grid min-w-0 gap-4 sm:gap-5">
             <UiPageHeader :title="title" icon="academic" />
 
-            <PanelEmpty v-if="!cards.length" description="کارنامه‌ای منتشر نشده است." />
+            <PanelCard v-if="!cards.length">
+                <PanelEmpty description="کارنامه‌ای منتشر نشده است." />
+            </PanelCard>
 
-            <PanelCard v-for="card in cards" :key="`${card.enrollment_id}-${card.period_id}`" body-class="space-y-4 p-4 sm:p-5">
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                    <h2 class="font-semibold text-gray-900 panel-dark:text-ui-ink">{{ card.period }} · {{ card.year }}</h2>
-                    <PanelButton :href="pdfUrl(card)" full-page variant="outline">دریافت PDF</PanelButton>
-                </div>
-                <div class="flex flex-wrap gap-x-6 gap-y-1 text-sm text-gray-600 panel-dark:text-ui-muted">
-                    <span>{{ card.grade }}</span>
-                    <span v-if="card.major">رشته: {{ card.major }}</span>
-                    <span v-if="card.classroom">کلاس: {{ card.classroom }}</span>
-                    <span>{{ card.tenant }}</span>
-                </div>
+            <PanelCard v-for="card in cards" :key="`${card.enrollment_id}-${card.period_id}`" class="@container min-w-0">
+                <article class="grid gap-4 p-3 @sm:p-4 @2xl:gap-5 @2xl:p-5">
+                    <header class="grid items-start gap-3 @lg:grid-cols-[minmax(0,1fr)_auto]">
+                        <div class="min-w-0 space-y-1.5 wrap-anywhere">
+                            <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                                <h2 class="text-lg font-bold text-ui-ink">{{ card.period }}</h2>
+                                <bdi class="text-sm text-ui-muted">{{ card.year }}</bdi>
+                            </div>
+                            <div class="flex flex-wrap gap-x-4 gap-y-1 text-sm text-ui-muted">
+                                <span>{{ card.grade }}</span>
+                                <span v-if="card.major">رشته: {{ card.major }}</span>
+                                <span v-if="card.classroom">کلاس: {{ card.classroom }}</span>
+                                <span v-if="card.tenant">{{ card.tenant }}</span>
+                            </div>
+                        </div>
+                        <PanelButton
+                            :href="pdfUrl(card)"
+                            :aria-label="`دریافت PDF کارنامهٔ ${card.period} ${card.year}`"
+                            full-page
+                            variant="outline-brand"
+                            class="w-full @lg:w-auto"
+                        >
+                            <PanelIcon name="document" class="me-2 size-4" />
+                            دریافت PDF
+                        </PanelButton>
+                    </header>
 
-                <div class="overflow-hidden rounded-ui border border-ui-line" role="region" :aria-label="`نمره‌های ${card.period}`">
-                    <ElTable :data="card.rows" table-layout="auto" native-scrollbar :scrollbar-tabindex="0" flexible>
-                        <ElTableColumn prop="subject" label="درس" width="140" align="right" />
-                        <ElTableColumn v-if="card.scale === 'numeric'" prop="coefficient" label="ضریب" width="65" align="center" />
-                        <ElTableColumn :label="card.scale === 'numeric' ? 'نمره' : 'ارزشیابی'" width="90" align="center">
-                            <template #default="{ row }">{{ row.result ?? '—' }}</template>
-                        </ElTableColumn>
-                        <ElTableColumn prop="note" label="توضیح" align="right" />
-                    </ElTable>
-                </div>
+                    <dl class="grid grid-cols-2 gap-px overflow-hidden rounded-ui border border-ui-line bg-ui-line text-sm @2xl:flex">
+                        <div v-if="card.scale === 'numeric'" class="space-y-1 bg-brand-50 px-3 py-2.5 @2xl:flex-1">
+                            <dt class="text-ui-muted">معدل</dt>
+                            <dd class="font-bold text-ui-ink"><bdi>{{ card.average ?? '—' }}</bdi></dd>
+                        </div>
+                        <div class="space-y-1 bg-ui-canvas px-3 py-2.5 @2xl:flex-1">
+                            <dt class="text-ui-muted">غیبت</dt>
+                            <dd class="flex flex-wrap items-baseline gap-x-2">
+                                <bdi class="font-bold">{{ card.absences }}</bdi>
+                                <span v-if="card.excused" class="text-xs text-ui-muted"><bdi dir="ltr">+{{ card.excused }}</bdi> موجه</span>
+                            </dd>
+                        </div>
+                        <div
+                            class="space-y-1 bg-ui-canvas px-3 py-2.5 @2xl:flex-1"
+                            :class="{ 'col-span-2': card.scale === 'numeric' && card.homework_average == null }"
+                        >
+                            <dt class="text-ui-muted">تأخیر</dt>
+                            <dd class="font-bold"><bdi>{{ card.lates }}</bdi></dd>
+                        </div>
+                        <div
+                            v-if="card.homework_average != null"
+                            class="space-y-1 bg-ui-canvas px-3 py-2.5 @2xl:flex-1"
+                            :class="{ 'col-span-2': card.scale !== 'numeric' }"
+                        >
+                            <dt class="text-ui-muted">میانگین تکالیف</dt>
+                            <dd><bdi class="font-bold">{{ card.homework_average }}</bdi> <span class="text-xs text-ui-muted">از ۲۰</span></dd>
+                        </div>
+                    </dl>
 
-                <div class="flex flex-wrap gap-x-5 gap-y-2 rounded-ui bg-ui-canvas p-3 text-sm">
-                    <span v-if="card.scale === 'numeric'" class="font-semibold text-gray-900 panel-dark:text-ui-ink">معدل: {{ card.average ?? '—' }}</span>
-                    <span class="text-gray-700 panel-dark:text-ui-ink">غیبت: {{ card.absences }}<span v-if="card.excused"> (+{{ card.excused }} موجه)</span></span>
-                    <span class="text-gray-700 panel-dark:text-ui-ink">تأخیر: {{ card.lates }}</span>
-                    <span v-if="card.homework_average != null" class="text-gray-700 panel-dark:text-ui-ink">میانگین تکالیف: {{ card.homework_average }} از ۲۰</span>
-                </div>
+                    <div v-if="card.rows.length" class="overflow-hidden rounded-ui border border-ui-line">
+                        <table class="w-full table-fixed text-start text-sm wrap-anywhere">
+                            <caption class="sr-only">نمره‌های {{ card.period }} · {{ card.year }}</caption>
+                            <thead class="bg-ui-canvas text-ui-muted">
+                                <tr class="border-b border-ui-line">
+                                    <th scope="col" class="px-3 py-2.5 text-start font-semibold">درس</th>
+                                    <th v-if="card.scale === 'numeric'" scope="col" class="w-11 px-1 py-2.5 text-center font-semibold @lg:w-20">ضریب</th>
+                                    <th
+                                        scope="col"
+                                        class="px-2 py-2.5 text-center font-semibold"
+                                        :class="card.scale === 'numeric' ? 'w-14 @lg:w-24' : 'w-24 @lg:w-36'"
+                                    >
+                                        {{ card.scale === 'numeric' ? 'نمره' : 'ارزشیابی' }}
+                                    </th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-ui-line">
+                                <tr v-for="(row, index) in card.rows" :key="index">
+                                    <th scope="row" class="px-3 py-2.5 text-start align-top font-semibold">
+                                        {{ row.subject }}
+                                        <p v-if="row.note" dir="auto" class="mt-1 text-start text-xs leading-relaxed font-normal whitespace-pre-line text-ui-muted">{{ row.note }}</p>
+                                    </th>
+                                    <td v-if="card.scale === 'numeric'" class="px-1 py-2.5 text-center align-top text-ui-muted"><bdi>{{ row.coefficient }}</bdi></td>
+                                    <td class="px-2 py-2.5 text-center align-top font-semibold"><bdi>{{ row.result ?? '—' }}</bdi></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <p v-else class="rounded-ui border border-ui-line p-3 text-center text-sm text-ui-muted">درسی برای این کارنامه ثبت نشده است.</p>
+                </article>
             </PanelCard>
         </div>
     </AppLayout>

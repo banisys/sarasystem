@@ -44,8 +44,9 @@ The legacy LMS:
   - «دفتر نمره» on classes with a grade;
   - «کارنامه (PDF)» on academic records.
 - **User panel:**
-  - `/school/scores` («دفتر نمره», `School::ScoreBooks`, `School::ScoreBook`);
-  - `/school/report-cards` («کارنامه» / «کارنامه‌ی {نام}» with `?for=`, `School::ReportCards`) and its PDF.
+  - `/profile/school/scores` («دفتر نمره», `School::ScoreBooks`, `School::ScoreBook`). The index groups subjects by classroom, supports search by classroom or subject and a classroom filter when multiple classrooms are available, and labels closed periods while keeping their links available.
+  - The score-entry page highlights the current period and keeps the save action visible while scrolling through the roster. Score, level, and note fields have a distinct background from the roster in both themes. Field errors appear next to the affected scores, levels, or notes.
+  - `/profile/school/report-cards` («کارنامه» / «کارنامه‌ی {نام}» with `?for=`, `School::ReportCards`) and its PDF. Each period shows its PDF action and summary above the grades. Subject notes wrap below the subject name so the table fits on narrow screens.
   - Header links appear only for users who have something there.
 - **Demo:** the demo year's first periods (مهر، آبان، آذر، نوبت اول).
 

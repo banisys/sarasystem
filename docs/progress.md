@@ -23,6 +23,11 @@ Defining scope of the redesign: which LMS features to keep, drop and add.
 - Decide how modules ship Inertia pages (resolver for `Module::Page` names, module Vite configs via `vite-module-loader.js`).
 
 ## Done
+- 2026-11-28 — Distinguished score-entry field backgrounds from the roster in both user-panel themes.
+- 2026-11-28 — Added a classroom filter to the teacher’s score book list that works alongside search.
+- 2026-11-28 — Made score entry more compact, clarified the selected period and field errors, and kept the save action visible while scrolling.
+- 2026-11-28 — Grouped the teacher’s score books by classroom, added search by classroom or subject, and made period links easier to scan on narrow screens.
+- 2026-11-28 — Improved the user-panel report cards for narrow screens, moved the summary above the grades, and made the PDF action easier to find.
 - 2026-11-28 — Matched the user-panel weekly calendar to the admin hourly grid and reused its session placement.
 - 2026-11-28 — Opened teaching session exams in an admin modal with the existing Exam context and grading screens ([ADR 0167](decisions/0167-admin-session-exams-modal.md)).
 - 2026-11-27 — Standardized user-panel page headings to match the course detail page. The frontend build passed, and the course list and detail preview both measured 20px on mobile and 24px on desktop.
