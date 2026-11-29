@@ -77,13 +77,22 @@ class SessionExamSource implements ExamContextSource
             || ClassSession::query()->takingPlace()->withTeacher($user)->exists();
     }
 
-    public function subjectsFor(array $contextIds): array
+    public function performanceDetailsFor(array $contextIds): array
     {
-        return ClassSession::query()->takingPlace()->whereKey($contextIds)->whereNotNull('subject_id')
-            ->with('subject:id,title')->get(['id', 'subject_id'])
-            ->filter(fn (ClassSession $session): bool => $session->subject !== null)
+        return ClassSession::query()->takingPlace()->whereKey($contextIds)
+            ->with(['subject:id,title', 'classroom:id,title'])
+            ->get(['id', 'subject_id', 'classroom_id', 'title', 'starts_at', 'ends_at'])
+            ->filter(fn (ClassSession $session): bool => $session->classroom !== null)
             ->mapWithKeys(fn (ClassSession $session): array => [
-                $session->id => ['id' => $session->subject->id, 'title' => $session->subject->title],
+                $session->id => [
+                    'subject' => $session->subject?->only('id', 'title'),
+                    'session' => [
+                        'title' => $session->title,
+                        'classroom' => $session->classroom->title,
+                        'starts_at' => $session->starts_at->toIso8601String(),
+                        'ends_at' => $session->ends_at->toIso8601String(),
+                    ],
+                ],
             ])->all();
     }
 

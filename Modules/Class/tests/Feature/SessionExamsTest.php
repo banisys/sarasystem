@@ -959,10 +959,15 @@ class SessionExamsTest extends TestCase
             ['subject' => $math, 'score' => 13],
             ['subject' => $science, 'score' => 16],
             ['subject' => $math, 'score' => 18],
+            ['subject' => null, 'score' => 15],
         ];
         foreach ($scores as ['subject' => $subject, 'score' => $score]) {
-            $session = ClassSession::factory()->for($classroom)->for($subject)->taughtBy($this->teacher)
-                ->create(['starts_at' => now(), 'ends_at' => now()->addHour()]);
+            $session = ClassSession::factory()->for($classroom)->taughtBy($this->teacher)->create([
+                'subject_id' => $subject?->id,
+                'title' => $subject ? 'مرور '.$subject->title : null,
+                'starts_at' => now(),
+                'ends_at' => now()->addHour(),
+            ]);
             $exam = $this->assign($session);
             $exam->update(['exam_group_id' => $group->id, 'result_visibility' => ResultVisibility::Score]);
             ExamAttempt::factory()->for($exam)->for($this->learner, 'user')->create([
@@ -974,16 +979,53 @@ class SessionExamsTest extends TestCase
 
         $this->asLearner();
         $this->get(route('exams.performance', ['group' => $group->id]))->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
-            ->has('subjects', 2)
-            ->where('subjects.0.title', 'ریاضی')
-            ->has('subjects.0.exams', 2)
-            ->where('subjects.0.exams.0.score', 18)
-            ->where('subjects.0.exams.1.score', 13)
-            ->where('subjects.1.title', 'علوم')
-            ->has('subjects.1.exams', 1)
-            ->where('subjects.1.exams.0.score', 16));
+            ->has('subjects', 3)
+            ->where('subjects.0.title', 'آزمون‌های بدون درس')
+            ->where('subjects.0.exams.0.session.title', null)
+            ->where('subjects.0.exams.0.session.classroom', $classroom->title)
+            ->where('subjects.1.title', 'ریاضی')
+            ->has('subjects.1.exams', 2)
+            ->where('subjects.1.exams.0.score', 18)
+            ->where('subjects.1.exams.0.session.title', 'مرور ریاضی')
+            ->where('subjects.1.exams.0.session.classroom', $classroom->title)
+            ->where('subjects.1.exams.0.session.starts_at', now()->toIso8601String())
+            ->where('subjects.1.exams.0.session.ends_at', now()->addHour()->toIso8601String())
+            ->where('subjects.1.exams.1.score', 13)
+            ->where('subjects.2.title', 'علوم')
+            ->has('subjects.2.exams', 1)
+            ->where('subjects.2.exams.0.score', 16));
 
         $this->get(route('my-classes.learner-performance', [$classroom, $this->learner]))->assertForbidden();
+    }
+
+    public function test_the_learner_performance_report_excludes_session_details_from_another_branch(): void
+    {
+        $other = Tenant::factory()->create();
+        $this->grantRole($this->learner, $other, 'student');
+        $group = ExamGroup::factory()->for($other)->create();
+        $classroom = Classroom::factory()->for($other)->create();
+        $session = ClassSession::factory()->for($classroom)->create(['title' => 'جلسه شعبه دیگر']);
+        ClassMember::factory()->for($classroom)->for($this->learner, 'user')
+            ->for(ClassRole::factory()->for($other)->attendee())->create();
+        $exam = Exam::factory()->for($other)->for($group, 'examGroup')->create([
+            'context_type' => 'class-session',
+            'context_id' => $session->id,
+            'result_visibility' => ResultVisibility::Score,
+        ]);
+        ExamAttempt::factory()->for($exam)->for($this->learner, 'user')->create([
+            'tenant_id' => $other->id,
+            'status' => AttemptStatus::Completed,
+            'submitted_at' => now(),
+            'score' => 15,
+        ]);
+        $url = route('exams.performance', ['group' => $group->id]);
+
+        $this->asLearner();
+        $this->get($url)->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->has('subjects', 0));
+
+        $this->withSession([ResolveCurrentTenant::SESSION_KEY => $other->id])
+            ->get($url)->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('subjects.0.exams.0.session.title', $session->title));
     }
 
     public function test_class_staff_report_covers_all_groups_for_assigned_subjects_in_the_class_term(): void

@@ -76,10 +76,10 @@ class CourseExamSource implements SharedExamContextSource
         return false;
     }
 
-    public function subjectsFor(array $contextIds): array
+    public function performanceDetailsFor(array $contextIds): array
     {
         return CourseLesson::query()->whereKey($contextIds)->get(['id', 'title'])
-            ->mapWithKeys(fn (CourseLesson $lesson): array => [$lesson->id => $lesson->only('id', 'title')])
+            ->mapWithKeys(fn (CourseLesson $lesson): array => [$lesson->id => ['subject' => $lesson->only('id', 'title')]])
             ->all();
     }
 

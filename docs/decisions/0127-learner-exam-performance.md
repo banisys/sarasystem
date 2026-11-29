@@ -19,7 +19,7 @@ Show «ارزیابی عملکرد» in the user-panel menu for anyone with the 
 
 The report uses the current branch and the same participant and result-visibility rules as exam access. Class supplies subjects through the existing Exam context extension. A grouped standalone exam or an exam with no linked subject appears under «آزمون‌های بدون درس».
 
-Each learner result shows the Jalali date the scored attempt began, in Tehran time.
+Each learner result appears in a table with the Jalali date the scored attempt began, in Tehran time. For class-session exams, the same row shows the classroom, session title when present, and scheduled time range ([ADR 0168](0168-session-details-in-learner-performance.md)).
 
 ## Consequences
 

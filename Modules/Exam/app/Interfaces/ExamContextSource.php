@@ -21,10 +21,10 @@ interface ExamContextSource
     public function participantIds(User $user): Builder;
 
     /**
-     * Subjects for contexts already authorized through participantIds.
+     * Report details for contexts already authorized by the caller.
      *
      * @param  list<int>  $contextIds
-     * @return array<int, array{id: int, title: string}> Keyed by context ID.
+     * @return array<int, array{subject: array{id: int, title: string}|null, session?: array{title: ?string, classroom: string, starts_at: string, ends_at: string}}> Keyed by context ID.
      */
-    public function subjectsFor(array $contextIds): array;
+    public function performanceDetailsFor(array $contextIds): array;
 }

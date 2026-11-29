@@ -39,7 +39,7 @@ class ExamPerformance
         return ExamGroup::query()->whereIn('id', ($scope ? $scope($exams) : $exams)->select('exam_group_id'));
     }
 
-    /** @return list<array{key: string, title: string, exams: list<array{id: int, title: string, score: float, total_score: float, started_at: string}>}> */
+    /** @return list<array{key: string, title: string, exams: list<array{id: int, title: string, score: float, total_score: float, started_at: string, session: array{title: ?string, classroom: string, starts_at: string, ends_at: string}|null}>}> */
     public function results(User $user, ExamGroup $group, ?Closure $scope = null): array
     {
         $exams = $this->eligibleExams($user);
@@ -52,7 +52,7 @@ class ExamPerformance
      * The caller must authorize the learner and restrict the report to the staff member's assignments.
      *
      * @param  Closure(Builder<Exam>): Builder<Exam>  $scope
-     * @return list<array{key: string, title: string, exams: list<array{id: int, title: string, score: float, total_score: float, started_at: string}>}>
+     * @return list<array{key: string, title: string, exams: list<array{id: int, title: string, score: float, total_score: float, started_at: string, session: array{title: ?string, classroom: string, starts_at: string, ends_at: string}|null}>}>
      */
     public function staffResults(User $user, Closure $scope): array
     {
@@ -61,7 +61,7 @@ class ExamPerformance
 
     /**
      * @param  Builder<Exam>  $exams
-     * @return list<array{key: string, title: string, exams: list<array{id: int, title: string, score: float, total_score: float, started_at: string}>}>
+     * @return list<array{key: string, title: string, exams: list<array{id: int, title: string, score: float, total_score: float, started_at: string, session: array{title: ?string, classroom: string, starts_at: string, ends_at: string}|null}>}>
      */
     private function subjectScores(User $user, Builder $exams): array
     {
@@ -73,13 +73,14 @@ class ExamPerformance
             ->get(['id', 'title', 'total_score', 'context_type', 'context_id'])
             ->filter(fn (Exam $exam): bool => $exam->attempts->first()?->score !== null);
 
-        $subjects = $exams->whereNotNull('context_type')->groupBy('context_type')
-            ->map(fn ($exams, string $type): array => $this->contexts->subjectsFor($type, $exams->pluck('context_id')->unique()->values()->all()));
+        $detailsByType = $exams->whereNotNull('context_type')->groupBy('context_type')
+            ->map(fn ($exams, string $type): array => $this->contexts->performanceDetailsFor($type, $exams->pluck('context_id')->unique()->values()->all()));
 
         $report = [];
         foreach ($exams as $exam) {
             $attempt = $exam->attempts->first();
-            $subject = $subjects[$exam->context_type][$exam->context_id] ?? null;
+            $details = $detailsByType[$exam->context_type][$exam->context_id] ?? [];
+            $subject = $details['subject'] ?? null;
             $key = $subject === null ? 'no-subject' : $exam->context_type.':'.$subject['id'];
             $report[$key] ??= ['key' => $key, 'title' => $subject['title'] ?? 'آزمون‌های بدون درس', 'exams' => []];
             $report[$key]['exams'][] = [
@@ -88,6 +89,7 @@ class ExamPerformance
                 'score' => $attempt->score,
                 'total_score' => $exam->total_score,
                 'started_at' => $attempt->started_at->toIso8601String(),
+                'session' => $details['session'] ?? null,
             ];
         }
 

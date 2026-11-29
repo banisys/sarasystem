@@ -73,6 +73,7 @@ class ExamPerformanceTest extends TestCase
             ->where('subjects.0.exams.0.id', $exam->id)
             ->where('subjects.0.exams.0.score', 0)
             ->where('subjects.0.exams.0.started_at', '2026-11-20T23:45:00+03:30')
+            ->where('subjects.0.exams.0.session', null)
             ->where('subjects.0.exams.0.total_score', 20));
     }
 

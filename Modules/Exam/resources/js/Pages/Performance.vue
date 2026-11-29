@@ -4,8 +4,9 @@ import PanelEmpty from '@/Components/Ui/PanelEmpty.vue';
 import UiPageHeader from '@/Components/Ui/UiPageHeader.vue';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import { Head, Link, router } from '@inertiajs/vue3';
-import { ElOption, ElSelect } from 'element-plus';
+import { ElOption, ElSelect, ElTable, ElTableColumn } from 'element-plus';
 import 'element-plus/es/components/select/style/css';
+import 'element-plus/es/components/table/style/css';
 import { computed, ref, watch } from 'vue';
 
 const props = defineProps({
@@ -23,9 +24,16 @@ const selectedSubject = ref(allSubjects);
 const visibleSubjects = computed(() => selectedSubject.value === allSubjects
     ? props.subjects
     : props.subjects.filter((subject) => subject.key === selectedSubject.value));
+const rows = computed(() => visibleSubjects.value.flatMap((subject) =>
+    subject.exams.map((exam) => ({ ...exam, subject: subject.title }))));
 const title = computed(() => props.learnerName ? `گزارش عملکرد ${props.learnerName}` : 'ارزیابی عملکرد');
 const scoreFormat = new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 2 });
 const dateFormat = new Intl.DateTimeFormat('fa-IR', { dateStyle: 'medium', timeZone: 'Asia/Tehran' });
+const sessionTimeFormat = new Intl.DateTimeFormat('fa-IR', {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+    timeZone: 'Asia/Tehran',
+});
 
 watch(() => props.selectedGroup, () => {
     selectedSubject.value = allSubjects;
@@ -89,31 +97,55 @@ function selectGroup(group) {
                     <PanelEmpty v-if="learnerName && !academicTerm" description="برای این کلاس دورهٔ آموزشی جاری ثبت نشده است." />
                     <PanelEmpty v-else-if="!subjects.length" :description="learnerName ? 'در این دوره نمره‌ای برای درس‌های واگذارشده به شما ثبت نشده است.' : 'هنوز نمره‌ای برای نمایش در این گروه ندارید.'" />
 
-                    <ul v-if="visibleSubjects.length" class="divide-y divide-ui-line">
-                        <template v-for="subject in visibleSubjects" :key="subject.key">
-                            <li v-for="exam in subject.exams" :key="exam.id" class="flex items-baseline justify-between gap-3 py-4">
-                                <div class="min-w-0">
-                                    <component
-                                        :is="learnerName ? 'span' : Link"
-                                        :href="learnerName ? undefined : route('exams.show', exam.id)"
-                                        class="wrap-break-word text-sm text-ui-ink"
-                                        :class="{ 'hover:underline': !learnerName }"
-                                    >
-                                        <span class="font-semibold">{{ subject.title }}</span>
-                                        <span class="ms-1 text-ui-muted">({{ exam.title }})</span>
-                                    </component>
-                                    <p v-if="!learnerName" class="mt-1 text-xs text-ui-muted">
-                                        تاریخ شرکت در آزمون
-                                        <time class="ms-1" :datetime="exam.started_at">{{ dateFormat.format(new Date(exam.started_at)) }}</time>
-                                    </p>
-                                </div>
-                                <span class="shrink-0 text-sm text-ui-muted">
-                                    <span class="sr-only">نمره </span>
-                                    <strong class="font-bold text-ui-ink">{{ scoreFormat.format(exam.score) }}</strong>
-                                    از {{ scoreFormat.format(exam.total_score) }}
+                    <ElTable v-else-if="!learnerName" :data="rows" row-key="id" aria-label="نتایج آزمون‌ها"
+                        native-scrollbar :scrollbar-tabindex="0" flexible>
+                        <ElTableColumn prop="subject" label="درس" min-width="125" align="right" />
+                        <ElTableColumn label="آزمون" min-width="160" align="right">
+                            <template #default="{ row }">
+                                <Link :href="route('exams.show', row.id)" class="font-semibold text-ui-ink hover:underline">
+                                    {{ row.title }}
+                                </Link>
+                            </template>
+                        </ElTableColumn>
+                        <ElTableColumn label="جلسه" min-width="240" align="right">
+                            <template #default="{ row }">
+                                <template v-if="row.session">
+                                    <div class="font-semibold">{{ row.session.classroom }}</div>
+                                    <div v-if="row.session.title">{{ row.session.title }}</div>
+                                    <div class="text-xs text-ui-muted">
+                                        {{ sessionTimeFormat.formatRange(new Date(row.session.starts_at), new Date(row.session.ends_at)) }}
+                                    </div>
+                                </template>
+                                <span v-else class="text-ui-muted">—</span>
+                            </template>
+                        </ElTableColumn>
+                        <ElTableColumn label="تاریخ شرکت" min-width="130" align="right">
+                            <template #default="{ row }">
+                                <time :datetime="row.started_at">{{ dateFormat.format(new Date(row.started_at)) }}</time>
+                            </template>
+                        </ElTableColumn>
+                        <ElTableColumn label="نمره" min-width="90" align="right">
+                            <template #default="{ row }">
+                                <span class="whitespace-nowrap text-ui-muted">
+                                    <strong class="font-bold text-ui-ink">{{ scoreFormat.format(row.score) }}</strong>
+                                    از {{ scoreFormat.format(row.total_score) }}
                                 </span>
-                            </li>
-                        </template>
+                            </template>
+                        </ElTableColumn>
+                    </ElTable>
+
+                    <ul v-else class="divide-y divide-ui-line">
+                        <li v-for="row in rows" :key="row.id" class="flex items-baseline justify-between gap-3 py-4">
+                            <span class="min-w-0 wrap-break-word text-sm text-ui-ink">
+                                <span class="font-semibold">{{ row.subject }}</span>
+                                <span class="ms-1 text-ui-muted">({{ row.title }})</span>
+                            </span>
+                            <span class="shrink-0 text-sm text-ui-muted">
+                                <span class="sr-only">نمره </span>
+                                <strong class="font-bold text-ui-ink">{{ scoreFormat.format(row.score) }}</strong>
+                                از {{ scoreFormat.format(row.total_score) }}
+                            </span>
+                        </li>
                     </ul>
                 </div>
             </PanelCard>

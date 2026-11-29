@@ -64,11 +64,11 @@ class ExamContexts
 
     /**
      * @param  list<int>  $contextIds
-     * @return array<int, array{id: int, title: string}>
+     * @return array<int, array{subject: array{id: int, title: string}|null, session?: array{title: ?string, classroom: string, starts_at: string, ends_at: string}}>
      */
-    public function subjectsFor(string $type, array $contextIds): array
+    public function performanceDetailsFor(string $type, array $contextIds): array
     {
-        return ($this->sources[$type] ?? null)?->subjectsFor($contextIds) ?? [];
+        return ($this->sources[$type] ?? null)?->performanceDetailsFor($contextIds) ?? [];
     }
 
     public function url(string $type, int $id): string
