@@ -25,6 +25,7 @@ const visibleSubjects = computed(() => selectedSubject.value === allSubjects
     : props.subjects.filter((subject) => subject.key === selectedSubject.value));
 const title = computed(() => props.learnerName ? `گزارش عملکرد ${props.learnerName}` : 'ارزیابی عملکرد');
 const scoreFormat = new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 2 });
+const dateFormat = new Intl.DateTimeFormat('fa-IR', { dateStyle: 'medium', timeZone: 'Asia/Tehran' });
 
 watch(() => props.selectedGroup, () => {
     selectedSubject.value = allSubjects;
@@ -91,15 +92,21 @@ function selectGroup(group) {
                     <ul v-if="visibleSubjects.length" class="divide-y divide-ui-line">
                         <template v-for="subject in visibleSubjects" :key="subject.key">
                             <li v-for="exam in subject.exams" :key="exam.id" class="flex items-baseline justify-between gap-3 py-4">
-                                <component
-                                    :is="learnerName ? 'span' : Link"
-                                    :href="learnerName ? undefined : route('exams.show', exam.id)"
-                                    class="min-w-0 wrap-break-word text-sm text-ui-ink"
-                                    :class="{ 'hover:underline': !learnerName }"
-                                >
-                                    <span class="font-semibold">{{ subject.title }}</span>
-                                    <span class="ms-1 text-ui-muted">({{ exam.title }})</span>
-                                </component>
+                                <div class="min-w-0">
+                                    <component
+                                        :is="learnerName ? 'span' : Link"
+                                        :href="learnerName ? undefined : route('exams.show', exam.id)"
+                                        class="wrap-break-word text-sm text-ui-ink"
+                                        :class="{ 'hover:underline': !learnerName }"
+                                    >
+                                        <span class="font-semibold">{{ subject.title }}</span>
+                                        <span class="ms-1 text-ui-muted">({{ exam.title }})</span>
+                                    </component>
+                                    <p v-if="!learnerName" class="mt-1 text-xs text-ui-muted">
+                                        تاریخ شرکت در آزمون
+                                        <time class="ms-1" :datetime="exam.started_at">{{ dateFormat.format(new Date(exam.started_at)) }}</time>
+                                    </p>
+                                </div>
                                 <span class="shrink-0 text-sm text-ui-muted">
                                     <span class="sr-only">نمره </span>
                                     <strong class="font-bold text-ui-ink">{{ scoreFormat.format(exam.score) }}</strong>

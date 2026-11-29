@@ -19,6 +19,8 @@ Show «ارزیابی عملکرد» in the user-panel menu for anyone with the 
 
 The report uses the current branch and the same participant and result-visibility rules as exam access. Class supplies subjects through the existing Exam context extension. A grouped standalone exam or an exam with no linked subject appears under «آزمون‌های بدون درس».
 
+Each learner result shows the Jalali date the scored attempt began, in Tehran time.
+
 ## Consequences
 
 Group assignments and class-session subjects are reflected on the next visit. The report also works for standalone exams when Class and School are disabled.

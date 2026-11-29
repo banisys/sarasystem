@@ -44,8 +44,14 @@ class ExamPerformanceTest extends TestCase
         $azar = ExamGroup::factory()->for($tenant)->create(['title' => 'آزمون‌های کلاسی آذر']);
         $exam = Exam::factory()->for($tenant)->for($aban, 'examGroup')->hasAttached($learner, relationship: 'participantUsers')->create();
         $otherExam = Exam::factory()->for($tenant)->for($azar, 'examGroup')->hasAttached($learner, relationship: 'participantUsers')->create();
-        $this->recordScore($exam, $learner, 17);
-        $this->recordScore($exam, $learner, 0);
+        $this->travelTo('2026-11-19 12:00:00', fn () => $this->recordScore($exam, $learner, 17));
+        ExamAttempt::factory()->for($exam)->for($learner, 'user')->create([
+            'status' => AttemptStatus::Completed,
+            'started_at' => '2026-11-20 23:45:00',
+            'deadline_at' => '2026-11-21 00:15:00',
+            'submitted_at' => '2026-11-21 00:05:00',
+            'score' => 0,
+        ]);
         ExamAttempt::factory()->for($exam)->for($learner, 'user')->create();
         $this->recordScore($exam, User::factory()->create(), 19);
         $this->recordScore($otherExam, $learner, 14.5);
@@ -66,6 +72,7 @@ class ExamPerformanceTest extends TestCase
             ->has('subjects.0.exams', 1)
             ->where('subjects.0.exams.0.id', $exam->id)
             ->where('subjects.0.exams.0.score', 0)
+            ->where('subjects.0.exams.0.started_at', '2026-11-20T23:45:00+03:30')
             ->where('subjects.0.exams.0.total_score', 20));
     }
 
