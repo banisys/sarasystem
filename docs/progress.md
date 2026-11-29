@@ -23,6 +23,7 @@ Defining scope of the redesign: which LMS features to keep, drop and add.
 - Decide how modules ship Inertia pages (resolver for `Module::Page` names, module Vite configs via `vite-module-loader.js`).
 
 ## Done
+- 2026-11-29 — Renamed the learner’s exam performance page and menu to «ارزیابی عملکرد» and added a subject filter within the selected exam group. Verified filtering and the group reset in a browser preview with sample scores, including the mobile layout. All 47 targeted tests, Pint and the frontend build passed.
 - 2026-11-29 — Added «ورود با این کاربر» to class member rows for super admins. Leaving impersonation returns to the same class’s members list. Pint and all 903 tests passed using a temporary Blade cache to bypass unwritable parallel-worker cache directories.
 - 2026-11-28 — Distinguished score-entry field backgrounds from the roster in both user-panel themes.
 - 2026-11-28 — Added a classroom filter to the teacher’s score book list that works alongside search.

@@ -57,7 +57,7 @@ class ExamPerformanceTest extends TestCase
             ->where('groups.1.title', $aban->title)
             ->where('selectedGroup', $azar->id)
             ->where('subjects.0.exams.0.score', 14.5)
-            ->where('navigation', fn ($items) => $items->contains('title', 'گزارش عملکرد')));
+            ->where('navigation', fn ($items) => $items->contains('title', 'ارزیابی عملکرد')));
 
         $this->get(route('exams.performance', ['group' => $aban->id]))->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
             ->where('selectedGroup', $aban->id)
@@ -113,7 +113,7 @@ class ExamPerformanceTest extends TestCase
             ->has('groups', 0)
             ->where('selectedGroup', null)
             ->has('subjects', 0)
-            ->where('navigation', fn ($items) => ! $items->contains('title', 'گزارش عملکرد')));
+            ->where('navigation', fn ($items) => ! $items->contains('url', route('exams.performance'))));
     }
 
     public function test_guests_are_redirected_to_login(): void

@@ -6,9 +6,9 @@ import AppLayout from '@/Layouts/AppLayout.vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import { ElOption, ElSelect } from 'element-plus';
 import 'element-plus/es/components/select/style/css';
-import { ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 
-defineProps({
+const props = defineProps({
     groups: { type: Array, default: () => [] },
     selectedGroup: { type: Number, default: null },
     subjects: { type: Array, required: true },
@@ -18,7 +18,17 @@ defineProps({
 });
 
 const loading = ref(false);
+const allSubjects = 'all';
+const selectedSubject = ref(allSubjects);
+const visibleSubjects = computed(() => selectedSubject.value === allSubjects
+    ? props.subjects
+    : props.subjects.filter((subject) => subject.key === selectedSubject.value));
+const title = computed(() => props.learnerName ? `گزارش عملکرد ${props.learnerName}` : 'ارزیابی عملکرد');
 const scoreFormat = new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 2 });
+
+watch(() => props.selectedGroup, () => {
+    selectedSubject.value = allSubjects;
+});
 
 function selectGroup(group) {
     router.get(route('exams.performance'), { group }, {
@@ -31,39 +41,55 @@ function selectGroup(group) {
 </script>
 
 <template>
-    <Head :title="learnerName ? `گزارش عملکرد ${learnerName}` : 'گزارش عملکرد'" />
+    <Head :title="title" />
 
     <AppLayout>
         <div class="grid min-w-0 gap-3 sm:gap-4">
             <Link v-if="backUrl" :href="backUrl" class="w-fit text-sm font-semibold text-brand-700 hover:underline">
                 بازگشت به کلاس
             </Link>
-            <UiPageHeader :title="learnerName ? `گزارش عملکرد ${learnerName}` : 'گزارش عملکرد'" :description="academicTerm" icon="document" />
+            <UiPageHeader :title="title" :description="academicTerm" icon="document" />
 
             <PanelEmpty v-if="!learnerName && !groups.length" description="گروه آزمونی برای نمایش گزارش ندارید." />
 
             <PanelCard v-else body-class="grid gap-5 sm:gap-6 [--el-card-padding:0.875rem] sm:[--el-card-padding:1.25rem]">
-                <div v-if="!learnerName" class="grid gap-2 sm:max-w-sm">
-                    <label for="performance-exam-group" class="text-sm font-semibold text-ui-ink">گروه آزمون</label>
-                    <ElSelect
-                        id="performance-exam-group"
-                        :model-value="selectedGroup"
-                        :disabled="loading"
-                        append-to="#profile-overlays"
-                        filterable
-                        class="w-full"
-                        @change="selectGroup"
-                    >
-                        <ElOption v-for="group in groups" :key="group.id" :label="group.title" :value="group.id" />
-                    </ElSelect>
+                <div v-if="!learnerName" class="grid gap-3 sm:max-w-3xl sm:grid-cols-2">
+                    <div class="grid min-w-0 gap-2">
+                        <label for="performance-exam-group" class="text-sm font-semibold text-ui-ink">گروه آزمون</label>
+                        <ElSelect
+                            id="performance-exam-group"
+                            :model-value="selectedGroup"
+                            :disabled="loading"
+                            append-to="#profile-overlays"
+                            filterable
+                            class="w-full"
+                            @change="selectGroup"
+                        >
+                            <ElOption v-for="group in groups" :key="group.id" :label="group.title" :value="group.id" />
+                        </ElSelect>
+                    </div>
+                    <div class="grid min-w-0 gap-2">
+                        <label for="performance-subject" class="text-sm font-semibold text-ui-ink">درس</label>
+                        <ElSelect
+                            id="performance-subject"
+                            v-model="selectedSubject"
+                            :disabled="loading || !subjects.length"
+                            append-to="#profile-overlays"
+                            filterable
+                            class="w-full"
+                        >
+                            <ElOption label="همهٔ درس‌ها" :value="allSubjects" />
+                            <ElOption v-for="subject in subjects" :key="subject.key" :label="subject.title" :value="subject.key" />
+                        </ElSelect>
+                    </div>
                 </div>
 
                 <div :class="{ 'border-t border-ui-line': !learnerName }" aria-live="polite" :aria-busy="loading">
                     <PanelEmpty v-if="learnerName && !academicTerm" description="برای این کلاس دورهٔ آموزشی جاری ثبت نشده است." />
                     <PanelEmpty v-else-if="!subjects.length" :description="learnerName ? 'در این دوره نمره‌ای برای درس‌های واگذارشده به شما ثبت نشده است.' : 'هنوز نمره‌ای برای نمایش در این گروه ندارید.'" />
 
-                    <ul v-if="subjects.length" class="divide-y divide-ui-line">
-                        <template v-for="subject in subjects" :key="subject.key">
+                    <ul v-if="visibleSubjects.length" class="divide-y divide-ui-line">
+                        <template v-for="subject in visibleSubjects" :key="subject.key">
                             <li v-for="exam in subject.exams" :key="exam.id" class="flex items-baseline justify-between gap-3 py-4">
                                 <component
                                     :is="learnerName ? 'span' : Link"

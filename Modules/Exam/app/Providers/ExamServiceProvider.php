@@ -70,7 +70,7 @@ class ExamServiceProvider extends ModuleServiceProvider
             ? [['title' => 'آزمون‌ها', 'url' => route('exams.index'), 'icon' => 'clipboard']]
             : []);
         UserPanel::navigationUsing('exam-performance', fn (User $user, Tenant $tenant): array => $user->hasRole(DefaultRoles::LEARNER) || app(ExamPerformance::class)->groups($user)->exists()
-            ? [['title' => 'گزارش عملکرد', 'url' => route('exams.performance'), 'icon' => 'document']]
+            ? [['title' => 'ارزیابی عملکرد', 'url' => route('exams.performance'), 'icon' => 'document']]
             : []);
         UserPanel::navigationUsing('question-library', fn (User $user, Tenant $tenant): array => app(QuestionLibrary::class)->canAccess($user, $tenant)
             ? [['title' => 'بانک سؤال', 'url' => route('exams.library'), 'icon' => 'clipboard']]
