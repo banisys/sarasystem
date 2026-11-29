@@ -37,8 +37,24 @@ const tabs = computed(() => [
     ...(props.context.can_create ? [{ key: 'create', label: 'ساخت آزمون از بانک سؤال', icon: 'book' }] : []),
     ...(props.results ? [{ key: 'results', label: 'نتایج و تصحیح', icon: 'pencil' }] : []),
 ]);
-const requestedTab = new URLSearchParams(page.url.split('?')[1]).get('tab');
-const tab = ref(tabs.value.some((item) => item.key === requestedTab) ? requestedTab : tabs.value[0].key);
+const contextUrl = computed(() => new URL(page.url, 'http://localhost'));
+const tab = computed({
+    get() {
+        const selected = contextUrl.value.searchParams.get('tab');
+        return tabs.value.some(({ key }) => key === selected) ? selected : 'exams';
+    },
+    set(selected) {
+        const url = new URL(contextUrl.value);
+        if (url.searchParams.get('tab') === selected) return;
+
+        url.searchParams.set('tab', selected);
+        router.replace({
+            url: url.pathname + url.search + url.hash,
+            preserveState: true,
+            preserveScroll: true,
+        });
+    },
+});
 
 function goToResultsPage(number) {
     router.get(route('exams.context', parameters()), { page: number, tab: 'results' }, { preserveState: true, preserveScroll: true });
