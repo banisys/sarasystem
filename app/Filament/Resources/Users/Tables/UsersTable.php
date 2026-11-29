@@ -8,6 +8,7 @@ use App\Filament\Resources\Users\UserResource;
 use App\Filament\Support\TextFilter;
 use App\Models\Tenant;
 use App\Models\User;
+use Closure;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Facades\Filament;
@@ -17,7 +18,9 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\Filter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
+use Livewire\Component;
 
 class UsersTable
 {
@@ -137,25 +140,39 @@ class UsersTable
     }
 
     /**
-     * Logs a super admin in as the user (ADR 0008); «بازگشت به حساب خودم»
-     * brings them back to this list.
+     * @param  (Closure(Model): ?User)|null  $userFromRecord
+     * @param  (Closure(Component): string)|null  $returnUrl
      */
-    public static function impersonateAction(): Action
+    public static function impersonateAction(?Closure $userFromRecord = null, ?Closure $returnUrl = null): Action
     {
+        $userFromRecord ??= fn (Model $record): ?User => $record instanceof User ? $record : null;
+        $returnUrl ??= function (ListUsers $livewire): string {
+            $parameters = $livewire->tableFilters ? ['filters' => $livewire->tableFilters] : [];
+
+            return UserResource::getUrl('index', $parameters);
+        };
+
         return Action::make('impersonate')
             ->label('ورود با این کاربر')
             ->icon(Heroicon::OutlinedArrowRightEndOnRectangle)
             ->requiresConfirmation()
             ->modalDescription('تا وقتی «بازگشت به حساب خودم» را نزنید، همه‌ی کارها به نام این کاربر انجام می‌شود.')
-            ->authorize(fn (User $record): bool => Impersonation::canImpersonate(auth()->user(), $record))
-            ->action(function (User $record, ListUsers $livewire): void {
-                $parameters = $livewire->tableFilters ? ['filters' => $livewire->tableFilters] : [];
-                Impersonation::start(auth()->user(), $record, UserResource::getUrl('index', $parameters));
+            ->authorize(function (?Model $record) use ($userFromRecord): bool {
+                $actor = auth()->user();
+                $target = $record === null ? null : $userFromRecord($record);
+
+                return $actor !== null && $target !== null && Impersonation::canImpersonate($actor, $target);
+            })
+            ->action(function (Model $record, Component $livewire) use ($userFromRecord, $returnUrl): void {
+                $target = $userFromRecord($record);
+                abort_if($target === null, 403);
+
+                Impersonation::start(auth()->user(), $target, $returnUrl($livewire));
 
                 // The panel root picks a tenant the user can open; the
                 // current tenant may not be one of them.
                 $panel = Filament::getPanel('admin');
-                $livewire->redirect($record->canAccessPanel($panel) ? url($panel->getPath()) : route('dashboard'));
+                $livewire->redirect($target->canAccessPanel($panel) ? url($panel->getPath()) : route('dashboard'));
             });
     }
 

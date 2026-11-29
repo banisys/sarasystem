@@ -2,6 +2,7 @@
 
 namespace Modules\Class\Filament\Resources\Classrooms\RelationManagers;
 
+use App\Filament\Resources\Users\Tables\UsersTable;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Support\Identifiers;
@@ -22,6 +23,7 @@ use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Modules\Class\Filament\Resources\Classrooms\ClassroomResource;
 use Modules\Class\Models\ClassMember;
 use Modules\Class\Models\ClassRole;
 use Modules\Class\Models\Classroom;
@@ -104,6 +106,10 @@ class MembersRelationManager extends RelationManager
             ->headerActions([$this->addAction()])
             ->recordActions([
                 $this->editAction(),
+                UsersTable::impersonateAction(
+                    userFromRecord: fn (ClassMember $record): ?User => $record->user,
+                    returnUrl: fn (): string => ClassroomResource::getUrl('members', ['record' => $this->classroom()]),
+                ),
                 DeleteAction::make()
                     ->visible(fn (): bool => $this->canManage())
                     ->modalDescription('برای کسی که از کلاس رفته، به‌جای حذف تاریخ خروج بزنید تا در سابقه‌ی کلاس بماند.'),

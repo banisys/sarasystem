@@ -2,6 +2,7 @@
 
 namespace Modules\Class\Tests\Feature;
 
+use App\Auth\Impersonation;
 use App\Models\Tenant;
 use App\Models\User;
 use Filament\Actions\Testing\TestAction;
@@ -156,6 +157,55 @@ class ClassMembersTest extends TestCase
             ->assertCanNotSeeTableRecords([$theirs]);
 
         $this->get(ClassroomResource::getUrl('sessions', ['record' => $this->classroom], tenant: $this->west))->assertOk();
+    }
+
+    public function test_a_super_admin_can_log_in_as_a_class_member_and_return_to_the_members_list(): void
+    {
+        $admin = User::factory()->create();
+        $admin->makeSuperAdmin($this->primary);
+        $student = $this->person('student');
+        $member = ClassMember::factory()->for($this->classroom)->for($student)->for($this->learner, 'classRole')->create();
+        $this->actingInPanel($admin, $this->west);
+        $url = ClassroomResource::getUrl('members', ['record' => $this->classroom], tenant: $this->west);
+        Livewire::withoutLazyLoading();
+
+        $this->get($url)->assertOk()->assertSee('ورود با این کاربر');
+
+        Livewire::test(MembersRelationManager::class, ['ownerRecord' => $this->classroom, 'pageClass' => ClassMembersPage::class])
+            ->callAction(TestAction::make('impersonate')->table($member))
+            ->assertRedirect(route('dashboard'));
+
+        $this->assertAuthenticatedAs($student);
+        $this->post(route('impersonation.leave'))->assertRedirect($url);
+        $this->assertAuthenticatedAs($admin);
+    }
+
+    public function test_class_editors_cannot_log_in_as_class_members(): void
+    {
+        $editor = User::factory()->create();
+        $this->roleWithPermissions('class_editor', ['ViewAny:Classroom', 'View:Classroom', 'Update:Classroom']);
+        $this->makeStaff($editor, $this->west);
+        $this->grantRole($editor, $this->west, 'class_editor');
+        $member = ClassMember::factory()->for($this->classroom)->for($this->person('student'))->for($this->learner, 'classRole')->create();
+        $this->actingInPanel($editor, $this->west);
+
+        Livewire::test(MembersRelationManager::class, ['ownerRecord' => $this->classroom, 'pageClass' => ClassMembersPage::class])
+            ->assertActionHidden(TestAction::make('impersonate')->table($member))
+            ->mountAction(TestAction::make('impersonate')->table($member))
+            ->assertActionNotMounted();
+
+        $this->assertAuthenticatedAs($editor);
+        $this->assertFalse(Impersonation::isActive());
+    }
+
+    public function test_the_members_page_cannot_open_a_class_under_another_tenant(): void
+    {
+        $admin = User::factory()->create();
+        $admin->makeSuperAdmin($this->primary);
+        $foreign = Classroom::factory()->for($this->primary)->create();
+        $this->actingInPanel($admin, $this->west);
+
+        $this->get(ClassroomResource::getUrl('members', ['record' => $foreign], tenant: $this->west))->assertNotFound();
     }
 
     private function person(string $role): User
