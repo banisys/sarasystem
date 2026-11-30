@@ -8,12 +8,15 @@ import { monthNames, toGregorian, toJalali, toPersianDigits } from '@/jalali.js'
 
 const DAY = 86_400_000;
 const NS = 'http://www.w3.org/2000/svg';
-const ROW_HEIGHT = 30;
-const BAR_HEIGHT = 18;
-const AXIS_HEIGHT = 34;
+const ROW_HEIGHT = 44;
+const BAR_HEIGHT = 30;
+const AXIS_HEIGHT = 53;
 const SIDE = 18;
 const MIN_WIDTH = 620;
-const TODAY_PILL_WIDTH = 42;
+const MAX_TIME_WIDTH = 12_000;
+const MONTH_WIDTH = 100;
+const DRAG_THRESHOLD = 4;
+const TODAY_PILL_WIDTH = 56;
 
 function at(iso) {
     const [year, month, day] = iso.split('-').map(Number);
@@ -33,13 +36,14 @@ function node(name, attributes = {}, text = null) {
     return element;
 }
 
-function domain(terms, range) {
+function domain(terms, range, today) {
     const earliest = Math.min(...terms.map((term) => term.start));
     const latest = Math.max(...terms.map((term) => term.end));
-    const from = range === 'all' ? earliest : Math.max(earliest, latest - (range === '1y' ? 365 : 730) * DAY);
-    const pad = Math.max((latest - from) * 0.015, DAY);
+    const from = range === 'all' ? Math.min(earliest, today) : Math.max(earliest, latest - (range === '1y' ? 365 : 730) * DAY);
+    const to = range === 'all' ? Math.max(latest, today) : latest;
+    const pad = Math.max((to - from) * 0.015, DAY);
 
-    return { from: from - pad, to: latest + pad };
+    return { from: from - pad, to: to + pad };
 }
 
 // A month per tick for a range of a few years, a Jalali year per tick otherwise.
@@ -76,6 +80,9 @@ function ticks(from, to) {
 }
 
 export function mountTermTimeline({ axis, plot, tooltip }, data) {
+    const scroll = plot.closest('.tt-scroll');
+    const listeners = new AbortController();
+    const { signal } = listeners;
     const terms = data.terms.map((term) => ({ ...term, start: at(term.starts_on), end: at(term.ends_on) }));
     const today = at(data.today);
 
@@ -83,12 +90,8 @@ export function mountTermTimeline({ axis, plot, tooltip }, data) {
     let observer = null;
     let frame = 0;
     let opened = null;
-
-    function width() {
-        const scroll = plot.closest('.tt-scroll');
-
-        return Math.max(MIN_WIDTH, (scroll?.clientWidth ?? MIN_WIDTH) - 2);
-    }
+    let drag = null;
+    let hasPanned = false;
 
     function describe(term) {
         const title = document.createElement('div');
@@ -172,8 +175,7 @@ export function mountTermTimeline({ axis, plot, tooltip }, data) {
         row.addEventListener('blur', close);
     }
 
-    function drawAxis(markX, marks, from, to) {
-        const w = width();
+    function drawAxis(w, markX, marks, from, to) {
         let lastLabelX = -Infinity;
         const svg = node('svg', {
             width: w,
@@ -185,7 +187,7 @@ export function mountTermTimeline({ axis, plot, tooltip }, data) {
 
         marks.forEach((mark) => {
             const x = markX(mark.time);
-            const gap = mark.major ? 40 : 54;
+            const gap = mark.major ? 56 : 76;
 
             if (x - lastLabelX < gap) {
                 return;
@@ -195,7 +197,7 @@ export function mountTermTimeline({ axis, plot, tooltip }, data) {
 
             svg.append(node('text', {
                 x,
-                y: 28,
+                y: 44,
                 class: `tt-tick${mark.major ? ' tt-tick--major' : ''}`,
                 'text-anchor': x < 22 ? 'start' : x > w - 22 ? 'end' : 'middle',
             }, mark.label));
@@ -205,8 +207,8 @@ export function mountTermTimeline({ axis, plot, tooltip }, data) {
             const pillX = Math.min(Math.max(markX(today) - TODAY_PILL_WIDTH / 2, 4), w - TODAY_PILL_WIDTH - 4);
 
             svg.append(
-                node('rect', { x: pillX, y: 4, width: TODAY_PILL_WIDTH, height: 15, rx: 7.5, class: 'tt-today-pill' }),
-                node('text', { x: pillX + TODAY_PILL_WIDTH / 2, y: 15, class: 'tt-today-text', 'text-anchor': 'middle' }, 'امروز'),
+                node('rect', { x: pillX, y: 4, width: TODAY_PILL_WIDTH, height: 23, rx: 11.5, class: 'tt-today-pill' }),
+                node('text', { x: pillX + TODAY_PILL_WIDTH / 2, y: 16, class: 'tt-today-text', 'dominant-baseline': 'middle', 'text-anchor': 'middle' }, 'امروز'),
             );
         }
 
@@ -218,9 +220,17 @@ export function mountTermTimeline({ axis, plot, tooltip }, data) {
             return;
         }
 
-        const w = width();
-        const { from, to } = domain(terms, range);
-        const markX = (time) => SIDE + ((time - from) / (to - from)) * (w - SIDE * 2);
+        const { from, to } = domain(terms, range, today);
+        const viewportWidth = scroll.clientWidth;
+        const timeWidth = Math.ceil((to - from) / (30 * DAY) * MONTH_WIDTH) + SIDE * 2;
+        const baseWidth = Math.max(MIN_WIDTH, viewportWidth, Math.min(MAX_TIME_WIDTH, timeWidth));
+        const baseX = (time) => SIDE + ((time - from) / (to - from)) * (baseWidth - SIDE * 2);
+        const showsToday = today >= from && today <= to;
+        // Allow today to reach the middle even when it is near either end of the axis.
+        const leftPadding = showsToday ? Math.max(0, Math.ceil(viewportWidth / 2 - baseX(today))) : 0;
+        const rightPadding = showsToday ? Math.max(0, Math.ceil(viewportWidth / 2 - (baseWidth - baseX(today)))) : 0;
+        const w = baseWidth + leftPadding + rightPadding;
+        const markX = (time) => baseX(time) + leftPadding;
         const marks = ticks(from, to);
         const visible = terms.filter((term) => term.end >= from && term.start <= to);
         const height = Math.max(ROW_HEIGHT, visible.length * ROW_HEIGHT) + 10;
@@ -228,7 +238,7 @@ export function mountTermTimeline({ axis, plot, tooltip }, data) {
         axis.style.width = `${w}px`;
         plot.style.width = `${w}px`;
 
-        drawAxis(markX, marks, from, to);
+        drawAxis(w, markX, marks, from, to);
 
         const svg = node('svg', {
             width: w,
@@ -246,7 +256,7 @@ export function mountTermTimeline({ axis, plot, tooltip }, data) {
             }));
         });
 
-        if (today >= from && today <= to) {
+        if (showsToday) {
             svg.append(node('line', { x1: markX(today), y1: 0, x2: markX(today), y2: height, class: 'tt-today' }));
         }
 
@@ -285,12 +295,56 @@ export function mountTermTimeline({ axis, plot, tooltip }, data) {
         });
 
         plot.replaceChildren(svg);
+        scroll.classList.toggle('tt-scroll--pannable', w > scroll.clientWidth);
+
+        if (!hasPanned) {
+            // In the RTL scroll container, zero is the right edge.
+            scroll.scrollLeft = showsToday ? markX(today) + scroll.clientWidth / 2 - w : 0;
+        }
     }
 
     function setRange(next) {
         range = next;
+        hasPanned = false;
         close();
         draw();
+    }
+
+    function startDrag(event) {
+        if (drag || !event.isPrimary || event.button !== 0
+            || scroll.scrollWidth <= scroll.clientWidth || !event.target.closest('.tt-svg')) {
+            return;
+        }
+
+        drag = { pointerId: event.pointerId, x: event.clientX, scrollLeft: scroll.scrollLeft, active: false };
+    }
+
+    function moveDrag(event) {
+        if (drag?.pointerId !== event.pointerId) {
+            return;
+        }
+
+        const distance = event.clientX - drag.x;
+        if (!drag.active) {
+            if (Math.abs(distance) < DRAG_THRESHOLD) {
+                return;
+            }
+
+            drag.active = true;
+            hasPanned = true;
+            scroll.setPointerCapture(event.pointerId);
+            scroll.classList.add('tt-scroll--dragging');
+            close();
+        }
+
+        scroll.scrollLeft = drag.scrollLeft - distance;
+    }
+
+    function stopDrag(event) {
+        if (drag?.pointerId === event.pointerId) {
+            drag = null;
+            scroll.classList.remove('tt-scroll--dragging');
+        }
     }
 
     function redraw() {
@@ -304,11 +358,17 @@ export function mountTermTimeline({ axis, plot, tooltip }, data) {
         }
     }
 
-    document.addEventListener('pointerdown', onDismiss);
+    document.addEventListener('pointerdown', onDismiss, { signal });
+    scroll.addEventListener('pointerdown', startDrag, { signal });
+    scroll.addEventListener('pointermove', moveDrag, { signal });
+    scroll.addEventListener('scroll', close, { signal });
+    scroll.addEventListener('lostpointercapture', stopDrag, { signal });
+    window.addEventListener('pointerup', stopDrag, { signal });
+    window.addEventListener('pointercancel', stopDrag, { signal });
 
     if (typeof ResizeObserver !== 'undefined') {
         observer = new ResizeObserver(redraw);
-        observer.observe(plot.closest('.tt-scroll') ?? axis);
+        observer.observe(scroll);
     }
 
     draw();
@@ -318,7 +378,11 @@ export function mountTermTimeline({ axis, plot, tooltip }, data) {
         destroy() {
             observer?.disconnect();
             cancelAnimationFrame(frame);
-            document.removeEventListener('pointerdown', onDismiss);
+            listeners.abort();
+            if (drag?.active && scroll.hasPointerCapture(drag.pointerId)) {
+                scroll.releasePointerCapture(drag.pointerId);
+            }
+            scroll.classList.remove('tt-scroll--dragging', 'tt-scroll--pannable');
             axis.replaceChildren();
             plot.replaceChildren();
         },

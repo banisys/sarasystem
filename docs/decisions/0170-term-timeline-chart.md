@@ -18,6 +18,8 @@ Draw an SVG timeline in a modal: one row per term, the bar spanning `starts_on` 
 
 The data comes from [TermTimeline](../../Modules/Class/app/Services/TermTimeline.php); the drawing lives in [term-timeline.js](../../Modules/Class/resources/js/term-timeline.js), loaded only when the modal opens, like the 3D views (ADR 0049).
 
+The axis and term bars share one scroll area. The chart opens with «امروز» centered. A range that excludes today starts at its newest end. If the chart is wider than the viewport, staff can drag it horizontally with a mouse or touch. The horizontal scrollbar is hidden, and vertical scrolling stays available.
+
 ## Consequences
 
 No chart package is needed for similar views. The chart is drawn client-side, so tests cover the data and the modal's content rather than the bars themselves; visual checks should include both themes and a narrow screen, where the chart scrolls horizontally. Terms outside the zoom window keep their rows out of the chart, so shortening the range keeps the rows readable.

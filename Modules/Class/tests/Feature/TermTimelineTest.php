@@ -93,12 +93,11 @@ class TermTimelineTest extends TestCase
             ->assertActionExists('timeline')
             ->mountAction('timeline')
             ->assertMountedActionModalSee([
-                'بازه‌ی ترم‌های آموزشی', '3 ترم', '2 فعال', '3 کلاس',
-                'اکنون: سال ۱۴۰۵-۱۴۰۶',
+                'بازه‌ی ترم‌های آموزشی',
                 'سال ۱۴۰۵-۱۴۰۶', '1405/07/01 تا 1406/03/31',
                 'ترم پاییز ۱۴۰۳', '1403/07/01 تا 1403/11/01',
             ])
-            ->assertMountedActionModalDontSee(['ترم شعبه']);
+            ->assertMountedActionModalDontSee(['ترم شعبه', '3 ترم', '2 فعال', '3 کلاس', 'اکنون: سال ۱۴۰۵-۱۴۰۶']);
     }
 
     public function test_the_button_is_hidden_while_no_term_is_defined(): void

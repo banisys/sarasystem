@@ -23,6 +23,13 @@ Defining scope of the redesign: which LMS features to keep, drop and add.
 - Decide how modules ship Inertia pages (resolver for `Module::Page` names, module Vite configs via `vite-module-loader.js`).
 
 ## Done
+- 2026-11-30 — Enlarged the term timeline's labels, bars, and hover details for readability.
+- 2026-11-30 — Centered «امروز» when opening the term timeline.
+- 2026-11-30 — Disabled native horizontal scrolling on the term timeline and kept horizontal movement through mouse or touch dragging.
+- 2026-11-30 — Enabled horizontal dragging on the term timeline, with the axis and bars moving together.
+- 2026-11-30 — Moved «نمودار بازه‌ها» before «ایجاد ترم آموزشی» in the term list header.
+- 2026-11-30 — Removed the term timeline modal description and the summary row showing totals and the current term.
+- 2026-11-30 — Added «نمودار بازه‌ها» to «ترم‌های آموزشی»: a modal that lays every term's range on one Jalali time axis, with the term in progress and «امروز» marked, 1–2 year zoom, tooltips and a compact list ([ADR 0170](decisions/0170-term-timeline-chart.md)). Checked the chart in light, dark, zoomed, scrolled and narrow-width previews. 3 new tests and `ClassAdminTest` pass; Pint and the frontend build passed.
 - 2026-11-30 — Matched the user panel's page, card, navigation, overlay, and muted backgrounds to Signal in both themes ([ADR 0169](decisions/0169-user-panel-color-palette.md)). Verified the shared colors and mobile header and drawer in Chromium. The frontend build passed.
 - 2026-11-30 — Updated the shared user-panel palette for both themes, including a dark desktop sidebar and mobile drawer, and applied the shared colors to calendar view controls and score-entry fields ([ADR 0169](decisions/0169-user-panel-color-palette.md)). Checked the profile page on desktop and mobile, theme persistence, and text contrast. The frontend build and all 45 targeted tests passed.
 - 2026-11-29 — Converted learner performance results to a table and included the classroom, session title and scheduled time for session exams ([ADR 0168](decisions/0168-session-details-in-learner-performance.md)). Verified filtering and mobile scrolling with sample data. All 904 tests, the isolated module-disable checks, Pint and the frontend build passed.

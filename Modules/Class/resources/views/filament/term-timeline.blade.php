@@ -1,7 +1,5 @@
 {{-- The terms' time ranges on one chart (ADR 0170); data from TermTimeline. --}}
 @php
-    $current = collect($timeline['terms'])->firstWhere('is_current', true);
-    $chip = 'rounded-lg bg-gray-100 px-3 py-1.5 text-gray-700 dark:bg-white/10 dark:text-gray-200';
     $ranges = [['key' => 'all', 'label' => 'همه'], ['key' => '2y', 'label' => '۲ سال اخیر'], ['key' => '1y', 'label' => '۱ سال اخیر']];
 @endphp
 
@@ -38,6 +36,23 @@
     class="term-timeline space-y-4 text-sm"
 >
     <style>
+        .term-timeline .tt-scroll {
+            overflow-x: hidden;
+            overflow-y: auto;
+        }
+
+        .term-timeline .tt-scroll--pannable .tt-svg,
+        .term-timeline .tt-scroll--pannable .tt-row {
+            cursor: grab;
+            touch-action: pan-y pinch-zoom;
+            user-select: none;
+        }
+
+        .term-timeline .tt-scroll--dragging .tt-svg,
+        .term-timeline .tt-scroll--dragging .tt-row {
+            cursor: grabbing;
+        }
+
         .term-timeline .tt-svg {
             display: block;
             direction: ltr;
@@ -45,7 +60,7 @@
         }
 
         .term-timeline .tt-tick {
-            font-size: 10px;
+            font-size: 14px;
             fill: #6b7280;
         }
 
@@ -54,7 +69,7 @@
         }
 
         .term-timeline .tt-tick--major {
-            font-size: 11px;
+            font-size: 15px;
             font-weight: 600;
             fill: #374151;
         }
@@ -91,7 +106,7 @@
         }
 
         .term-timeline .tt-today-text {
-            font-size: 9.5px;
+            font-size: 14px;
             fill: #fff;
         }
 
@@ -121,7 +136,7 @@
         }
 
         .term-timeline .tt-bar-label {
-            font-size: 10.5px;
+            font-size: 16px;
             fill: #fff;
         }
 
@@ -144,17 +159,6 @@
             stroke: #fff;
         }
     </style>
-
-    <div class="flex flex-wrap items-center gap-2">
-        <span class="{{ $chip }} font-medium">{{ $timeline['totals']['terms'] }} ترم</span>
-        <span class="{{ $chip }} font-medium">{{ $timeline['totals']['active'] }} فعال</span>
-        <span class="{{ $chip }} font-medium">{{ $timeline['totals']['classrooms'] }} کلاس</span>
-        @if ($current)
-            <span class="rounded-lg bg-emerald-50 px-3 py-1.5 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
-                اکنون: {{ $current['title'] }}
-            </span>
-        @endif
-    </div>
 
     <div class="flex flex-wrap items-center justify-between gap-3">
         <div class="inline-flex rounded-lg bg-gray-100 p-0.5 dark:bg-white/10" role="group" aria-label="بازه‌ی نمودار">
@@ -181,7 +185,13 @@
         <p class="rounded-xl border border-dashed border-gray-300 p-6 text-center text-gray-500 dark:border-white/15 dark:text-gray-400">هنوز ترمی ثبت نشده است.</p>
     @else
         <div wire:ignore class="relative">
-            <div class="tt-scroll overflow-auto rounded-xl border border-gray-200 dark:border-white/10" style="max-height: 66vh">
+            <div
+                class="tt-scroll rounded-xl border border-gray-200 dark:border-white/10"
+                style="max-height: 66vh"
+                dir="rtl"
+                role="region"
+                aria-label="محور زمان ترم‌ها"
+            >
                 <div x-ref="axis" class="tt-axis sticky top-0 z-10 border-b border-gray-200 bg-white dark:border-white/10 dark:bg-gray-900"></div>
                 <div x-ref="plot" data-timeline="{{ json_encode($timeline, JSON_UNESCAPED_UNICODE) }}"></div>
             </div>
@@ -189,7 +199,7 @@
             <div
                 x-ref="tooltip"
                 dir="rtl"
-                class="pointer-events-none absolute z-20 hidden max-w-64 rounded-lg border border-gray-200 bg-white p-2.5 text-xs shadow-lg dark:border-white/10 dark:bg-gray-800"
+                class="pointer-events-none absolute z-20 hidden max-w-64 rounded-lg border border-gray-200 bg-white p-2.5 text-sm shadow-lg dark:border-white/10 dark:bg-gray-800"
             ></div>
         </div>
 
