@@ -45,7 +45,8 @@ class SystemMapTest extends TestCase
         foreach ([$first, $second] as $tenant) {
             $this->actingAs($admin)->get("/cpadmin/{$tenant->slug}/system-map")
                 ->assertOk()
-                ->assertSee(['نقشهٔ سامانه', 'مستقل از شعبه', 'بازسازی نقشه', 'ارتباط بخش‌ها در کار روزمره'])
+                ->assertSee(['نقشهٔ سامانه', 'مستقل از شعبه', 'بازسازی نقشه', 'گروه‌های امکانات'])
+                ->assertDontSee('ارتباط بخش‌ها در کار روزمره')
                 ->assertSee(UserResource::getUrl(tenant: $tenant), escape: false);
         }
     }

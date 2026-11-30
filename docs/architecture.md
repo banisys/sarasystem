@@ -107,7 +107,7 @@ Full list of packages and the reasoning: [ADR 0001](decisions/0001-tech-stack.md
 - `config/inertia.php` is published only to point page tests at `resources/js/Pages` (Inertia 3 defaults to `js/pages`).
 
 ### System map ([ADR 0045](decisions/0045-live-system-map.md))
-The super-admin page «نقشهٔ سامانه» is a live, tenant-independent overview of interfaces, core, modules and business connections. It discovers registered, authorized panel destinations and reads descriptive `sitemap` metadata from each module manifest. Reloading regenerates it; disabled modules keep a card but no active links/connections. See [maintenance and regeneration](system-map.md).
+The super-admin page «نقشهٔ سامانه» is a live, tenant-independent overview of interfaces, core and modules. It discovers registered, authorized panel destinations and reads descriptive `sitemap` metadata from each module manifest. Reloading regenerates it. Disabled modules keep a card with their status. See [maintenance and regeneration](system-map.md).
 
 ## Directory map
 Laravel 13 skeleton plus the stack setup (2026-10-23). It will be updated as modules are added.

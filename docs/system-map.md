@@ -1,6 +1,8 @@
 # System map
 
-The admin menu's **«نقشهٔ سامانه»** (`/cpadmin/{tenant}/system-map`) gives a Persian, RTL overview of the installation: public/user/admin surfaces, the shared core, module groups, administrative screen links and business connections. It is super-admin-only and implements `IndependentOfTenant`. It contains no tenant records. Screen links and their availability still follow the selected tenant and each screen's authorization.
+The admin menu's **«نقشهٔ سامانه»** (`/cpadmin/{tenant}/system-map`) gives a Persian, RTL overview of the installation's public/user/admin surfaces, shared core, module groups and administrative screen links. It is super-admin-only and implements `IndependentOfTenant`. It contains no tenant records. Screen links and their availability still follow the selected tenant and each screen's authorization.
+
+The page uses three Filament sections for entry points, the shared core and module groups. Open the core or a module card to see its links.
 
 ## Regenerating
 
@@ -22,7 +24,7 @@ Automatic discovery can find pages and declared dependencies, but cannot infer b
 | `label` | Short Persian display name. Falls back to the module name. |
 | `group` | `education`, `operations`, `experience`, or `other`; unknown groups fall back to `other`. |
 | `surfaces` | Array containing `public`, `user`, and/or `admin`; describes which interfaces expose the module. This is curated, not inferred from route paths. |
-| `connections` | Array of `{ "target": "ModuleName", "label": "Persian relationship" }`. `core` is reserved for the shared core. Unknown, absent or disabled endpoints are omitted. Direction is from the owning module to the target. |
+| `connections` | Business relationship metadata read by the map builder. Each entry has a `target` module (or `core`) and a Persian `label`. The builder includes connections only between available endpoints. |
 
 Use `requires` at the root of the manifest **only for real technical dependencies** (ADR 0041). A business connection does not register code, enable another module or create a dependency. Do not add future/unimplemented features as current connections.
 
@@ -35,6 +37,6 @@ When developing a feature:
 4. Verify the map with the module disabled; the card remains, links and connections disappear. Respect declared dependencies when disabling a base module.
 5. Run `docker compose exec -u sail laravel.test php artisan test --compact tests/Feature/Admin/SystemMapTest.php`. If tutorial steps change, also run `Modules/Tutorial/tests/Feature/SystemAdministrationScenarioTest.php`.
 
-The map builder is [app/Features/SystemMap.php](../app/Features/SystemMap.php); the [page](../app/Filament/Pages/SystemMap.php), [Blade view](../resources/views/filament/pages/system-map.blade.php) and [scoped CSS](../resources/css/filament/admin/system-map.css) own presentation. Core summaries and the three interface headings are intentionally curated in the view and builder. New core capabilities may require updating them. The tutorial's first system-administration mission introduces the map.
+The map builder is [app/Features/SystemMap.php](../app/Features/SystemMap.php). The [page](../app/Filament/Pages/SystemMap.php) and [Blade view](../resources/views/filament/pages/system-map.blade.php) own presentation. Core summaries and the three interface headings are intentionally curated in the view and builder. New core capabilities may require updating them. The tutorial's first system-administration mission introduces the map.
 
 Design decision: [ADR 0045](decisions/0045-live-system-map.md).

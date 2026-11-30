@@ -16,7 +16,7 @@ The core provides a super-admin-only `SystemMap` page implementing `IndependentO
 
 Each module's optional `sitemap` manifest object supplies a Persian label, category, interface surfaces and directed business connections. Missing metadata has a safe generic fallback. Disabled modules stay visible as unavailable cards, without page links or active business connections. Technical dependencies continue to come exclusively from `requires`.
 
-Responsive Blade/CSS renders the hierarchy, expandable destinations and labeled business arrows without external scripts. Core summaries remain curated. Details are in [system-map.md](../system-map.md).
+Responsive Blade renders the hierarchy and expandable destinations in Filament sections. Core summaries remain curated. The map builder keeps the business connection metadata. Details are in [system-map.md](../system-map.md).
 
 ## Consequences
 New modules/pages appear without editing a central sitemap. Changes in business meaning still require a small manifest edit during development. Screen links reflect current tenant authorization even though the structural overview is independent of tenant data. This is an installation overview, not a complete route catalog, database diagram or exported documentation snapshot.
