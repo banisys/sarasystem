@@ -220,8 +220,8 @@ html.dark .fi-ta-header-heading {
     padding-bottom: 1.5rem;
 }
 
-/* Screen-sized and manually resized modals can overlap the top bar. */
-body > div.fi-layout > div.fi-main-ctn:has(.fi-modal.fi-modal-open:is(.fi-width-screen, :not(.fi-modal-fullscreen):has(> .fi-modal-window-ctn > .fi-modal-window[data-modal-resized]))) {
+/* Screen-sized and resizable modals can overlap the top bar. */
+body > div.fi-layout > div.fi-main-ctn:has(.fi-modal.fi-modal-open:is(.fi-width-screen, .fi-modal-resizable:not(.fi-modal-fullscreen))) {
     z-index: 50;
 }
 

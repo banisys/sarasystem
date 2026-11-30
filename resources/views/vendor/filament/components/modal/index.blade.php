@@ -86,6 +86,7 @@
     $attributes = $attributes->except(['wire:submit.prevent']);
 
     $isClickThrough = (bool) $clickThrough;
+    $canResize = filament()->getCurrentPanel()?->getId() === 'admin' && (! $slideOver) && ($width !== Width::Screen) && (! $alert);
 
     // Click-through and closing by clicking away are incompatible, so enabling
     // click-through silently disables closing the modal by clicking away.
@@ -177,6 +178,7 @@
     {{
         $attributes->class([
             'fi-modal',
+            'fi-modal-resizable' => $canResize,
             'fi-absolute-positioning-context',
             'fi-modal-slide-over' => $slideOver,
             'fi-modal-slide-over-from-start' => $slideOver && $slideOverPosition === SlideOverPosition::Start,
@@ -217,11 +219,10 @@
         ])
     >
         <{{ filled($wireSubmitHandler) ? 'form' : 'div' }}
-            @if (filament()->getCurrentPanel()?->getId() === 'admin' && (! $slideOver) && ($width !== Width::Screen) && (! $alert))
+            @if ($canResize)
                 x-data="adminModalResize"
                 x-bind:style="resizeStyles"
                 x-bind:data-modal-resized="modalSize !== null"
-                x-bind:data-modal-resizing="resizeDrag !== null"
                 x-bind:data-modal-resize-cursor="resizeCursor !== null"
                 x-on:pointerdown.capture="startResize($event)"
                 x-on:pointermove="moveResize($event)"

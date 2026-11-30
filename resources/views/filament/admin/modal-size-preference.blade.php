@@ -47,7 +47,6 @@
                 const { horizontal, vertical } = this.resizeEdges(event, bounds);
                 if (!horizontal && !vertical) return;
 
-                const container = this.$el.parentElement.getBoundingClientRect();
                 event.preventDefault();
                 event.stopPropagation();
                 this.$el.setPointerCapture(event.pointerId);
@@ -57,8 +56,6 @@
                     vertical,
                     x: event.clientX,
                     y: event.clientY,
-                    left: bounds.left - container.left,
-                    top: bounds.top - container.top,
                     width: bounds.width,
                     height: bounds.height,
                 };
@@ -75,8 +72,9 @@
 
                 if (event.pointerId !== drag.pointerId) return;
 
-                const widthDelta = drag.horizontal ? event.clientX - drag.x : 0;
-                const heightDelta = drag.vertical ? event.clientY - drag.y : 0;
+                // Each active edge moves the same distance as its opposite edge.
+                const widthDelta = drag.horizontal ? 2 * (event.clientX - drag.x) : 0;
+                const heightDelta = drag.vertical ? 2 * (event.clientY - drag.y) : 0;
                 if (!this.modalSize && widthDelta === 0 && heightDelta === 0) return;
 
                 this.modalSize = {
@@ -94,8 +92,6 @@
                 return {
                     '--modal-resize-width': this.modalSize ? `${this.modalSize.width}px` : '',
                     '--modal-resize-height': this.modalSize ? `${this.modalSize.height}px` : '',
-                    '--modal-resize-left': this.resizeDrag ? `${this.resizeDrag.left}px` : '',
-                    '--modal-resize-top': this.resizeDrag ? `${this.resizeDrag.top}px` : '',
                     '--modal-resize-cursor': this.resizeCursor ?? '',
                 };
             },
