@@ -1,25 +1,38 @@
 <?php
 
-namespace Modules\School\Models;
+namespace Modules\Class\Models;
 
 use App\Models\Concerns\BelongsToTenant;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Modules\Class\Models\Subject;
-use Modules\School\Enums\DescriptiveLevel;
+use Modules\Class\Enums\DescriptiveLevel;
 
 /**
- * A learner's score in a subject for a score period (ADR 0032): a number
- * out of 20 or a descriptive level, by the stage's scale, with a note.
+ * A number or descriptive level for a learner, subject, and grading period.
+ * Academic scores follow the learner in the branch. Class scores belong to that class.
  */
-#[Fillable(['tenant_id', 'period_id', 'user_id', 'subject_id', 'classroom_id', 'score', 'level', 'note', 'entered_by_id', 'entered_at'])]
+#[Fillable(['tenant_id', 'period_id', 'user_id', 'subject_id', 'classroom_id', 'is_classroom_scoped', 'score', 'level', 'note', 'entered_by_id', 'entered_at'])]
 class Score extends Model
 {
     use BelongsToTenant;
 
-    protected $table = 'school_scores';
+    protected $table = 'class_scores';
+
+    /** @param Builder<Score> $query */
+    public function scopeInGradingScope(Builder $query, ?int $classroomId): void
+    {
+        $query->where('is_classroom_scoped', $classroomId !== null)
+            ->when($classroomId !== null, fn (Builder $query) => $query->where('classroom_id', $classroomId));
+    }
+
+    /** @return BelongsTo<Classroom, $this> */
+    public function classroom(): BelongsTo
+    {
+        return $this->belongsTo(Classroom::class);
+    }
 
     /**
      * @return BelongsTo<ScorePeriod, $this>
@@ -48,6 +61,7 @@ class Score extends Model
     protected function casts(): array
     {
         return [
+            'is_classroom_scoped' => 'boolean',
             'score' => 'decimal:2',
             'level' => DescriptiveLevel::class,
             'entered_at' => 'datetime',

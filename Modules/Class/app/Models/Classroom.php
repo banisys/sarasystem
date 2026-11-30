@@ -18,8 +18,7 @@ use Modules\Class\Enums\ClassMode;
  * schedule, e.g. «هفتم الف», «زبان انگلیسی - مقدماتی ۲» or «دوره‌ی ایمنی
  * کارگاه». It runs in a term, in a place, online or both, and its members
  * hold class roles. A class may have sub-classes (one level), e.g. a lab
- * group of a school class. School data (grade, subjects) are not here; a
- * School module adds them.
+ * group of a school class. School adds the grade and curriculum for classes that use them.
  */
 #[Fillable([
     'tenant_id', 'term_id', 'parent_id', 'title', 'code', 'description', 'mode', 'location', 'capacity',

@@ -1,6 +1,6 @@
 <?php
 
-namespace Modules\School\Http\Controllers;
+namespace Modules\Class\Http\Controllers;
 
 use App\Guardians\Guardians;
 use App\Models\Tenant;
@@ -10,9 +10,7 @@ use Illuminate\Http\Response as HttpResponse;
 use Illuminate\Routing\Controller;
 use Inertia\Inertia;
 use Inertia\Response;
-use Modules\School\Models\Enrollment;
-use Modules\School\Models\ScorePeriod;
-use Modules\School\Services\ReportCards;
+use Modules\Class\Services\ReportCards;
 
 /**
  * «کارنامه» in the user panel (ADR 0032): a learner's published report
@@ -25,23 +23,27 @@ class ReportCardController extends Controller
     {
         $person = $this->person($request);
 
-        return Inertia::render('School::ReportCards', [
+        return Inertia::render('Class::ReportCards', [
             'ward' => $person->is($request->user()) ? null : ['id' => $person->getKey(), 'name' => $person->name],
-            'cards' => $cards->publishedFor($person->getKey(), Tenant::current()->getKey())->map(fn (array $item): array => [
-                'enrollment_id' => $item['enrollment']->getKey(),
-                'period_id' => $item['period']->getKey(),
-                ...array_replace($cards->build($item['enrollment'], $item['period']), ['scale' => $item['enrollment']->grade->stage->scale->value]),
-            ])->values(),
+            'cards' => $cards->publishedFor($person, Tenant::current())->map(fn (array $item): array => [
+                ...$cards->build($item['context'], $item['period']),
+                'pdf_url' => route('class.report-cards.pdf', [
+                    'periodId' => $item['period']->getKey(),
+                    'classroomId' => $item['context']->classroomId,
+                    'for' => $person->is($request->user()) ? null : $person->getKey(),
+                ]),
+            ]),
         ]);
     }
 
-    public function pdf(Request $request, Enrollment $enrollment, int $periodId, ReportCards $cards): HttpResponse
+    public function pdf(Request $request, int $periodId, ReportCards $cards, ?int $classroomId = null): HttpResponse
     {
         $person = $this->person($request);
-        $period = ScorePeriod::definedPeriods()->where('is_published', true)->where('term_id', $enrollment->term_id)->find($periodId);
-        abort_if($period === null || $enrollment->user_id !== $person->getKey(), 404);
+        $item = $cards->publishedFor($person, Tenant::current(), $periodId)
+            ->first(fn (array $item): bool => $item['context']->classroomId === $classroomId);
+        abort_if($item === null, 404);
 
-        $card = $cards->build($enrollment, $period);
+        $card = $cards->build($item['context'], $item['period']);
 
         return response($cards->pdf($card), 200, [
             'Content-Type' => 'application/pdf',

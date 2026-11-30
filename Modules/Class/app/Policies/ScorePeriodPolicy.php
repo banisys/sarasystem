@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Modules\School\Policies;
+namespace Modules\Class\Policies;
 
 use Illuminate\Auth\Access\HandlesAuthorization;
 use Illuminate\Foundation\Auth\User as AuthUser;
-use Modules\School\Models\ScorePeriod;
+use Modules\Class\Models\ScorePeriod;
 
 class ScorePeriodPolicy
 {

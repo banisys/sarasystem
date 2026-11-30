@@ -26,6 +26,8 @@ use Modules\Class\Services\ClassroomRoster;
 use Modules\Class\Services\DefaultClassRoles;
 use Modules\Class\Services\MyClasses;
 use Modules\Class\Services\PlanForecast;
+use Modules\Class\Services\ReportCards;
+use Modules\Class\Services\ScoreBook;
 use Modules\Class\Services\SessionExamSource;
 use Modules\Exam\Support\ExamContexts;
 use Nwidart\Modules\Facades\Module;
@@ -81,7 +83,7 @@ class ClassServiceProvider extends ModuleServiceProvider
 
         // The screens' permissions for the default roles (ADR 0039).
         app(DefaultRoles::class)->grant([
-            DefaultRoles::ORG_ADMIN => [...DefaultRoles::manage('Term'), ...DefaultRoles::manage('ClassRole', reorder: true), ...DefaultRoles::manage('Subject', reorder: true), ...DefaultRoles::manage('TeachingPlan'), ...DefaultRoles::manage('OnlineServer')],
+            DefaultRoles::ORG_ADMIN => [...DefaultRoles::manage('Term'), ...DefaultRoles::manage('ScorePeriod'), ...DefaultRoles::manage('ClassRole', reorder: true), ...DefaultRoles::manage('Subject', reorder: true), ...DefaultRoles::manage('TeachingPlan'), ...DefaultRoles::manage('OnlineServer')],
             DefaultRoles::EDUCATION_OFFICER => [...DefaultRoles::manage('Classroom'), ...DefaultRoles::manage('ClassSession'), ...DefaultRoles::manage('Holiday')],
         ]);
         app(DefaultRoles::class)->installing(fn () => app(DefaultClassRoles::class)->install());
@@ -111,6 +113,21 @@ class ClassServiceProvider extends ModuleServiceProvider
                 ...($myClasses->hasAny($user) ? [['title' => 'تقویم آموزشی', 'url' => route('my-classes.index'), 'icon' => 'calendar']] : []),
                 ...($myClasses->canBrowseMemberships($user) ? [['title' => 'کلاس‌های من', 'url' => route('my-classes.memberships'), 'icon' => 'users']] : []),
                 ...$wards->map(fn (User $ward): array => ['title' => 'تقویم آموزشی '.$ward->name, 'url' => route('my-classes.index', ['for' => $ward->getKey()]), 'icon' => 'users'])->values()->all(),
+            ];
+        });
+
+        // «دفتر نمره» for subject teachers, «کارنامه» for
+        // learners with a published report card and their guardians (ADR 0032).
+        UserPanel::navigationUsing('class-grading', function (User $user, Tenant $tenant): array {
+            $cards = app(ReportCards::class);
+
+            return [
+                ...(app(ScoreBook::class)->assignmentsOf($user)->isNotEmpty() ? [['title' => 'دفتر نمره', 'url' => route('class.scores.index'), 'icon' => 'pencil']] : []),
+                ...($cards->publishedFor($user, $tenant)->isNotEmpty() ? [['title' => 'کارنامه', 'url' => route('class.report-cards.index'), 'icon' => 'academic']] : []),
+                ...app(Guardians::class)->wardsIn($user, $tenant)
+                    ->filter(fn (User $ward): bool => $cards->publishedFor($ward, $tenant)->isNotEmpty())
+                    ->map(fn (User $ward): array => ['title' => 'کارنامه‌ی '.$ward->name, 'url' => route('class.report-cards.index', ['for' => $ward->getKey()]), 'icon' => 'academic'])
+                    ->values()->all(),
             ];
         });
 

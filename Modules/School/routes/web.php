@@ -1,15 +1,18 @@
 <?php
 
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Route;
-use Modules\School\Http\Controllers\ReportCardController;
-use Modules\School\Http\Controllers\ScoreBookController;
+use Modules\Class\Http\Controllers\ReportCardController;
+use Modules\Class\Models\ScorePeriod;
+use Modules\Class\Services\ReportCards;
+use Modules\School\Models\Enrollment;
 
-// The user panel's «دفتر نمره» and «کارنامه», inside the current tenant
-// (docs/decisions/0032-scores-and-report-cards.md).
-Route::middleware(['auth', 'auth.session', 'tenant'])->prefix('profile/school')->name('school.')->group(function () {
-    Route::get('/scores', [ScoreBookController::class, 'index'])->name('scores.index');
-    Route::get('/scores/{classroom}/{subjectId}', [ScoreBookController::class, 'show'])->whereNumber('subjectId')->name('scores.show');
-    Route::post('/scores/{classroom}/{subjectId}', [ScoreBookController::class, 'store'])->whereNumber('subjectId')->name('scores.store');
-    Route::get('/report-cards', [ReportCardController::class, 'index'])->name('report-cards.index');
-    Route::get('/report-cards/{enrollment}/{periodId}/pdf', [ReportCardController::class, 'pdf'])->whereNumber('periodId')->name('report-cards.pdf');
-});
+// Older PDF URLs identify an academic record. Keep those links working.
+Route::middleware(['auth', 'auth.session', 'tenant'])
+    ->get('/profile/school/report-cards/{enrollment}/{periodId}/pdf', function (Request $request, Enrollment $enrollment, int $periodId, ReportCardController $controller, ReportCards $cards): Response {
+        abort_unless((int) $request->query('for', $request->user()->getKey()) === $enrollment->user_id
+            && ScorePeriod::definedPeriods()->where('term_id', $enrollment->term_id)->whereKey($periodId)->exists(), 404);
+
+        return $controller->pdf($request, $periodId, $cards);
+    })->whereNumber('periodId')->name('school.report-cards.pdf');

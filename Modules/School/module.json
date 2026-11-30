@@ -1,7 +1,7 @@
 {
     "name": "School",
     "alias": "school",
-    "description": "پایه‌ها، برنامه‌ی درسی، نمره‌ها و کارنامه (ویژه‌ی مدرسه)",
+    "description": "پایه‌ها، رشته‌ها، برنامه‌ی درسی و پرونده‌های تحصیلی مدرسه",
     "keywords": [],
     "priority": 0,
     "requires": [
@@ -16,8 +16,7 @@
         "label": "مدرسه",
         "group": "education",
         "surfaces": [
-            "admin",
-            "user"
+            "admin"
         ],
         "connections": [
             {

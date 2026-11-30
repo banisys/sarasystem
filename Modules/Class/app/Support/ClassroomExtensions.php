@@ -10,9 +10,7 @@ use Closure;
  * form (they load and save themselves with
  * loadStateFromRelationshipsUsing() / saveRelationshipsUsing()), entries of
  * the class page, columns and filters of the classes list, and actions on a
- * class (its page header and its row in the list), e.g. the School
- * module's score book (ADR 0032). Each is a closure returning components,
- * so they are built when the screen is.
+ * class in the list. Each is a closure that builds components for the screen.
  */
 class ClassroomExtensions
 {

@@ -15,7 +15,9 @@ use Modules\Class\Enums\AttendanceStatus;
 use Modules\Class\Models\Attendance;
 use Modules\Class\Models\ClassSession;
 use Modules\Class\Models\HomeworkSubmission;
+use Modules\Class\Models\Score;
 use Modules\Class\Services\DefaultClassRoles;
+use Modules\Class\Services\ReportCards;
 use Modules\Exam\Enums\AttemptStatus;
 use Modules\Exam\Models\Exam;
 use Modules\Exam\Models\ExamAttempt;
@@ -25,8 +27,6 @@ use Modules\Exam\Models\QuestionCategory;
 use Modules\Exam\Models\QuestionTag;
 use Modules\School\Models\Enrollment;
 use Modules\School\Models\Grade;
-use Modules\School\Models\Score;
-use Modules\School\Services\ReportCards;
 use Modules\Tutorial\Filament\Pages\StepByStepTutorial;
 use Modules\Tutorial\Models\TutorialRun;
 use Modules\Tutorial\Scenarios\School;
@@ -80,7 +80,7 @@ class SchoolScenarioTest extends TestCase
         $this->assertFalse($run->made(ClassSession::class)->whereDate('starts_at', today()->addWeek())->exists());
 
         $school = $run->made(Tenant::class)->sole();
-        $cards = app(ReportCards::class)->publishedFor($amir->id, $school->id);
+        $cards = app(ReportCards::class)->publishedFor($amir, $school);
         $this->assertCount(1, $cards);
         $this->assertSame(['هفتم', 'هشتم'], Enrollment::withoutTenantScope()->where('user_id', $amir->id)->orderBy('term_id')->get()
             ->map(fn (Enrollment $enrollment): string => Grade::withoutTenantScope()->find($enrollment->grade_id)->title)->all());

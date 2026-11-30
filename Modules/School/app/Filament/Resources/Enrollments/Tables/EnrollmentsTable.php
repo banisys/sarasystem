@@ -2,6 +2,7 @@
 
 namespace Modules\School\Filament\Resources\Enrollments\Tables;
 
+use App\Models\Tenant;
 use App\Support\Identifiers;
 use Filament\Actions\Action;
 use Filament\Actions\BulkAction;
@@ -18,14 +19,15 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Modules\Class\Models\Classroom;
+use Modules\Class\Models\ScorePeriod;
 use Modules\Class\Models\Term;
+use Modules\Class\Services\ReportCards;
 use Modules\School\Filament\Resources\Enrollments\Schemas\EnrollmentForm;
 use Modules\School\Models\Enrollment;
 use Modules\School\Models\Grade;
 use Modules\School\Models\Major;
-use Modules\School\Models\ScorePeriod;
 use Modules\School\Services\Enrollments;
-use Modules\School\Services\ReportCards;
+use Modules\School\Services\SchoolGrading;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class EnrollmentsTable
@@ -69,8 +71,10 @@ class EnrollmentsTable
                             ->options(fn (Enrollment $record): array => ScorePeriod::definedPeriods()->where('term_id', $record->term_id)->pluck('title', 'id')->all())
                             ->required(),
                     ])
-                    ->action(function (array $data, Enrollment $record, ReportCards $cards): StreamedResponse {
-                        $card = $cards->build($record, ScorePeriod::definedPeriods()->findOrFail($data['period_id']));
+                    ->action(function (array $data, Enrollment $record, ReportCards $cards, SchoolGrading $grading): StreamedResponse {
+                        $period = ScorePeriod::definedPeriods()->where('term_id', $record->term_id)->findOrFail($data['period_id']);
+                        $context = $grading->reportCardFor($record, $record->user, Tenant::current());
+                        $card = $cards->build($context, $period);
                         $pdf = $cards->pdf($card);
 
                         return response()->streamDownload(fn () => print ($pdf), $cards->fileName($card), ['Content-Type' => 'application/pdf']);

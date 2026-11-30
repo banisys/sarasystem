@@ -13,7 +13,7 @@ use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
-use Modules\School\Enums\ScoreScale;
+use Modules\Class\Enums\ScoreScale;
 use Modules\School\Filament\Resources\Stages\Pages\ListStages;
 use Modules\School\Models\Stage;
 use UnitEnum;

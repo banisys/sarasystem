@@ -1,6 +1,6 @@
 <?php
 
-namespace Modules\School\Enums;
+namespace Modules\Class\Enums;
 
 use Filament\Support\Contracts\HasLabel;
 

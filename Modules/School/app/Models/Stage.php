@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Modules\School\Enums\ScoreScale;
+use Modules\Class\Enums\ScoreScale;
 
 /**
  * A stage of school («دوره»), e.g. «دبستان» or «متوسطه دوم» (ADR 0031),

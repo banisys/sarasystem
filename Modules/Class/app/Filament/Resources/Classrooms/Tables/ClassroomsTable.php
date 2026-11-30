@@ -15,6 +15,7 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Modules\Class\Filament\Actions\ScoreBookAction;
 use Modules\Class\Filament\Resources\Classrooms\ClassroomResource;
 use Modules\Class\Filament\Resources\Classrooms\Schemas\ClassroomInfolist;
 use Modules\Class\Models\ClassMember;
@@ -74,6 +75,7 @@ class ClassroomsTable
                     ->label('اعضا')
                     ->icon(Heroicon::OutlinedUsers)
                     ->url(fn (Classroom $record): string => ClassroomResource::getUrl('members', ['record' => $record])),
+                ScoreBookAction::make(),
                 ...ClassroomExtensions::components('actions'),
                 EditAction::make()
                     ->modalWidth('3xl'),

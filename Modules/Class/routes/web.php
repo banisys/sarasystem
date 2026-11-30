@@ -5,6 +5,8 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Modules\Class\Http\Controllers\MyClassController;
 use Modules\Class\Http\Controllers\OnlineSessionController;
+use Modules\Class\Http\Controllers\ReportCardController;
+use Modules\Class\Http\Controllers\ScoreBookController;
 use Modules\Class\Http\Controllers\SessionMaterialController;
 
 // Signed, short-lived links to sessions' materials (docs/decisions/0025-teaching-plans-and-session-content.md).
@@ -43,4 +45,22 @@ Route::middleware(['auth', 'auth.session', 'tenant'])->prefix('profile/my-classe
     Route::get('/sessions/{session}', fn (Request $request, string $session): RedirectResponse => to_route(
         'my-classes.session', ['session' => $session] + $request->query(),
     ));
+});
+
+// Score books and published report cards in the current branch.
+Route::middleware(['auth', 'auth.session', 'tenant'])->prefix('profile/classes')->name('class.')->group(function () {
+    Route::get('/scores', [ScoreBookController::class, 'index'])->name('scores.index');
+    Route::get('/scores/{classroom}/{subjectId}', [ScoreBookController::class, 'show'])->whereNumber('subjectId')->name('scores.show');
+    Route::post('/scores/{classroom}/{subjectId}', [ScoreBookController::class, 'store'])->whereNumber('subjectId')->name('scores.store');
+    Route::get('/report-cards', [ReportCardController::class, 'index'])->name('report-cards.index');
+    Route::get('/report-cards/{periodId}/pdf/{classroomId?}', [ReportCardController::class, 'pdf'])
+        ->whereNumber(['periodId', 'classroomId'])->name('report-cards.pdf');
+});
+
+// Keep older bookmarks and form submissions working after the module move.
+Route::middleware(['auth', 'auth.session', 'tenant'])->prefix('profile/school')->name('school.')->group(function () {
+    Route::get('/scores', [ScoreBookController::class, 'index'])->name('scores.index');
+    Route::get('/scores/{classroom}/{subjectId}', [ScoreBookController::class, 'show'])->whereNumber('subjectId')->name('scores.show');
+    Route::post('/scores/{classroom}/{subjectId}', [ScoreBookController::class, 'store'])->whereNumber('subjectId')->name('scores.store');
+    Route::get('/report-cards', [ReportCardController::class, 'index'])->name('report-cards.index');
 });

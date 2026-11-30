@@ -49,6 +49,6 @@ Its other school parts (exam balances, supporter reports to parents, left studen
 - **Demo:** `php artisan module:seed School` sets up the three Iranian stages and their grades, the three majors, grade 7's curriculum (the demo subjects), and «هفتم الف» of each branch as grade 7.
 
 ## Consequences
-- A school's subjects, coefficients and grades are in place for scores and report cards (part B): periods per academic year, the teacher's score book, report cards with weighted averages.
+- Class uses a school's subjects, coefficients and grade scales to calculate academic report cards ([ADR 0171](0171-grading-in-class.md)).
 - Admission (Student programs) doesn't set a grade yet. A pupil's record starts when they join a class with a grade, or is made by hand.
 - Grades and majors are not deleted while classes or records use them; stages while they have grades.

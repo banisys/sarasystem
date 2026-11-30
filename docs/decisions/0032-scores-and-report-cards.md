@@ -1,7 +1,7 @@
 # 0032 — School module, part B: score periods, the score book and report cards
 
 - **Date:** 2026-10-29
-- **Status:** accepted
+- **Status:** superseded by [ADR 0171](0171-grading-in-class.md)
 
 ## Context
 Part A ([ADR 0031](0031-school-structure.md)) gave a school its grades, curricula with coefficients, classes' grades and pupils' records per academic year. Part B adds scores and report cards.
@@ -35,10 +35,10 @@ The legacy LMS:
 ## Decision
 - **Tables:**
   - `school_score_periods` (`ScorePeriod`, primary tenant): academic year, title, covered days, `entry_closes_on`, `is_published`, order;
-  - `school_scores` (`Score`, per tenant): period, learner, subject, class, score or level ([DescriptiveLevel](../../Modules/School/app/Enums/DescriptiveLevel.php)), note, who entered it and when; one per period, learner and subject.
+  - `school_scores` (`Score`, per tenant): period, learner, subject, class, score or level ([DescriptiveLevel](../../Modules/Class/app/Enums/DescriptiveLevel.php)), note, who entered it and when; one per period, learner and subject.
 - **Services:**
-  - [ScoreBook](../../Modules/School/app/Services/ScoreBook.php): a class's subjects, scale, learners and periods; `refusal()`, `record()` (a number 0–20 or a level; an empty row removes the score), and a teacher's `assignmentsOf()`.
-  - [ReportCards](../../Modules/School/app/Services/ReportCards.php): `build()`, `publishedFor()`, `html()`, `pdf()`.
+  - [ScoreBook](../../Modules/Class/app/Services/ScoreBook.php): a class's subjects, scale, learners and periods; `refusal()`, `record()` (a number 0–20 or a level; an empty row removes the score), and a teacher's `assignmentsOf()`.
+  - [ReportCards](../../Modules/Class/app/Services/ReportCards.php): `build()`, `publishedFor()`, `html()`, `pdf()`.
 - **Admin:**
   - «مدرسه → دوره‌های نمره‌دهی» (primary tenant; row action «انتشار کارنامه» / «لغو انتشار»);
   - «دفتر نمره» on classes with a grade;

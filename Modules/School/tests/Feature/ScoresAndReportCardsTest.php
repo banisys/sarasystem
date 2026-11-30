@@ -12,7 +12,9 @@ use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia;
 use Livewire\Livewire;
 use Modules\Class\Enums\AttendanceStatus;
+use Modules\Class\Enums\DescriptiveLevel;
 use Modules\Class\Enums\Frequency;
+use Modules\Class\Enums\ScoreScale;
 use Modules\Class\Enums\Weekday;
 use Modules\Class\Filament\Resources\Classrooms\Pages\ListClassrooms;
 use Modules\Class\Models\Attendance;
@@ -20,23 +22,22 @@ use Modules\Class\Models\ClassRole;
 use Modules\Class\Models\Classroom;
 use Modules\Class\Models\ClassSession;
 use Modules\Class\Models\HomeworkSubmission;
+use Modules\Class\Models\Score;
+use Modules\Class\Models\ScorePeriod;
 use Modules\Class\Models\Subject;
 use Modules\Class\Models\Term;
 use Modules\Class\Services\ClassMembers;
+use Modules\Class\Services\ReportCards;
+use Modules\Class\Services\ScoreBook;
+use Modules\Class\Services\ScoreBookException;
 use Modules\Class\Services\SessionPlanner;
-use Modules\School\Enums\DescriptiveLevel;
-use Modules\School\Enums\ScoreScale;
-use Modules\School\Filament\Resources\ScorePeriods\ScorePeriodResource;
 use Modules\School\Models\Curriculum;
 use Modules\School\Models\Enrollment;
 use Modules\School\Models\Grade;
-use Modules\School\Models\Score;
-use Modules\School\Models\ScorePeriod;
 use Modules\School\Models\Stage;
 use Modules\School\Services\Enrollments;
-use Modules\School\Services\ReportCards;
-use Modules\School\Services\SchoolException;
-use Modules\School\Services\ScoreBook;
+use Modules\School\Services\SchoolGrading;
+use Nwidart\Modules\Facades\Module;
 use Tests\Concerns\InteractsWithTenants;
 use Tests\TestCase;
 
@@ -72,6 +73,10 @@ class ScoresAndReportCardsTest extends TestCase
     {
         parent::setUp();
 
+        if (! Module::isEnabled('School')) {
+            $this->markTestSkipped('School supplies the academic grading profile.');
+        }
+
         $this->travelTo(CarbonImmutable::parse('2026-10-29 12:00'));
         $this->primary = Tenant::factory()->create();
         $this->primary->makePrimary();
@@ -104,25 +109,15 @@ class ScoresAndReportCardsTest extends TestCase
         ]);
     }
 
-    public function test_periods_are_defined_in_the_primary_tenant_only(): void
-    {
-        $admin = User::factory()->create();
-        $admin->makeSuperAdmin($this->primary);
-        $this->actingAs($admin);
-
-        $this->get(ScorePeriodResource::getUrl('index', tenant: $this->primary))->assertOk();
-        $this->get(ScorePeriodResource::getUrl('index', tenant: $this->west))->assertForbidden();
-    }
-
     public function test_the_subjects_teacher_enters_scores_until_the_period_closes(): void
     {
-        $this->as($this->teacher, route('school.scores.index'))->assertInertia(fn (AssertableInertia $page) => $page
-            ->component('School::ScoreBooks')
+        $this->as($this->teacher, route('class.scores.index'))->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('Class::ScoreBooks')
             ->has('assignments', 1)
             ->where('assignments.0.subject', 'ریاضی')
             ->where('assignments.0.periods.0.is_open', true));
 
-        $url = route('school.scores.store', ['classroom' => $this->classroom, 'subjectId' => $this->math->id]);
+        $url = route('class.scores.store', ['classroom' => $this->classroom, 'subjectId' => $this->math->id]);
         $this->as($this->teacher, $url, 'post', ['period_id' => $this->aban->id, 'rows' => [['user_id' => $this->amir->id, 'score' => 21]]])
             ->assertSessionHasErrors('rows.0.score');
         $this->as($this->teacher, $url, 'post', ['period_id' => $this->aban->id, 'rows' => [
@@ -132,10 +127,10 @@ class ScoresAndReportCardsTest extends TestCase
         $this->assertSame('18.50', Score::query()->where('user_id', $this->amir->id)->sole()->score);
 
         // Not Persian (another teacher's), not a stranger, not after closing.
-        $this->as($this->teacher, route('school.scores.store', ['classroom' => $this->classroom, 'subjectId' => $this->persian->id]), 'post', [
+        $this->as($this->teacher, route('class.scores.store', ['classroom' => $this->classroom, 'subjectId' => $this->persian->id]), 'post', [
             'period_id' => $this->aban->id, 'rows' => [['user_id' => $this->amir->id, 'score' => 15]],
         ])->assertSessionHasErrors(['form' => 'شما مدرس این درس در این کلاس نیستید.']);
-        $this->as($this->sara, route('school.scores.show', ['classroom' => $this->classroom, 'subjectId' => $this->math->id]))->assertNotFound();
+        $this->as($this->sara, route('class.scores.show', ['classroom' => $this->classroom, 'subjectId' => $this->math->id]))->assertNotFound();
 
         $this->travelTo(CarbonImmutable::parse('2026-11-29 08:00'));
         $this->as($this->teacher, $url, 'post', ['period_id' => $this->aban->id, 'rows' => [['user_id' => $this->amir->id, 'score' => 19]]])
@@ -182,7 +177,10 @@ class ScoresAndReportCardsTest extends TestCase
         $first->update(['homework' => 'x', 'homework_max_score' => 10]);
         HomeworkSubmission::factory()->create(['session_id' => $first->id, 'user_id' => $this->amir->id, 'score' => 8, 'graded_at' => now()]);
 
-        $card = app(ReportCards::class)->build(Enrollment::query()->where('user_id', $this->amir->id)->sole(), $this->aban);
+        $card = app(ReportCards::class)->build(
+            app(SchoolGrading::class)->reportCardFor(Enrollment::query()->where('user_id', $this->amir->id)->sole(), $this->amir, $this->west),
+            $this->aban,
+        );
 
         // (18 × 2 + 15 × 1) / 3 = 17
         $this->assertSame('17', $card['average']);
@@ -198,22 +196,25 @@ class ScoresAndReportCardsTest extends TestCase
         Guardianship::query()->create(['guardian_id' => $father->id, 'ward_id' => $this->amir->id, 'relationship' => 'father']);
         $enrollment = Enrollment::query()->where('user_id', $this->amir->id)->sole();
 
-        $this->as($this->amir, route('school.report-cards.index'))->assertInertia(fn (AssertableInertia $page) => $page->where('cards', []));
+        $this->as($this->amir, route('class.report-cards.index'))->assertInertia(fn (AssertableInertia $page) => $page->where('cards', []));
         $this->as($this->amir, route('school.report-cards.pdf', ['enrollment' => $enrollment, 'periodId' => $this->aban->id]))->assertNotFound();
 
         $this->aban->update(['is_published' => true]);
         $nav = collect($this->as($father, route('dashboard'))->viewData('page')['props']['navigation']);
         $this->assertTrue($nav->contains('title', 'کارنامه‌ی امیر محمدی'));
 
-        $this->as($this->amir, route('school.report-cards.index'))->assertInertia(fn (AssertableInertia $page) => $page
-            ->component('School::ReportCards')
+        $this->as($this->amir, route('class.report-cards.index'))->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('Class::ReportCards')
             ->has('cards', 1)
             ->where('cards.0.rows.0.result', '19')
             ->where('cards.0.average', '19'));
-        $this->as($father, route('school.report-cards.index', ['for' => $this->amir->id]))->assertInertia(fn (AssertableInertia $page) => $page
+        $this->as($father, route('class.report-cards.index', ['for' => $this->amir->id]))->assertInertia(fn (AssertableInertia $page) => $page
             ->where('ward.name', 'امیر محمدی')
             ->has('cards', 1));
 
+        $this->as($father, route('class.report-cards.pdf', ['periodId' => $this->aban->id, 'for' => $this->amir->id]))
+            ->assertOk()
+            ->assertHeader('Content-Type', 'application/pdf');
         $this->as($father, route('school.report-cards.pdf', ['enrollment' => $enrollment, 'periodId' => $this->aban->id, 'for' => $this->amir->id]))
             ->assertOk()
             ->assertHeader('Content-Type', 'application/pdf');
@@ -245,7 +246,7 @@ class ScoresAndReportCardsTest extends TestCase
     {
         try {
             $operation();
-        } catch (SchoolException $exception) {
+        } catch (ScoreBookException $exception) {
             $this->assertStringContainsString($message, $exception->getMessage());
 
             return;

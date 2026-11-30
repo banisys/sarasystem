@@ -115,7 +115,7 @@ const classrooms = computed(() => {
                             <ul v-if="assignment.periods.length" class="flex min-w-0 flex-wrap gap-2">
                                 <li v-for="period in assignment.periods" :key="period.id" class="min-w-0 max-w-full">
                                     <PanelButton
-                                        :href="route('school.scores.show', { classroom: classroom.id, subjectId: assignment.subject_id, period: period.id })"
+                                        :href="route('class.scores.show', { classroom: classroom.id, subjectId: assignment.subject_id, period: period.id })"
                                         :variant="period.is_open ? 'outline-brand' : 'outline'"
                                         :aria-label="`${period.title}${period.is_open ? '' : ' (بسته)'}، ${assignment.subject}، ${classroom.title}`"
                                         class="panel-wrap-button px-3! py-1.5! text-sm!"

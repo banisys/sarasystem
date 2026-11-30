@@ -17,9 +17,6 @@ const props = defineProps({
 
 const title = computed(() => (props.ward ? `کارنامه‌ی ${props.ward.name}` : 'کارنامه'));
 
-function pdfUrl(card) {
-    return route('school.report-cards.pdf', { enrollment: card.enrollment_id, periodId: card.period_id, ...(props.ward ? { for: props.ward.id } : {}) });
-}
 </script>
 
 <template>
@@ -33,7 +30,7 @@ function pdfUrl(card) {
                 <PanelEmpty description="کارنامه‌ای منتشر نشده است." />
             </PanelCard>
 
-            <PanelCard v-for="card in cards" :key="`${card.enrollment_id}-${card.period_id}`" class="@container min-w-0">
+            <PanelCard v-for="card in cards" :key="card.pdf_url" class="@container min-w-0">
                 <article class="grid gap-4 p-3 @sm:p-4 @2xl:gap-5 @2xl:p-5">
                     <header class="grid items-start gap-3 @lg:grid-cols-[minmax(0,1fr)_auto]">
                         <div class="min-w-0 space-y-1.5 wrap-anywhere">
@@ -42,15 +39,15 @@ function pdfUrl(card) {
                                 <bdi class="text-sm text-ui-muted">{{ card.year }}</bdi>
                             </div>
                             <div class="flex flex-wrap gap-x-4 gap-y-1 text-sm text-ui-muted">
-                                <span>{{ card.grade }}</span>
+                                <span v-if="card.grade">{{ card.grade }}</span>
                                 <span v-if="card.major">رشته: {{ card.major }}</span>
                                 <span v-if="card.classroom">کلاس: {{ card.classroom }}</span>
                                 <span v-if="card.tenant">{{ card.tenant }}</span>
                             </div>
                         </div>
                         <PanelButton
-                            :href="pdfUrl(card)"
-                            :aria-label="`دریافت PDF کارنامهٔ ${card.period} ${card.year}`"
+                            :href="card.pdf_url"
+                            :aria-label="`دریافت PDF کارنامهٔ ${card.period} ${card.year}${card.classroom ? ` - ${card.classroom}` : ''}`"
                             full-page
                             variant="outline-brand"
                             class="w-full @lg:w-auto"

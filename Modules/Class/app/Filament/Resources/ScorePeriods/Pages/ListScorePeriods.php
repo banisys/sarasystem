@@ -1,10 +1,10 @@
 <?php
 
-namespace Modules\School\Filament\Resources\ScorePeriods\Pages;
+namespace Modules\Class\Filament\Resources\ScorePeriods\Pages;
 
 use Filament\Actions\CreateAction;
 use Filament\Resources\Pages\ListRecords;
-use Modules\School\Filament\Resources\ScorePeriods\ScorePeriodResource;
+use Modules\Class\Filament\Resources\ScorePeriods\ScorePeriodResource;
 
 class ListScorePeriods extends ListRecords
 {

@@ -1,6 +1,6 @@
 <?php
 
-namespace Modules\School\Models;
+namespace Modules\Class\Models;
 
 use App\Models\Concerns\BelongsToTenant;
 use App\Models\Tenant;
@@ -9,10 +9,9 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Modules\Class\Models\Term;
 
 /**
- * A score period of an academic year («دوره‌ی نمره‌دهی»), e.g. «مهر»,
+ * A score period of a term («دوره‌ی نمره‌دهی»), e.g. «مهر»,
  * «نوبت اول» (ADR 0032): teachers give each learner a score per subject
  * in it, until its entry closes; once published, its report cards are
  * shown to learners and guardians. Defined in the primary tenant.
@@ -22,7 +21,7 @@ class ScorePeriod extends Model
 {
     use BelongsToTenant;
 
-    protected $table = 'school_score_periods';
+    protected $table = 'class_score_periods';
 
     /**
      * @return Builder<ScorePeriod>

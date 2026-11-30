@@ -37,7 +37,7 @@ const number = new Intl.NumberFormat('fa-IR');
 function save() {
     if (!props.period || props.refusal || !form.rows.length || form.processing) return;
 
-    form.post(route('school.scores.store', { classroom: props.classroom.id, subjectId: props.subject.id }), { preserveScroll: true });
+    form.post(route('class.scores.store', { classroom: props.classroom.id, subjectId: props.subject.id }), { preserveScroll: true });
 }
 </script>
 
@@ -46,7 +46,7 @@ function save() {
 
     <AppLayout>
         <div class="@container grid min-w-0 gap-4">
-            <UiPageHeader :title="subject.title" :description="classroom.title" icon="book" :back-href="route('school.scores.index')" back-label="دفتر نمره" />
+            <UiPageHeader :title="subject.title" :description="classroom.title" icon="book" :back-href="route('class.scores.index')" back-label="دفتر نمره" />
 
             <PanelCard v-if="periods.length">
                 <nav aria-labelledby="score-periods-title" class="grid items-center gap-2.5 p-3 @lg:grid-cols-[auto_minmax(0,1fr)] @lg:gap-4 @lg:p-4">
@@ -55,7 +55,7 @@ function save() {
                         <PanelButton
                             v-for="item in periods"
                             :key="item.id"
-                            :href="route('school.scores.show', { classroom: classroom.id, subjectId: subject.id, period: item.id })"
+                            :href="route('class.scores.show', { classroom: classroom.id, subjectId: subject.id, period: item.id })"
                             :variant="item.id === period?.id ? 'primary' : 'outline'"
                             :aria-current="item.id === period?.id ? 'page' : undefined"
                             class="panel-wrap-button px-3! py-1.5! text-sm!"

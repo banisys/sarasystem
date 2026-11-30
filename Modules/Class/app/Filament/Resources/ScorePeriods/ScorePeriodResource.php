@@ -1,6 +1,6 @@
 <?php
 
-namespace Modules\School\Filament\Resources\ScorePeriods;
+namespace Modules\Class\Filament\Resources\ScorePeriods;
 
 use App\Filament\Concerns\OnlyInPrimaryTenant;
 use BackedEnum;
@@ -19,9 +19,9 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Modules\Class\Filament\Resources\ScorePeriods\Pages\ListScorePeriods;
+use Modules\Class\Models\ScorePeriod;
 use Modules\Class\Models\Term;
-use Modules\School\Filament\Resources\ScorePeriods\Pages\ListScorePeriods;
-use Modules\School\Models\ScorePeriod;
 use UnitEnum;
 
 /**
@@ -35,12 +35,12 @@ class ScorePeriodResource extends Resource
 
     protected static ?string $model = ScorePeriod::class;
 
-    // See StageResource.
+    // The model scopes the records to the primary tenant.
     protected static bool $isScopedToTenant = false;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCalendar;
 
-    protected static string|UnitEnum|null $navigationGroup = 'مدرسه';
+    protected static string|UnitEnum|null $navigationGroup = 'کلاس‌ها';
 
     protected static ?int $navigationSort = 5;
 
@@ -57,7 +57,7 @@ class ScorePeriodResource extends Resource
         return $schema
             ->components([
                 Select::make('term_id')
-                    ->label('سال تحصیلی')
+                    ->label('ترم آموزشی')
                     ->options(fn (?ScorePeriod $record): array => Term::options() + ($record?->term ? [$record->term->getKey() => $record->term->title] : []))
                     ->default(fn (): ?int => array_key_first(Term::options()))
                     ->required(),
@@ -65,7 +65,7 @@ class ScorePeriodResource extends Resource
                 DatePicker::make('starts_on')->label('از')->helperText('غیبت‌ها و تکالیف این بازه در کارنامه می‌آید.')->jalali()->required(),
                 DatePicker::make('ends_on')->label('تا')->jalali()->afterOrEqual('starts_on')->required(),
                 DatePicker::make('entry_closes_on')->label('مهلت ثبت نمره')->helperText('معلم‌ها تا پایان این روز نمره ثبت می‌کنند؛ خالی یعنی تا انتشار.')->jalali(),
-                Toggle::make('is_published')->label('کارنامه منتشر شده است')->helperText('دانش‌آموز و اولیا کارنامه را می‌بینند و ثبت نمره برای معلم‌ها بسته می‌شود.'),
+                Toggle::make('is_published')->label('کارنامه منتشر شده است')->helperText(config('sarasystem.learner_plural_label').' و سرپرستان کارنامه را می‌بینند و ثبت نمره برای مدرس‌ها بسته می‌شود.'),
             ])
             ->columns(2);
     }
@@ -77,7 +77,7 @@ class ScorePeriodResource extends Resource
             ->reorderable('sort')
             ->columns([
                 TextColumn::make('title')->label('عنوان'),
-                TextColumn::make('term.title')->label('سال تحصیلی'),
+                TextColumn::make('term.title')->label('ترم آموزشی'),
                 TextColumn::make('starts_on')->label('از')->jalaliDate(),
                 TextColumn::make('ends_on')->label('تا')->jalaliDate(),
                 TextColumn::make('entry_closes_on')->label('مهلت ثبت نمره')->jalaliDate()->placeholder('تا انتشار'),
@@ -85,7 +85,7 @@ class ScorePeriodResource extends Resource
                 TextColumn::make('scores_count')->label('نمره‌ها'),
             ])
             ->filters([
-                SelectFilter::make('term_id')->label('سال تحصیلی')->options(fn (): array => Term::definedTerms()->orderByDesc('starts_on')->pluck('title', 'id')->all()),
+                SelectFilter::make('term_id')->label('ترم آموزشی')->options(fn (): array => Term::definedTerms()->orderByDesc('starts_on')->pluck('title', 'id')->all()),
             ])
             ->recordActions([
                 Action::make('publish')

@@ -7,7 +7,7 @@ Defining scope of the redesign: which LMS features to keep, drop and add.
 
 ## In progress
 - Classes (`Class` module, [ADR 0022](decisions/0022-classes.md)): steps 1–5 done (ADR 0022–0026), plus guardians, absence SMS and homework (ADR 0027–0030).
-- School (`School` module, [ADR 0031](decisions/0031-school-structure.md), [ADR 0032](decisions/0032-scores-and-report-cards.md)): parts A and B done. Possible next steps: year-final scores («نوبت» formulas, resits), rankings, activity notebook; admission setting a grade.
+- School (`School` module, [ADR 0031](decisions/0031-school-structure.md)): stages, curricula and academic records with promotion are implemented. Admission does not set a grade yet. Possible grading extensions in Class include year-final scores («نوبت» formulas, resits), rankings, and the activity notebook.
 - Page builder (`Site` module, ADR 0010/0011): pages and the widget framework done; first widget: HTML. More widget types next.
 - Online class platforms ([ADR 0073](decisions/0073-online-class-platforms.md)): link, Adobe Connect and Skyroom (ADR 0076) done. A room per class or per session on Adobe Connect (ADR 0074); one reusable room per class on Skyroom. Next: try both API integrations on real servers; recordings and other drivers.
 
@@ -23,6 +23,7 @@ Defining scope of the redesign: which LMS features to keep, drop and add.
 - Decide how modules ship Inertia pages (resolver for `Module::Page` names, module Vite configs via `vite-module-loader.js`).
 
 ## Done
+- 2026-11-30 — Moved grading periods, the score book, and report cards to Class. Regular classes can publish their own cards with School disabled. School keeps its curricula, descriptive and weighted grading, and academic-record PDF action ([ADR 0171](decisions/0171-grading-in-class.md)). All 910 tests, isolated module-disable checks, Pint, and the frontend build passed. The local migration preserved 3 periods and 428 scores.
 - 2026-11-30 — Enlarged the term timeline's labels, bars, and hover details for readability.
 - 2026-11-30 — Centered «امروز» when opening the term timeline.
 - 2026-11-30 — Disabled native horizontal scrolling on the term timeline and kept horizontal movement through mouse or touch dragging.

@@ -20,8 +20,10 @@ use Illuminate\Support\Str;
 use Modules\Class\Enums\AttendanceStatus;
 use Modules\Class\Enums\ClassMode;
 use Modules\Class\Enums\Frequency;
+use Modules\Class\Enums\ScoreScale;
 use Modules\Class\Enums\Weekday;
 use Modules\Class\Filament\Resources\Classrooms\ClassroomResource;
+use Modules\Class\Filament\Resources\ScorePeriods\ScorePeriodResource;
 use Modules\Class\Filament\Resources\Subjects\SubjectResource;
 use Modules\Class\Filament\Resources\TeachingPlans\TeachingPlanResource;
 use Modules\Class\Filament\Resources\Terms\TermResource;
@@ -33,12 +35,15 @@ use Modules\Class\Models\ClassSchedule;
 use Modules\Class\Models\ClassSession;
 use Modules\Class\Models\Holiday;
 use Modules\Class\Models\HomeworkSubmission;
+use Modules\Class\Models\Score;
+use Modules\Class\Models\ScorePeriod;
 use Modules\Class\Models\Subject;
 use Modules\Class\Models\TeachingPlan;
 use Modules\Class\Models\Term;
 use Modules\Class\Services\AttendanceRegister;
 use Modules\Class\Services\ClassMembers;
 use Modules\Class\Services\HomeworkBook;
+use Modules\Class\Services\ScoreBook;
 use Modules\Class\Services\SessionContentBook;
 use Modules\Class\Services\SessionPlanner;
 use Modules\Document\Enums\DocumentStatus;
@@ -67,19 +72,14 @@ use Modules\Exam\Models\QuestionBank;
 use Modules\Exam\Models\QuestionCategory;
 use Modules\Exam\Models\QuestionTag;
 use Modules\Exam\Services\ExamTaking;
-use Modules\School\Enums\ScoreScale;
 use Modules\School\Filament\Resources\Enrollments\EnrollmentResource;
-use Modules\School\Filament\Resources\ScorePeriods\ScorePeriodResource;
 use Modules\School\Filament\Resources\Stages\StageResource;
 use Modules\School\Models\ClassroomGrade;
 use Modules\School\Models\Curriculum;
 use Modules\School\Models\Enrollment;
 use Modules\School\Models\Grade;
-use Modules\School\Models\Score;
-use Modules\School\Models\ScorePeriod;
 use Modules\School\Models\Stage;
 use Modules\School\Services\Enrollments;
-use Modules\School\Services\ScoreBook;
 use Modules\Student\Enums\Gender;
 use Modules\Student\Enums\LoginMobileSource;
 use Modules\Student\Enums\Nationality;
@@ -472,7 +472,7 @@ class School extends Scenario
                 Mission::make('score-period', 'دوره‌ی نمره‌دهی')
                     ->steps([
                         'با «بازگشت به حساب خودم» برگردید.',
-                        'در «مدرسه → دوره‌های نمره‌دهی» دوره‌ی «نوبت اول» را برای «سال تحصیلی ۱۴۰۵-۱۴۰۶» از امروز تا دو ماه بعد بسازید؛ مهلت ثبت نمره‌ی معلم‌ها یک هفته‌ی بعد.',
+                        'در «کلاس‌ها → دوره‌های نمره‌دهی» دوره‌ی «نوبت اول» را برای «سال تحصیلی ۱۴۰۵-۱۴۰۶» از امروز تا دو ماه بعد بسازید؛ مهلت ثبت نمره‌ی معلم‌ها یک هفته‌ی بعد.',
                     ])
                     ->url(fn (): string => ScorePeriodResource::getUrl('index', panel: 'admin', tenant: Tenant::primary()))
                     ->fill(fn (TutorialRun $run): array => [
@@ -490,7 +490,7 @@ class School extends Scenario
                         'با حساب معلم وارد شوید و «دفتر نمره» را باز کنید.',
                         'کلاس «هفتم الف»، درس «ریاضی» و دوره‌ی «نوبت اول» را انتخاب کنید و برای امیر نمره‌ی ۱۸ بنویسید و ثبت کنید.',
                     ])
-                    ->url(fn (): string => route('school.scores.index'))
+                    ->url(fn (): string => route('class.scores.index'))
                     ->perform(fn (TutorialRun $run): mixed => self::school($run)->execute(fn () => app(ScoreBook::class)->record(
                         self::classroom($run),
                         self::period($run),
