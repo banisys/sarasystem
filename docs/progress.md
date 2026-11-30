@@ -23,6 +23,7 @@ Defining scope of the redesign: which LMS features to keep, drop and add.
 - Decide how modules ship Inertia pages (resolver for `Module::Page` names, module Vite configs via `vite-module-loader.js`).
 
 ## Done
+- 2026-11-30 — Added «نمودار بازه‌ها» to «دوره‌های نمره‌دهی». Grading periods appear as blue bars alongside authorized term ranges on the shared Jalali axis ([ADR 0170](decisions/0170-term-timeline-chart.md)). All 16 targeted tests, Pint, and the frontend build passed. Verified both pages in Chromium, including today centering, zoom, mobile panning, dark mode, and period tooltips.
 - 2026-11-30 — Allowed windowed admin modals to grow from their bottom edge after reaching the top margin. Verified downward resizing, shrinking, and scrolling in Chromium. The frontend build and all 911 tests passed.
 - 2026-11-30 — Raised the default position of windowed admin modals further, placing their center 208 pixels above the midpoint at a 900-pixel viewport height. Chromium confirmed the position, symmetric resizing, and scrolling at desktop and narrow viewport sizes. The frontend build passed.
 - 2026-11-30 — Enabled symmetric resizing from all four edges of windowed admin modals and positioned their center slightly above the viewport midpoint ([ADR 0172](decisions/0172-admin-modal-edge-resizing.md)). Verified the edge and corner behavior, narrow viewport and scrolling in Chromium. The frontend build and all 911 tests passed.

@@ -7,8 +7,10 @@ use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
+use Modules\Class\Filament\Resources\ScorePeriods\Pages\ListScorePeriods;
 use Modules\Class\Filament\Resources\Terms\Pages\ListTerms;
 use Modules\Class\Models\Classroom;
+use Modules\Class\Models\ScorePeriod;
 use Modules\Class\Models\Term;
 use Modules\Class\Services\TermTimeline;
 use Tests\Concerns\InteractsWithTenants;
@@ -110,11 +112,56 @@ class TermTimelineTest extends TestCase
         Livewire::test(ListTerms::class)->assertActionHidden('timeline');
     }
 
-    private function staff(): User
+    public function test_the_grading_period_chart_combines_primary_branch_terms_and_periods(): void
+    {
+        $this->createScorePeriod($this->primary, 'ارزشیابی آبان');
+        $this->createScorePeriod($this->west, 'ارزشیابی شعبه');
+        $this->actingInPanel($this->staff(['ViewAny:Term', 'ViewAny:ScorePeriod']), $this->primary);
+
+        Livewire::test(ListScorePeriods::class)
+            ->assertActionVisible('timeline')
+            ->mountAction('timeline')
+            ->assertMountedActionModalSee([
+                'بازه‌ی ترم‌های آموزشی و دوره‌های نمره‌دهی',
+                'سال ۱۴۰۵-۱۴۰۶', '1405/07/01 تا 1406/03/31',
+                'ارزشیابی آبان', '1405/08/01 تا 1405/08/30',
+            ])
+            ->assertMountedActionModalDontSee(['ترم شعبه', 'ارزشیابی شعبه']);
+
+        Livewire::test(ListTerms::class)
+            ->mountAction('timeline')
+            ->assertMountedActionModalDontSee(['ارزشیابی آبان']);
+    }
+
+    public function test_staff_can_see_period_bars_without_access_to_term_ranges(): void
+    {
+        $this->createScorePeriod($this->primary, 'ارزشیابی آبان');
+        $this->actingInPanel($this->staff(['ViewAny:ScorePeriod']), $this->primary);
+
+        Livewire::test(ListScorePeriods::class)
+            ->assertActionVisible('timeline')
+            ->mountAction('timeline')
+            ->assertMountedActionModalSee(['بازه‌ی دوره‌های نمره‌دهی', 'ارزشیابی آبان'])
+            ->assertMountedActionModalDontSee(['سال ۱۴۰۵-۱۴۰۶', '1405/07/01 تا 1406/03/31']);
+    }
+
+    private function createScorePeriod(Tenant $tenant, string $title): void
+    {
+        ScorePeriod::query()->create([
+            'tenant_id' => $tenant->id,
+            'term_id' => $this->current->id,
+            'title' => $title,
+            'starts_on' => '2026-10-23',
+            'ends_on' => '2026-11-21',
+        ]);
+    }
+
+    /** @param list<string> $permissions */
+    private function staff(array $permissions = ['ViewAny:Term']): User
     {
         $user = User::factory()->create();
         $this->makeStaff($user, $this->primary);
-        $this->roleWithPermissions('term_viewer', ['ViewAny:Term']);
+        $this->roleWithPermissions('term_viewer', $permissions);
         $this->grantRole($user, $this->primary, 'term_viewer');
 
         return $user;

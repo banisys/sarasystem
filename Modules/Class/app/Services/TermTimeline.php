@@ -5,11 +5,11 @@ namespace Modules\Class\Services;
 use Ariaieboy\Jalali\Jalali;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
+use Modules\Class\Models\ScorePeriod;
 use Modules\Class\Models\Term;
 
 /**
- * The organization's terms on one time axis (ADR 0170): every term's range,
- * its length and classes, and the term in progress today.
+ * The organization's terms and optional grading periods on one time axis (ADR 0170).
  */
 class TermTimeline
 {
@@ -23,13 +23,17 @@ class TermTimeline
      *         starts_label: string, ends_label: string, days: int, weeks: int,
      *         classrooms: int, is_active: bool, is_current: bool,
      *     }>,
+     *     score_periods: list<array{
+     *         id: int, term_id: int, title: string, starts_on: string, ends_on: string,
+     *         starts_label: string, ends_label: string,
+     *     }>,
      * }
      */
-    public function build(): array
+    public function build(bool $includeTerms = true, bool $includeScorePeriods = false): array
     {
         $today = today()->toDateString();
 
-        $rows = Term::definedTerms()
+        $terms = $includeTerms ? Term::definedTerms()
             ->withCount('classrooms')
             ->orderBy('starts_on')
             ->orderBy('id')
@@ -53,7 +57,23 @@ class TermTimeline
                     'is_current' => $term->is_active && $startsOn <= $today && $endsOn >= $today,
                 ];
             })
-            ->values();
+            ->values() : collect();
+
+        $periods = $includeScorePeriods ? ScorePeriod::definedPeriods()
+            ->reorder('starts_on')
+            ->orderBy('id')
+            ->get(['id', 'term_id', 'title', 'starts_on', 'ends_on'])
+            ->map(fn (ScorePeriod $period): array => [
+                'id' => $period->getKey(),
+                'term_id' => $period->term_id,
+                'title' => $period->title,
+                'starts_on' => $period->starts_on->toDateString(),
+                'ends_on' => $period->ends_on->toDateString(),
+                'starts_label' => self::jalali($period->starts_on),
+                'ends_label' => self::jalali($period->ends_on),
+            ]) : collect();
+
+        $rows = $terms->concat($periods);
 
         return [
             'today' => $today,
@@ -62,11 +82,12 @@ class TermTimeline
                 'to' => $rows->max('ends_on'),
             ],
             'totals' => [
-                'terms' => $rows->count(),
-                'active' => $rows->where('is_active', true)->count(),
-                'classrooms' => (int) $rows->sum('classrooms'),
+                'terms' => $terms->count(),
+                'active' => $terms->where('is_active', true)->count(),
+                'classrooms' => (int) $terms->sum('classrooms'),
             ],
-            'terms' => $rows->all(),
+            'terms' => $terms->all(),
+            'score_periods' => $periods->all(),
         ];
     }
 

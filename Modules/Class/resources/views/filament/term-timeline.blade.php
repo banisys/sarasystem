@@ -1,6 +1,7 @@
-{{-- The terms' time ranges on one chart (ADR 0170); data from TermTimeline. --}}
+{{-- Terms and grading periods on one chart (ADR 0170); data from TermTimeline. --}}
 @php
     $ranges = [['key' => 'all', 'label' => 'همه'], ['key' => '2y', 'label' => '۲ سال اخیر'], ['key' => '1y', 'label' => '۱ سال اخیر']];
+    $rows = [...$timeline['terms'], ...$timeline['score_periods']];
 @endphp
 
 <div
@@ -11,6 +12,10 @@
         failed: false,
         async init() {
             await this.$nextTick();
+
+            if (! this.$refs.plot) {
+                return;
+            }
 
             try {
                 const { mountTermTimeline } = await import(@js(\Illuminate\Support\Facades\Vite::asset('Modules/Class/resources/js/term-timeline.js')));
@@ -36,6 +41,10 @@
     class="term-timeline space-y-4 text-sm"
 >
     <style>
+        .term-timeline {
+            --tt-score-period: #2563eb;
+        }
+
         .term-timeline .tt-scroll {
             overflow-x: hidden;
             overflow-y: auto;
@@ -126,6 +135,14 @@
             fill: #52525b;
         }
 
+        .term-timeline .tt-bar--score-period {
+            fill: var(--tt-score-period);
+        }
+
+        .term-timeline .tt-score-period-dot {
+            background-color: var(--tt-score-period);
+        }
+
         .term-timeline .tt-bar--current {
             stroke: #065f46;
             stroke-width: 2;
@@ -174,15 +191,20 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-3 text-xs text-gray-500 dark:text-gray-400">
-            <span class="inline-flex items-center gap-1.5"><span class="size-2.5 rounded-full bg-emerald-500"></span> ترم جاری</span>
-            <span class="inline-flex items-center gap-1.5"><span class="size-2.5 rounded-full bg-emerald-400"></span> فعال</span>
-            <span class="inline-flex items-center gap-1.5"><span class="size-2.5 rounded-full bg-zinc-400"></span> غیرفعال</span>
+            @if ($timeline['terms'] !== [])
+                <span class="inline-flex items-center gap-1.5"><span class="size-2.5 rounded-full bg-emerald-500"></span> ترم جاری</span>
+                <span class="inline-flex items-center gap-1.5"><span class="size-2.5 rounded-full bg-emerald-400"></span> ترم فعال</span>
+                <span class="inline-flex items-center gap-1.5"><span class="size-2.5 rounded-full bg-zinc-400"></span> ترم غیرفعال</span>
+            @endif
+            @if ($timeline['score_periods'] !== [])
+                <span class="inline-flex items-center gap-1.5"><span class="tt-score-period-dot size-2.5 rounded-full"></span> دوره‌ی نمره‌دهی</span>
+            @endif
             <span class="inline-flex items-center gap-1.5"><span class="h-3 border-s border-dashed border-rose-500"></span> امروز</span>
         </div>
     </div>
 
-    @if ($timeline['terms'] === [])
-        <p class="rounded-xl border border-dashed border-gray-300 p-6 text-center text-gray-500 dark:border-white/15 dark:text-gray-400">هنوز ترمی ثبت نشده است.</p>
+    @if ($rows === [])
+        <p class="rounded-xl border border-dashed border-gray-300 p-6 text-center text-gray-500 dark:border-white/15 dark:text-gray-400">بازه‌ای برای نمایش وجود ندارد.</p>
     @else
         <div wire:ignore class="relative">
             <div
@@ -190,10 +212,10 @@
                 style="max-height: 66vh"
                 dir="rtl"
                 role="region"
-                aria-label="محور زمان ترم‌ها"
+                aria-label="محور زمان"
             >
                 <div x-ref="axis" class="tt-axis sticky top-0 z-10 border-b border-gray-200 bg-white dark:border-white/10 dark:bg-gray-900"></div>
-                <div x-ref="plot" data-timeline="{{ json_encode($timeline, JSON_UNESCAPED_UNICODE) }}"></div>
+                <div x-ref="plot" aria-label="بازه‌های زمانی" data-timeline="{{ json_encode($timeline, JSON_UNESCAPED_UNICODE) }}"></div>
             </div>
 
             <div
@@ -208,18 +230,25 @@
         </p>
 
         <div class="grid gap-2 sm:grid-cols-2">
-            @foreach ($timeline['terms'] as $term)
+            @foreach ($rows as $row)
+                @php($isScorePeriod = isset($row['term_id']))
                 <div class="flex items-start gap-2 rounded-lg border border-gray-200 p-2.5 dark:border-white/10">
                     <span @class([
                         'mt-1.5 size-2.5 shrink-0 rounded-full',
-                        'bg-emerald-500' => $term['is_current'],
-                        'bg-emerald-400' => $term['is_active'] && ! $term['is_current'],
-                        'bg-zinc-400' => ! $term['is_active'],
+                        'tt-score-period-dot' => $isScorePeriod,
+                        'bg-emerald-500' => $row['is_current'] ?? false,
+                        'bg-emerald-400' => ($row['is_active'] ?? false) && ! $row['is_current'],
+                        'bg-zinc-400' => ! $isScorePeriod && ! $row['is_active'],
                     ])></span>
                     <div class="min-w-0">
-                        <div class="truncate font-medium text-gray-900 dark:text-white">{{ $term['title'] }}</div>
+                        <div class="truncate font-medium text-gray-900 dark:text-white">{{ $row['title'] }}</div>
                         <div class="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
-                            {{ $term['starts_label'] }} تا {{ $term['ends_label'] }} · {{ $term['weeks'] }} هفته · {{ $term['classrooms'] }} کلاس
+                            {{ $row['starts_label'] }} تا {{ $row['ends_label'] }}
+                            @if ($isScorePeriod)
+                                · دوره‌ی نمره‌دهی
+                            @else
+                                · {{ $row['weeks'] }} هفته · {{ $row['classrooms'] }} کلاس
+                            @endif
                         </div>
                     </div>
                 </div>

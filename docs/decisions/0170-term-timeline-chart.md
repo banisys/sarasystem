@@ -16,9 +16,11 @@ Head-office staff define the organization's terms one by one, and the list page 
 
 Draw an SVG timeline in a modal: one row per term, the bar spanning `starts_on` to `ends_on`, the term in progress outlined and a dashed «امروز» line, Jalali month or year ticks depending on the zoom, and a tooltip with the dates, weeks and class count. The range buttons zoom to the last one or two years of terms.
 
+The «نمودار بازه‌ها» action on «دوره‌های نمره‌دهی» reuses the modal and adds a blue bar for each primary-branch grading period. Both sets of bars share the Jalali axis and range controls. The grading-period tooltip shows its dates and, when the viewer can access the term list, its parent term. Term ranges and class counts follow the term-list permission.
+
 The data comes from [TermTimeline](../../Modules/Class/app/Services/TermTimeline.php); the drawing lives in [term-timeline.js](../../Modules/Class/resources/js/term-timeline.js), loaded only when the modal opens, like the 3D views (ADR 0049).
 
-The axis and term bars share one scroll area. The chart opens with «امروز» centered. A range that excludes today starts at its newest end. If the chart is wider than the viewport, staff can drag it horizontally with a mouse or touch. The horizontal scrollbar is hidden, and vertical scrolling stays available.
+The axis and bars share one scroll area. The chart opens with «امروز» centered. A range that excludes today starts at its newest end. If the chart is wider than the viewport, staff can drag it horizontally with a mouse or touch. The horizontal scrollbar is hidden, and vertical scrolling stays available.
 
 ## Consequences
 

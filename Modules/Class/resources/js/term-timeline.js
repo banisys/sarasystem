@@ -1,9 +1,7 @@
 import { monthNames, toGregorian, toJalali, toPersianDigits } from '@/jalali.js';
 
 /**
- * The terms' time ranges on one chart (ADR 0170), drawn when the modal
- * opens: a row per term over a Jalali axis, with today marked. The range
- * buttons zoom to the last one or two years of terms.
+ * Term and grading-period ranges on a shared Jalali axis (ADR 0170).
  */
 
 const DAY = 86_400_000;
@@ -36,9 +34,9 @@ function node(name, attributes = {}, text = null) {
     return element;
 }
 
-function domain(terms, range, today) {
-    const earliest = Math.min(...terms.map((term) => term.start));
-    const latest = Math.max(...terms.map((term) => term.end));
+function domain(rows, range, today) {
+    const earliest = Math.min(...rows.map((row) => row.start));
+    const latest = Math.max(...rows.map((row) => row.end));
     const from = range === 'all' ? Math.min(earliest, today) : Math.max(earliest, latest - (range === '1y' ? 365 : 730) * DAY);
     const to = range === 'all' ? Math.max(latest, today) : latest;
     const pad = Math.max((to - from) * 0.015, DAY);
@@ -83,7 +81,11 @@ export function mountTermTimeline({ axis, plot, tooltip }, data) {
     const scroll = plot.closest('.tt-scroll');
     const listeners = new AbortController();
     const { signal } = listeners;
-    const terms = data.terms.map((term) => ({ ...term, start: at(term.starts_on), end: at(term.ends_on) }));
+    const termTitles = new Map(data.terms.map((term) => [term.id, term.title]));
+    const rows = [
+        ...data.terms.map((term) => ({ ...term, kind: 'term' })),
+        ...data.score_periods.map((period) => ({ ...period, kind: 'score-period' })),
+    ].map((row) => ({ ...row, start: at(row.starts_on), end: at(row.ends_on) }));
     const today = at(data.today);
 
     let range = 'all';
@@ -93,18 +95,20 @@ export function mountTermTimeline({ axis, plot, tooltip }, data) {
     let drag = null;
     let hasPanned = false;
 
-    function describe(term) {
+    function describe(item) {
         const title = document.createElement('div');
         title.className = 'font-semibold text-gray-900 dark:text-white';
-        title.textContent = term.title;
+        title.textContent = item.title;
 
         const dates = document.createElement('div');
         dates.className = 'mt-1 text-gray-600 dark:text-gray-300';
-        dates.textContent = `${term.starts_label} تا ${term.ends_label}`;
+        dates.textContent = `${item.starts_label} تا ${item.ends_label}`;
 
         const facts = document.createElement('div');
         facts.className = 'mt-1 text-gray-500 dark:text-gray-400';
-        facts.textContent = `${term.weeks} هفته (${term.days} روز) · ${term.classrooms} کلاس · ${term.is_active ? 'فعال' : 'غیرفعال'}`;
+        facts.textContent = item.kind === 'score-period'
+            ? ['دوره‌ی نمره‌دهی', termTitles.get(item.term_id)].filter(Boolean).join(' · ')
+            : `${item.weeks} هفته (${item.days} روز) · ${item.classrooms} کلاس · ${item.is_active ? 'فعال' : 'غیرفعال'}`;
 
         return [title, dates, facts];
     }
@@ -129,8 +133,8 @@ export function mountTermTimeline({ axis, plot, tooltip }, data) {
         tooltip.style.top = `${Math.max(8, y)}px`;
     }
 
-    function open(term, clientX, clientY) {
-        tooltip.replaceChildren(...describe(term));
+    function open(item, clientX, clientY) {
+        tooltip.replaceChildren(...describe(item));
         tooltip.classList.remove('hidden');
 
         place(clientX, clientY);
@@ -142,7 +146,7 @@ export function mountTermTimeline({ axis, plot, tooltip }, data) {
         opened = null;
     }
 
-    function watch(row, term) {
+    function watch(row, item) {
         row.addEventListener('pointerenter', (event) => {
             if (event.pointerType === 'touch') {
                 return;
@@ -150,13 +154,13 @@ export function mountTermTimeline({ axis, plot, tooltip }, data) {
 
             opened = row;
             row.classList.add('tt-row--on');
-            open(term, event.clientX, event.clientY);
+            open(item, event.clientX, event.clientY);
         });
         row.addEventListener('pointerdown', (event) => {
             if (event.pointerType === 'touch') {
                 opened = row;
                 row.classList.add('tt-row--on');
-                open(term, event.clientX, event.clientY);
+                open(item, event.clientX, event.clientY);
             }
         });
         row.addEventListener('pointermove', (event) => {
@@ -170,7 +174,7 @@ export function mountTermTimeline({ axis, plot, tooltip }, data) {
 
             opened = row;
             row.classList.add('tt-row--on');
-            open(term, box.left + box.width / 2, box.top);
+            open(item, box.left + box.width / 2, box.top);
         });
         row.addEventListener('blur', close);
     }
@@ -216,11 +220,11 @@ export function mountTermTimeline({ axis, plot, tooltip }, data) {
     }
 
     function draw() {
-        if (terms.length === 0) {
+        if (rows.length === 0) {
             return;
         }
 
-        const { from, to } = domain(terms, range, today);
+        const { from, to } = domain(rows, range, today);
         const viewportWidth = scroll.clientWidth;
         const timeWidth = Math.ceil((to - from) / (30 * DAY) * MONTH_WIDTH) + SIDE * 2;
         const baseWidth = Math.max(MIN_WIDTH, viewportWidth, Math.min(MAX_TIME_WIDTH, timeWidth));
@@ -232,7 +236,7 @@ export function mountTermTimeline({ axis, plot, tooltip }, data) {
         const w = baseWidth + leftPadding + rightPadding;
         const markX = (time) => baseX(time) + leftPadding;
         const marks = ticks(from, to);
-        const visible = terms.filter((term) => term.end >= from && term.start <= to);
+        const visible = rows.filter((row) => row.end >= from && row.start <= to);
         const height = Math.max(ROW_HEIGHT, visible.length * ROW_HEIGHT) + 10;
 
         axis.style.width = `${w}px`;
@@ -246,7 +250,7 @@ export function mountTermTimeline({ axis, plot, tooltip }, data) {
             viewBox: `0 0 ${w} ${height}`,
             class: 'tt-svg tt-rows-svg',
             role: 'img',
-            'aria-label': 'بازه‌ی زمانی ترم‌های آموزشی',
+            'aria-label': plot.getAttribute('aria-label'),
         });
 
         marks.forEach((mark) => {
@@ -260,24 +264,26 @@ export function mountTermTimeline({ axis, plot, tooltip }, data) {
             svg.append(node('line', { x1: markX(today), y1: 0, x2: markX(today), y2: height, class: 'tt-today' }));
         }
 
-        visible.forEach((term, index) => {
+        visible.forEach((item, index) => {
             const y = index * ROW_HEIGHT + (ROW_HEIGHT - BAR_HEIGHT) / 2;
-            const left = markX(term.start);
-            const right = Math.max(left + 4, markX(term.end));
+            const left = markX(Math.max(item.start, from));
+            const right = Math.max(left + 4, markX(Math.min(item.end, to)));
+            const isScorePeriod = item.kind === 'score-period';
+            const tone = isScorePeriod ? 'score-period' : item.is_active ? 'active' : 'inactive';
             const row = node('g', {
                 class: 'tt-row',
                 tabindex: 0,
                 role: 'img',
-                'aria-label': `${term.title}: ${term.starts_label} تا ${term.ends_label}`,
+                'aria-label': `${isScorePeriod ? 'دوره‌ی نمره‌دهی' : 'ترم آموزشی'}، ${item.title}: ${item.starts_label} تا ${item.ends_label}`,
             });
 
             row.append(node('rect', {
                 x: left, y, width: right - left, height: BAR_HEIGHT, rx: 6,
-                class: `tt-bar ${term.is_active ? 'tt-bar--active' : 'tt-bar--inactive'}${term.is_current ? ' tt-bar--current' : ''}`,
+                class: `tt-bar tt-bar--${tone}${item.is_current ? ' tt-bar--current' : ''}`,
             }));
 
             if (right - left >= 72) {
-                const clipId = `tt-clip-${term.id}`;
+                const clipId = `tt-clip-${item.kind}-${item.id}`;
                 const clip = node('clipPath', { id: clipId });
                 clip.append(node('rect', { x: left + 5, y, width: right - left - 10, height: BAR_HEIGHT }));
 
@@ -286,11 +292,11 @@ export function mountTermTimeline({ axis, plot, tooltip }, data) {
                     node('text', {
                         x: right - 8, y: y + BAR_HEIGHT / 2 + 0.5, 'text-anchor': 'end',
                         'dominant-baseline': 'middle', class: 'tt-bar-label', 'clip-path': `url(#${clipId})`,
-                    }, term.title),
+                    }, item.title),
                 );
             }
 
-            watch(row, term);
+            watch(row, item);
             svg.append(row);
         });
 
