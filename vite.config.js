@@ -17,6 +17,7 @@ export default defineConfig(({ mode }) => {
                     'resources/js/filament/rich-editor-block-direction.js',
                     // Their own entries so three.js loads only when a 3D view is opened (ADR 0049).
                     'Modules/Class/resources/js/session-scene.js',
+                    'Modules/Class/resources/js/term-timeline.js',
                     'Modules/Campus/resources/js/building-scene.js',
                     'Modules/Campus/resources/js/organization-scene.js',
                     'Modules/Campus/resources/js/role-scene.js',
