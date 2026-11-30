@@ -25,16 +25,18 @@
             },
 
             resizeEdges(event, bounds) {
-                if (event.target.closest('.fi-modal-window') !== this.$el) {
-                    return { horizontal: false, vertical: false };
+                const modalWindow = this.$el;
+                const left = event.clientX - bounds.left - modalWindow.clientLeft;
+                const top = event.clientY - bounds.top - modalWindow.clientTop;
+                const right = modalWindow.clientWidth - left;
+                const bottom = modalWindow.clientHeight - top;
+                if (event.target.closest('.fi-modal-window') !== modalWindow || Math.min(left, right, top, bottom) < 0) {
+                    return { horizontal: 0, vertical: 0 };
                 }
 
-                const right = bounds.right - event.clientX;
-                const bottom = bounds.bottom - event.clientY;
-
                 return {
-                    horizontal: right >= 0 && right <= 8,
-                    vertical: bottom >= 0 && bottom <= 8,
+                    horizontal: Math.min(left, right) <= 8 ? (left < right ? -1 : 1) : 0,
+                    vertical: Math.min(top, bottom) <= 8 ? (top < bottom ? -1 : 1) : 0,
                 };
             },
 
@@ -65,16 +67,19 @@
                 const drag = this.resizeDrag;
                 if (!drag) {
                     const { horizontal, vertical } = this.resizeEdges(event, this.$el.getBoundingClientRect());
-                    const edgeCursor = horizontal ? 'ew-resize' : (vertical ? 'ns-resize' : null);
-                    this.resizeCursor = horizontal && vertical ? 'nwse-resize' : edgeCursor;
+                    if (horizontal && vertical) {
+                        this.resizeCursor = horizontal === vertical ? 'nwse-resize' : 'nesw-resize';
+                    } else {
+                        this.resizeCursor = horizontal ? 'ew-resize' : (vertical ? 'ns-resize' : null);
+                    }
                     return;
                 }
 
                 if (event.pointerId !== drag.pointerId) return;
 
                 // Each active edge moves the same distance as its opposite edge.
-                const widthDelta = drag.horizontal ? 2 * (event.clientX - drag.x) : 0;
-                const heightDelta = drag.vertical ? 2 * (event.clientY - drag.y) : 0;
+                const widthDelta = 2 * drag.horizontal * (event.clientX - drag.x);
+                const heightDelta = 2 * drag.vertical * (event.clientY - drag.y);
                 if (!this.modalSize && widthDelta === 0 && heightDelta === 0) return;
 
                 this.modalSize = {

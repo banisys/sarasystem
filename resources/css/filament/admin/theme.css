@@ -346,6 +346,7 @@ html:not(.dark) .fi-modal > .fi-modal-close-overlay {
     grid-template: minmax(0, 1fr) / minmax(0, 1fr);
     place-items: center;
     padding: 1rem;
+    padding-block-end: clamp(1rem, 7dvh, 4rem);
     overflow: hidden;
 
     & > .fi-modal-window {
