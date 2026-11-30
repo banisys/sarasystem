@@ -11,8 +11,9 @@
     use Filament\Tables\Enums\FiltersResetActionPosition;
 
     $resetActionPosition ??= FiltersResetActionPosition::Header;
-    $inSidebar = filament()->getCurrentPanel()?->getId() === 'admin'
-        && $applyAction->getTable()?->getFiltersLayout() === FiltersLayout::BeforeContentCollapsible;
+    $inAdmin = filament()->getCurrentPanel()?->getId() === 'admin';
+    $inSidebar = $inAdmin && $applyAction->getTable()?->getFiltersLayout() === FiltersLayout::BeforeContentCollapsible;
+    $canApply = $applyAction->isVisible();
 @endphp
 
 @if ($inSidebar)
@@ -41,7 +42,23 @@
         >
 @endif
 
-<div {{ $attributes->class(['fi-ta-filters', 'sara-sidebar-filter-form' => $inSidebar]) }}>
+<div
+    {{ $attributes->class(['fi-ta-filters', 'sara-sidebar-filter-form' => $inSidebar]) }}
+    @if ($inAdmin && $canApply)
+        x-on:keydown.enter="
+            const input = $event.target
+            if ($event.defaultPrevented || $event.isComposing || $event.repeat ||
+                !(input instanceof HTMLInputElement) || input.readOnly ||
+                !['text', 'search', 'number', 'email', 'tel', 'url', 'date', 'time', 'datetime-local'].includes(input.type) ||
+                input.closest('[role=combobox], [role=listbox]')) return
+
+            $event.preventDefault()
+            $event.stopPropagation()
+
+            $el.querySelector('[data-table-filter-action=apply]:not(:disabled, [aria-disabled=true])')?.click()
+        "
+    @endif
+>
     <div class="fi-ta-filters-header">
         <{{ $headingTag }} class="fi-ta-filters-heading">
             {{ __('filament-tables::table.filters.heading') }}
@@ -70,9 +87,9 @@
         {{ $form }}
     @endif
 
-    @if ($applyAction->isVisible() || (($resetActionPosition === FiltersResetActionPosition::Footer) && $resetAction?->isVisible()))
+    @if ($canApply || (($resetActionPosition === FiltersResetActionPosition::Footer) && $resetAction?->isVisible()))
         <div class="fi-ta-filters-actions-ctn">
-            @if ($applyAction->isVisible())
+            @if ($canApply)
                 {{ $applyAction }}
             @endif
 
