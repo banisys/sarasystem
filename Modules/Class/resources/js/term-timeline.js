@@ -8,6 +8,8 @@ const DAY = 86_400_000;
 const NS = 'http://www.w3.org/2000/svg';
 const ROW_HEIGHT = 44;
 const BAR_HEIGHT = 30;
+const PERIOD_HEIGHT = 22;
+const PERIOD_GAP = 4;
 const AXIS_HEIGHT = 53;
 const SIDE = 18;
 const MIN_WIDTH = 620;
@@ -42,6 +44,50 @@ function domain(rows, range, today) {
     const pad = Math.max((to - from) * 0.015, DAY);
 
     return { from: from - pad, to: to + pad };
+}
+
+function layoutBars(rows, from, to, markX) {
+    const visible = rows
+        .filter((row) => row.end >= from && row.start <= to)
+        .map((row) => {
+            const left = markX(Math.max(row.start, from));
+            const right = Math.max(left + 4, markX(Math.min(row.end, to)));
+
+            return { ...row, left, right };
+        });
+    const terms = new Map(visible.filter((row) => row.kind === 'term').map((term) => [term.id, { term, periods: [] }]));
+    const standalonePeriods = [];
+
+    for (const row of visible) {
+        if (row.kind === 'score-period') {
+            const periods = terms.get(row.term_id)?.periods ?? standalonePeriods;
+            periods.push(row);
+        }
+    }
+
+    const bars = [];
+    let y = (ROW_HEIGHT - BAR_HEIGHT) / 2;
+
+    for (const { term, periods } of terms.values()) {
+        const laneEnds = [];
+        const periodBars = periods.map((period) => {
+            const available = laneEnds.findIndex((end) => end + PERIOD_GAP <= period.left);
+            const lane = available < 0 ? laneEnds.length : available;
+            laneEnds[lane] = period.right;
+
+            return { ...period, y: y + BAR_HEIGHT + lane * (PERIOD_HEIGHT + PERIOD_GAP), height: PERIOD_HEIGHT };
+        });
+        const extraHeight = laneEnds.length * (PERIOD_HEIGHT + PERIOD_GAP);
+        bars.push({ ...term, y, height: BAR_HEIGHT + extraHeight }, ...periodBars);
+        y += ROW_HEIGHT + extraHeight;
+    }
+
+    for (const period of standalonePeriods) {
+        bars.push({ ...period, y, height: BAR_HEIGHT });
+        y += ROW_HEIGHT;
+    }
+
+    return { bars, height: Math.max(ROW_HEIGHT, y) + 3 };
 }
 
 // A month per tick for a range of a few years, a Jalali year per tick otherwise.
@@ -236,8 +282,7 @@ export function mountTermTimeline({ axis, plot, tooltip }, data) {
         const w = baseWidth + leftPadding + rightPadding;
         const markX = (time) => baseX(time) + leftPadding;
         const marks = ticks(from, to);
-        const visible = rows.filter((row) => row.end >= from && row.start <= to);
-        const height = Math.max(ROW_HEIGHT, visible.length * ROW_HEIGHT) + 10;
+        const { bars, height } = layoutBars(rows, from, to, markX);
 
         axis.style.width = `${w}px`;
         plot.style.width = `${w}px`;
@@ -264,10 +309,8 @@ export function mountTermTimeline({ axis, plot, tooltip }, data) {
             svg.append(node('line', { x1: markX(today), y1: 0, x2: markX(today), y2: height, class: 'tt-today' }));
         }
 
-        visible.forEach((item, index) => {
-            const y = index * ROW_HEIGHT + (ROW_HEIGHT - BAR_HEIGHT) / 2;
-            const left = markX(Math.max(item.start, from));
-            const right = Math.max(left + 4, markX(Math.min(item.end, to)));
+        bars.forEach((item) => {
+            const { y, left, right, height: barHeight } = item;
             const isScorePeriod = item.kind === 'score-period';
             const tone = isScorePeriod ? 'score-period' : item.is_active ? 'active' : 'inactive';
             const row = node('g', {
@@ -278,19 +321,20 @@ export function mountTermTimeline({ axis, plot, tooltip }, data) {
             });
 
             row.append(node('rect', {
-                x: left, y, width: right - left, height: BAR_HEIGHT, rx: 6,
+                x: left, y, width: right - left, height: barHeight, rx: 6,
                 class: `tt-bar tt-bar--${tone}${item.is_current ? ' tt-bar--current' : ''}`,
             }));
 
             if (right - left >= 72) {
+                const labelHeight = Math.min(BAR_HEIGHT, barHeight);
                 const clipId = `tt-clip-${item.kind}-${item.id}`;
                 const clip = node('clipPath', { id: clipId });
-                clip.append(node('rect', { x: left + 5, y, width: right - left - 10, height: BAR_HEIGHT }));
+                clip.append(node('rect', { x: left + 5, y, width: right - left - 10, height: labelHeight }));
 
                 row.append(
                     clip,
                     node('text', {
-                        x: right - 8, y: y + BAR_HEIGHT / 2 + 0.5, 'text-anchor': 'end',
+                        x: right - 8, y: y + labelHeight / 2 + 0.5, 'text-anchor': 'end',
                         'dominant-baseline': 'middle', class: 'tt-bar-label', 'clip-path': `url(#${clipId})`,
                     }, item.title),
                 );
