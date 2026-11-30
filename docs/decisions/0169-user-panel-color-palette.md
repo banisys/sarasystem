@@ -10,13 +10,13 @@ The user panel should use the color relationships of the [Signal dashboard](http
 ## Options considered
 
 - Change the shared accent alone. This leaves the sidebar and content surfaces with their previous color relationships.
-- Change the shared palette and give the navigation its own colors. This lets the navigation stay dark in both modes while cards, forms, and overlays follow the selected mode.
+- Change the shared palette and give the navigation its own colors within each mode.
 
 ## Decision
 
-Use the second option in [profile.css](../../resources/css/profile.css). Pair a dark green sidebar and mobile drawer with pale content surfaces in light mode and near-black content surfaces in dark mode. Use a deeper green with white labels for light-mode primary actions and a brighter green with dark labels in dark mode.
+Use the second option in [profile.css](../../resources/css/profile.css). The sidebar and mobile drawer use the light card surface in light mode and a dark green surface in dark mode. Use a deeper green with white labels for light-mode primary actions and a brighter green with dark labels in dark mode.
 
-Use the reference dashboard's surface colors for the page, cards, overlays, muted fills and navigation in both modes. The mobile header uses a translucent page background.
+Use the reference dashboard's surface colors for the page, cards, overlays and muted fills in both modes, and for the navigation in dark mode. The mobile header uses a translucent page background.
 
 ## Consequences
 

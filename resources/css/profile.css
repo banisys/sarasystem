@@ -24,12 +24,14 @@ body:has(.profile-panel[data-profile-theme="dark"]:not([data-admin-exam-frame]))
     --color-brand-contrast: white;
     --color-brand-action-hover: color-mix(in srgb, var(--color-brand-600) 88%, black);
     --profile-action-active: color-mix(in srgb, var(--color-brand-600) 76%, black);
-    --profile-nav-surface: oklch(10% 0.02 165);
-    --profile-nav-ink: #e0eee7;
-    --profile-nav-muted: #a7bdb2;
-    --profile-nav-line: oklch(18% 0.02 165);
-    --profile-nav-fill: oklch(16% 0.02 165);
-    --profile-nav-accent: #5ce8ae;
+    --profile-nav-surface: var(--color-ui-surface);
+    --profile-nav-ink: var(--color-ui-ink);
+    --profile-nav-muted: var(--color-ui-muted);
+    --profile-nav-line: var(--color-ui-line);
+    --profile-nav-fill: var(--profile-control-fill);
+    --profile-nav-accent: var(--color-brand-700);
+    --profile-nav-danger: #a32248;
+    --profile-nav-danger-hover: #861c3b;
 
     --el-color-primary: var(--color-brand-700);
     --el-color-primary-light-3: var(--color-brand-500);
@@ -73,8 +75,13 @@ html:has(.profile-panel[data-profile-theme="dark"]) {
     --color-brand-contrast: #08110e;
     --color-brand-action-hover: color-mix(in srgb, var(--color-brand-600) 82%, white);
     --profile-nav-surface: oklch(11% 0.02 165);
+    --profile-nav-ink: #e0eee7;
+    --profile-nav-muted: #a7bdb2;
     --profile-nav-line: oklch(26% 0.02 165);
     --profile-nav-fill: oklch(20% 0.02 165);
+    --profile-nav-accent: #5ce8ae;
+    --profile-nav-danger: #ffb4be;
+    --profile-nav-danger-hover: #ffd3d9;
 
     --el-bg-color-overlay: oklch(21% 0.02 165);
     --el-fill-color-extra-light: var(--color-ui-surface);
@@ -457,9 +464,9 @@ html:has(.profile-panel[data-profile-theme="dark"]) {
 }
 
 .profile-panel .panel-navigation .el-button--danger.is-link {
-    --el-button-text-color: #ffb4be;
-    --el-button-hover-link-text-color: #ffd3d9;
-    --el-button-active-color: #ffd3d9;
+    --el-button-text-color: var(--profile-nav-danger);
+    --el-button-hover-link-text-color: var(--profile-nav-danger-hover);
+    --el-button-active-color: var(--profile-nav-danger-hover);
 }
 
 .profile-panel .el-button.panel-nav-button {
