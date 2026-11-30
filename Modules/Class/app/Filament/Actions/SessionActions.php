@@ -232,6 +232,10 @@ class SessionActions
                         ->hidden($exam)
                         ->badge()
                         ->color('gray'),
+                    TextEntry::make('subject.title')
+                        ->label('درس')
+                        ->hidden($exam)
+                        ->placeholder('—'),
                     // The platform the session meets on, and the way in for
                     // whoever may enter (ADR 0073).
                     TextEntry::make('online_room')

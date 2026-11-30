@@ -31,6 +31,7 @@ Defining scope of the redesign: which LMS features to keep, drop and add.
 - 2026-11-30 — Made windowed admin modals resize symmetrically around the viewport center ([ADR 0172](decisions/0172-admin-modal-edge-resizing.md)). Verified the opposing edge distances during the drag in Chromium, including long scrolling dialogs. The frontend build and all 911 tests passed.
 - 2026-11-30 — Added right- and bottom-edge resizing to windowed admin modals and centered them on release ([ADR 0172](decisions/0172-admin-modal-edge-resizing.md)). Verified RTL dragging, centering, fullscreen toggling, narrow screens and scrolling in Chromium. The frontend build and all 911 tests passed.
 - 2026-11-30 — Moved grading periods, the score book, and report cards to Class. Regular classes can publish their own cards with School disabled. School keeps its curricula, descriptive and weighted grading, and academic-record PDF action ([ADR 0171](decisions/0171-grading-in-class.md)). All 910 tests, isolated module-disable checks, Pint, and the frontend build passed. The local migration preserved 3 periods and 428 scores.
+- 2026-11-30 — Displayed the assigned subject under «درس» in the admin session details, including for sessions with a custom title.
 - 2026-11-30 — Enlarged the term timeline's labels, bars, and hover details for readability.
 - 2026-11-30 — Centered «امروز» when opening the term timeline.
 - 2026-11-30 — Disabled native horizontal scrolling on the term timeline and kept horizontal movement through mouse or touch dragging.

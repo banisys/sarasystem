@@ -21,6 +21,7 @@ use Modules\Class\Models\ClassRole;
 use Modules\Class\Models\Classroom;
 use Modules\Class\Models\ClassSchedule;
 use Modules\Class\Models\ClassSession;
+use Modules\Class\Models\Subject;
 use Modules\Class\Services\SessionPlanner;
 use Spatie\Permission\PermissionRegistrar;
 use Tests\Concerns\InteractsWithTenants;
@@ -52,12 +53,14 @@ class SessionPageTest extends TestCase
 
     public function test_the_page_shows_the_details_and_links_back_to_the_class(): void
     {
-        $session = $this->classSession();
+        $subject = Subject::factory()->for(Tenant::primary())->create(['title' => 'مکالمهٔ انگلیسی']);
+        $session = $this->classSession(['subject_id' => $subject->id, 'title' => 'تمرین گفت‌وگو']);
 
         $this->actingInPanel($this->admin(), $this->west);
         $this->get(ClassSessionResource::getUrl('view', ['record' => $session], tenant: $this->west))
             ->assertOk()
             ->assertSee(['زبان مقدماتی الف', 'برنامه‌ریزی‌شده', 'نحوه‌ی برگزاری', 'عملیات جلسهٔ درسی', 'حضور و غیاب'])
+            ->assertSeeTextInOrder(['مشخصات جلسه', 'درس', 'مکالمهٔ انگلیسی'])
             ->assertDontSee('سایر')
             ->assertSee(ClassroomResource::getUrl('sessions', ['record' => $this->classroom], tenant: $this->west));
     }
