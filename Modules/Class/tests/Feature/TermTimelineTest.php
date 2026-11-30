@@ -123,8 +123,8 @@ class TermTimelineTest extends TestCase
             ->mountAction('timeline')
             ->assertMountedActionModalSee([
                 'بازه‌ی ترم‌های آموزشی و دوره‌های نمره‌دهی',
-                'سال ۱۴۰۵-۱۴۰۶', '1405/07/01 تا 1406/03/31',
-                'ارزشیابی آبان', '1405/08/01 تا 1405/08/30',
+                'سال ۱۴۰۵-۱۴۰۶', '2026-09-23', '2027-06-21',
+                'ارزشیابی آبان', '2026-10-23', '2026-11-21',
             ])
             ->assertMountedActionModalDontSee(['ترم شعبه', 'ارزشیابی شعبه']);
 
@@ -142,7 +142,7 @@ class TermTimelineTest extends TestCase
             ->assertActionVisible('timeline')
             ->mountAction('timeline')
             ->assertMountedActionModalSee(['بازه‌ی دوره‌های نمره‌دهی', 'ارزشیابی آبان'])
-            ->assertMountedActionModalDontSee(['سال ۱۴۰۵-۱۴۰۶', '1405/07/01 تا 1406/03/31']);
+            ->assertMountedActionModalDontSee(['سال ۱۴۰۵-۱۴۰۶', '2026-09-23', '2027-06-21']);
     }
 
     private function createScorePeriod(Tenant $tenant, string $title): void

@@ -27,6 +27,7 @@ class TimelineAction
             })
             ->modalWidth(Width::SevenExtraLarge)
             ->modalContent(fn (TermTimeline $timeline): View => view('class::filament.term-timeline', [
+                'showTermCards' => ! $withScorePeriods,
                 'timeline' => $timeline->build(
                     includeTerms: TermResource::canAccess(),
                     includeScorePeriods: $withScorePeriods && ScorePeriodResource::canAccess(),

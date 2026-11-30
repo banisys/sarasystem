@@ -1,7 +1,6 @@
 {{-- Terms and grading periods on one chart (ADR 0170); data from TermTimeline. --}}
 @php
     $ranges = [['key' => 'all', 'label' => 'همه'], ['key' => '2y', 'label' => '۲ سال اخیر'], ['key' => '1y', 'label' => '۱ سال اخیر']];
-    $rows = [...$timeline['terms'], ...$timeline['score_periods']];
 @endphp
 
 <div
@@ -203,7 +202,7 @@
         </div>
     </div>
 
-    @if ($rows === [])
+    @if ($timeline['terms'] === [] && $timeline['score_periods'] === [])
         <p class="rounded-xl border border-dashed border-gray-300 p-6 text-center text-gray-500 dark:border-white/15 dark:text-gray-400">بازه‌ای برای نمایش وجود ندارد.</p>
     @else
         <div wire:ignore class="relative">
@@ -229,30 +228,25 @@
             نمودار بارگذاری نشد؛ صفحه را دوباره باز کنید.
         </p>
 
-        <div class="grid gap-2 sm:grid-cols-2">
-            @foreach ($rows as $row)
-                @php($isScorePeriod = isset($row['term_id']))
-                <div class="flex items-start gap-2 rounded-lg border border-gray-200 p-2.5 dark:border-white/10">
-                    <span @class([
-                        'mt-1.5 size-2.5 shrink-0 rounded-full',
-                        'tt-score-period-dot' => $isScorePeriod,
-                        'bg-emerald-500' => $row['is_current'] ?? false,
-                        'bg-emerald-400' => ($row['is_active'] ?? false) && ! $row['is_current'],
-                        'bg-zinc-400' => ! $isScorePeriod && ! $row['is_active'],
-                    ])></span>
-                    <div class="min-w-0">
-                        <div class="truncate font-medium text-gray-900 dark:text-white">{{ $row['title'] }}</div>
-                        <div class="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
-                            {{ $row['starts_label'] }} تا {{ $row['ends_label'] }}
-                            @if ($isScorePeriod)
-                                · دوره‌ی نمره‌دهی
-                            @else
-                                · {{ $row['weeks'] }} هفته · {{ $row['classrooms'] }} کلاس
-                            @endif
+        @if ($showTermCards)
+            <div class="grid gap-2 sm:grid-cols-2">
+                @foreach ($timeline['terms'] as $term)
+                    <div class="flex items-start gap-2 rounded-lg border border-gray-200 p-2.5 dark:border-white/10">
+                        <span @class([
+                            'mt-1.5 size-2.5 shrink-0 rounded-full',
+                            'bg-emerald-500' => $term['is_current'],
+                            'bg-emerald-400' => $term['is_active'] && ! $term['is_current'],
+                            'bg-zinc-400' => ! $term['is_active'],
+                        ])></span>
+                        <div class="min-w-0">
+                            <div class="truncate font-medium text-gray-900 dark:text-white">{{ $term['title'] }}</div>
+                            <div class="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
+                                {{ $term['starts_label'] }} تا {{ $term['ends_label'] }} · {{ $term['weeks'] }} هفته · {{ $term['classrooms'] }} کلاس
+                            </div>
                         </div>
                     </div>
-                </div>
-            @endforeach
-        </div>
+                @endforeach
+            </div>
+        @endif
     @endif
 </div>

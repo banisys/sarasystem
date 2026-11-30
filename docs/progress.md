@@ -23,6 +23,7 @@ Defining scope of the redesign: which LMS features to keep, drop and add.
 - Decide how modules ship Inertia pages (resolver for `Module::Page` names, module Vite configs via `vite-module-loader.js`).
 
 ## Done
+- 2026-11-30 — Removed the summary cards below the grading-period chart. Verified both chart modals in Chromium, and all five timeline tests passed.
 - 2026-11-30 — Plotted grading periods directly over their term bars, with overlapping periods stacked inside the term's row ([ADR 0170](decisions/0170-term-timeline-chart.md)). Verified both charts, zoom, a mobile tooltip, overlapping periods, and periods without a visible term in Chromium. The frontend build and all five timeline tests passed.
 - 2026-11-30 — Added «نمودار بازه‌ها» to «دوره‌های نمره‌دهی». Grading periods appear as blue bars alongside authorized term ranges on the shared Jalali axis ([ADR 0170](decisions/0170-term-timeline-chart.md)). All 16 targeted tests, Pint, and the frontend build passed. Verified both pages in Chromium, including today centering, zoom, mobile panning, dark mode, and period tooltips.
 - 2026-11-30 — Allowed windowed admin modals to grow from their bottom edge after reaching the top margin. Verified downward resizing, shrinking, and scrolling in Chromium. The frontend build and all 911 tests passed.

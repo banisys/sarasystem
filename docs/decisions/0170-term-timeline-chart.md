@@ -20,6 +20,8 @@ The «نمودار بازه‌ها» action on «دوره‌های نمره‌د
 
 The data comes from [TermTimeline](../../Modules/Class/app/Services/TermTimeline.php); the drawing lives in [term-timeline.js](../../Modules/Class/resources/js/term-timeline.js), loaded only when the modal opens, like the 3D views (ADR 0049).
 
+The term-list modal shows summary cards below the chart. The grading-period modal shows the dates and term details through the chart's tooltips.
+
 The axis and bars share one scroll area. The chart opens with «امروز» centered. A range that excludes today starts at its newest end. If the chart is wider than the viewport, staff can drag it horizontally with a mouse or touch. The horizontal scrollbar is hidden, and vertical scrolling stays available.
 
 ## Consequences
