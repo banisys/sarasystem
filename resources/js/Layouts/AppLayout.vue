@@ -91,7 +91,7 @@ function leaveImpersonation() {
             </ElDrawer>
 
             <ElContainer direction="vertical">
-                <ElHeader v-if="!embedded" height="auto" class="sticky top-0 z-30 flex min-h-16 items-center justify-between border-b border-ui-line bg-ui-surface px-4! lg:hidden">
+                <ElHeader v-if="!embedded" height="auto" class="sticky top-0 z-30 flex min-h-16 items-center justify-between border-b border-ui-line bg-ui-canvas/80 px-4! backdrop-blur-xl lg:hidden">
                     <PanelButton variant="outline" aria-haspopup="dialog" :aria-expanded="menuOpen" aria-label="باز کردن منوی پنل" @click="menuOpen = true">
                         <PanelIcon name="menu" class="size-5" />
                     </PanelButton>

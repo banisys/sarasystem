@@ -1,11 +1,19 @@
+body:has(.profile-panel:not([data-admin-exam-frame])) {
+    --color-ui-canvas: oklch(97.5% 0.005 165);
+    background-color: var(--color-ui-canvas);
+}
+
+body:has(.profile-panel[data-profile-theme="dark"]:not([data-admin-exam-frame])) {
+    --color-ui-canvas: oklch(7.5% 0.02 165);
+}
+
 .profile-panel {
-    --color-ui-canvas: #f4f8f6;
-    --color-ui-surface: #fcfefd;
+    --color-ui-surface: oklch(99.5% 0.002 165);
     --color-ui-ink: #101c17;
     --color-ui-muted: #4f625a;
-    --color-ui-line: #dce6e0;
+    --color-ui-line: oklch(91% 0.008 165);
     --color-ui-field: #71867b;
-    --profile-control-fill: #edf4ef;
+    --profile-control-fill: oklch(95.5% 0.008 165);
     --color-brand-50: color-mix(in srgb, var(--color-brand-600) 8%, white);
     --color-brand-200: color-mix(in srgb, var(--color-brand-600) 28%, white);
     --color-brand-300: color-mix(in srgb, var(--color-brand-600) 50%, white);
@@ -16,11 +24,11 @@
     --color-brand-contrast: white;
     --color-brand-action-hover: color-mix(in srgb, var(--color-brand-600) 88%, black);
     --profile-action-active: color-mix(in srgb, var(--color-brand-600) 76%, black);
-    --profile-nav-surface: #0b1713;
+    --profile-nav-surface: oklch(10% 0.02 165);
     --profile-nav-ink: #e0eee7;
     --profile-nav-muted: #a7bdb2;
-    --profile-nav-line: #263a31;
-    --profile-nav-fill: #192c23;
+    --profile-nav-line: oklch(18% 0.02 165);
+    --profile-nav-fill: oklch(16% 0.02 165);
     --profile-nav-accent: #5ce8ae;
 
     --el-color-primary: var(--color-brand-700);
@@ -30,6 +38,10 @@
     --el-color-primary-light-8: var(--color-brand-200);
     --el-color-primary-light-9: var(--color-brand-50);
     --el-color-primary-dark-2: color-mix(in srgb, var(--color-brand-700) 80%, black);
+    --el-bg-color-page: var(--color-ui-canvas);
+    --el-bg-color: var(--color-ui-surface);
+    --el-bg-color-overlay: var(--color-ui-surface);
+    --el-fill-color-blank: var(--color-ui-surface);
     --el-text-color-primary: var(--color-ui-ink);
     --el-text-color-regular: var(--color-ui-ink);
     --el-text-color-secondary: var(--color-ui-muted);
@@ -47,13 +59,12 @@ html:has(.profile-panel[data-profile-theme="dark"]) {
 }
 
 .profile-panel[data-profile-theme="dark"] {
-    --color-ui-canvas: #08110e;
-    --color-ui-surface: #161f1b;
+    --color-ui-surface: oklch(19% 0.02 165);
     --color-ui-ink: #e5f0e9;
     --color-ui-muted: #afc1b8;
-    --color-ui-line: #2e4037;
+    --color-ui-line: oklch(28% 0.02 165);
     --color-ui-field: #829a8d;
-    --profile-control-fill: #212e27;
+    --profile-control-fill: oklch(23.5% 0.02 165);
     --color-brand-50: color-mix(in srgb, var(--color-brand-600) 15%, var(--color-ui-surface));
     --color-brand-400: var(--color-brand-600);
     --color-brand-500: var(--color-brand-600);
@@ -61,12 +72,11 @@ html:has(.profile-panel[data-profile-theme="dark"]) {
     --color-brand-700: color-mix(in srgb, var(--color-brand-600) 80%, white);
     --color-brand-contrast: #08110e;
     --color-brand-action-hover: color-mix(in srgb, var(--color-brand-600) 82%, white);
-    --profile-nav-surface: #101a15;
+    --profile-nav-surface: oklch(11% 0.02 165);
+    --profile-nav-line: oklch(26% 0.02 165);
+    --profile-nav-fill: oklch(20% 0.02 165);
 
-    --el-bg-color-page: var(--color-ui-canvas);
-    --el-bg-color: var(--color-ui-surface);
-    --el-bg-color-overlay: #1b2720;
-    --el-fill-color-blank: var(--color-ui-surface);
+    --el-bg-color-overlay: oklch(21% 0.02 165);
     --el-fill-color-extra-light: var(--color-ui-surface);
     --el-fill-color-lighter: var(--el-bg-color-overlay);
     --el-fill-color: var(--color-ui-line);
@@ -188,7 +198,7 @@ html:has(.profile-panel[data-profile-theme="dark"]) {
 }
 
 .profile-panel .el-table {
-    --el-table-header-bg-color: var(--color-ui-canvas);
+    --el-table-header-bg-color: var(--profile-control-fill);
 }
 
 .profile-panel .el-table__inner-wrapper::before {
@@ -223,6 +233,10 @@ html:has(.profile-panel[data-profile-theme="dark"]) {
     display: flex;
     max-height: calc(100dvh - 2rem);
     flex-direction: column;
+}
+
+.profile-panel:not([data-admin-exam-frame]) .el-dialog {
+    --el-dialog-bg-color: var(--el-bg-color-overlay);
 }
 
 .profile-panel .exam-question-preview-dialog {

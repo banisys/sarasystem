@@ -23,6 +23,7 @@ Defining scope of the redesign: which LMS features to keep, drop and add.
 - Decide how modules ship Inertia pages (resolver for `Module::Page` names, module Vite configs via `vite-module-loader.js`).
 
 ## Done
+- 2026-11-30 — Matched the user panel's page, card, navigation, overlay, and muted backgrounds to Signal in both themes ([ADR 0169](decisions/0169-user-panel-color-palette.md)). Verified the shared colors and mobile header and drawer in Chromium. The frontend build passed.
 - 2026-11-30 — Updated the shared user-panel palette for both themes, including a dark desktop sidebar and mobile drawer, and applied the shared colors to calendar view controls and score-entry fields ([ADR 0169](decisions/0169-user-panel-color-palette.md)). Checked the profile page on desktop and mobile, theme persistence, and text contrast. The frontend build and all 45 targeted tests passed.
 - 2026-11-29 — Converted learner performance results to a table and included the classroom, session title and scheduled time for session exams ([ADR 0168](decisions/0168-session-details-in-learner-performance.md)). Verified filtering and mobile scrolling with sample data. All 904 tests, the isolated module-disable checks, Pint and the frontend build passed.
 - 2026-11-29 — Added the Jalali participation date to learner exam results, using the start time of the attempt that supplied the displayed score. Verified the date with sample data in desktop and mobile previews. All 47 targeted tests, Pint and the frontend build passed.
