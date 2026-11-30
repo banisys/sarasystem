@@ -89,7 +89,7 @@ function save() {
                     <span>توضیح</span>
                 </div>
 
-                <ul class="divide-y divide-ui-line border-t border-ui-line [--el-fill-color-blank:#fff] panel-dark:[--el-fill-color-blank:var(--color-ui-canvas)] @2xl:border-t-0">
+                <ul class="divide-y divide-ui-line border-t border-ui-line @2xl:border-t-0">
                     <li
                         v-for="(row, index) in form.rows"
                         :key="row.user_id"

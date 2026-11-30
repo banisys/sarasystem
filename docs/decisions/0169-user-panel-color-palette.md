@@ -18,6 +18,8 @@ Use the second option in [profile.css](../../resources/css/profile.css). The sid
 
 Use the reference dashboard's surface colors for the page, cards, overlays and muted fills in both modes, and for the navigation in dark mode. The mobile header uses a translucent page background.
 
+Use the [Signal user form](https://signal-devops.dashboardpack.com/users/new) as the reference for shared form controls. Fields show the form surface in light mode and a translucent green-gray fill in dark mode. Labels use the panel's foreground, and focus and validation use green and red rings respectively.
+
 ## Consequences
 
 Module pages inherit the palette through the existing panel tokens and Element Plus variables. Use those tokens for page-specific controls such as the calendar view selector and score-entry fields. The [embedded admin exam frame](0167-admin-session-exams-modal.md) has its own palette overrides.

@@ -14,6 +14,8 @@ body:has(.profile-panel[data-profile-theme="dark"]:not([data-admin-exam-frame]))
     --color-ui-line: oklch(91% 0.008 165);
     --color-ui-field: #71867b;
     --profile-control-fill: oklch(95.5% 0.008 165);
+    --profile-field-bg: transparent;
+    --profile-field-hover-bg: var(--profile-field-bg);
     --color-brand-50: color-mix(in srgb, var(--color-brand-600) 8%, white);
     --color-brand-200: color-mix(in srgb, var(--color-brand-600) 28%, white);
     --color-brand-300: color-mix(in srgb, var(--color-brand-600) 50%, white);
@@ -67,6 +69,8 @@ html:has(.profile-panel[data-profile-theme="dark"]) {
     --color-ui-line: oklch(28% 0.02 165);
     --color-ui-field: #829a8d;
     --profile-control-fill: oklch(23.5% 0.02 165);
+    --profile-field-bg: color-mix(in srgb, var(--color-ui-line) 30%, transparent);
+    --profile-field-hover-bg: color-mix(in srgb, var(--color-ui-line) 50%, transparent);
     --color-brand-50: color-mix(in srgb, var(--color-brand-600) 15%, var(--color-ui-surface));
     --color-brand-400: var(--color-brand-600);
     --color-brand-500: var(--color-brand-600);
@@ -301,10 +305,77 @@ html:has(.profile-panel[data-profile-theme="dark"]) {
     text-align: left;
 }
 
+.profile-panel:not([data-admin-exam-frame]) :is(.el-input, .el-textarea) {
+    --el-input-bg-color: var(--profile-field-bg);
+    --el-input-hover-border-color: var(--color-ui-field);
+    --el-input-focus-border-color: var(--color-brand-600);
+}
+
+.profile-panel:not([data-admin-exam-frame]) :is(
+    .el-select__wrapper:not(.is-disabled),
+    .el-checkbox__input:not(.is-disabled, .is-checked, .is-indeterminate) .el-checkbox__inner,
+    .el-radio__input:not(.is-disabled, .is-checked) .el-radio__inner,
+    .el-upload-dragger:not(.is-dragover)
+) {
+    background-color: var(--profile-field-bg);
+}
+
+.profile-panel:not([data-admin-exam-frame]) :is(
+    .el-select__wrapper.is-hovering:not(.is-disabled),
+    .el-upload-dragger:not(.is-dragover):hover
+) {
+    background-color: var(--profile-field-hover-bg);
+    --el-border-color-hover: var(--color-ui-field);
+}
+
+.profile-panel:not([data-admin-exam-frame]) .el-radio__input.is-checked:not(.is-disabled) {
+    --el-color-primary: var(--color-brand-600);
+}
+
+.profile-panel:not([data-admin-exam-frame]) .el-checkbox {
+    --el-checkbox-checked-bg-color: var(--color-brand-600);
+    --el-checkbox-checked-input-border-color: var(--color-brand-600);
+    --el-checkbox-checked-icon-color: var(--color-brand-contrast);
+}
+
+.profile-panel:not([data-admin-exam-frame]) :is(
+    .el-form-item__label,
+    .panel-field-label
+) {
+    color: var(--color-ui-ink);
+}
+
+.profile-panel:not([data-admin-exam-frame]) .el-form .el-button:not(
+    .el-button--primary, .el-button--success, .el-button--warning, .el-button--danger, .el-button--info,
+    .is-text, .is-link, .is-plain, .is-dashed
+) {
+    --el-button-bg-color: var(--profile-field-bg);
+    --el-button-hover-bg-color: var(--profile-control-fill);
+    --el-button-hover-text-color: var(--color-ui-ink);
+    --el-button-hover-border-color: var(--color-ui-line);
+}
+
+.profile-panel:not([data-admin-exam-frame]) :is(
+    .el-input__wrapper:has(input:focus-visible),
+    .el-textarea__inner:focus-visible,
+    .el-select__wrapper.is-focused,
+    .el-checkbox__input:has(input:focus-visible) .el-checkbox__inner,
+    .el-radio__input:has(input:focus-visible) .el-radio__inner,
+    .el-form .el-button:focus-visible
+) {
+    outline: 3px solid color-mix(in srgb, var(--profile-field-ring-color, var(--color-brand-600)) 50%, transparent);
+    outline-offset: 0;
+}
+
 .profile-panel .el-input:has(input[aria-invalid="true"]) .el-input__wrapper,
 .profile-panel .el-textarea__inner[aria-invalid="true"],
-.profile-panel .el-select[aria-invalid="true"] .el-select__wrapper {
+.profile-panel .el-select:is([aria-invalid="true"], :has(input[aria-invalid="true"])) .el-select__wrapper {
+    --profile-field-ring-color: var(--el-color-danger);
     box-shadow: 0 0 0 1px var(--el-color-danger) inset;
+}
+
+.profile-panel:not([data-admin-exam-frame]) .el-form-item.is-error {
+    --profile-field-ring-color: var(--el-color-danger);
 }
 
 .profile-panel .el-select__wrapper,
