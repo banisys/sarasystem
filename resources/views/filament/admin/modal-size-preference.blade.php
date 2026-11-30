@@ -49,6 +49,10 @@
                 const { horizontal, vertical } = this.resizeEdges(event, bounds);
                 if (!horizontal && !vertical) return;
 
+                const container = this.$el.parentElement;
+                const { paddingBlockStart, paddingBlockEnd } = getComputedStyle(container);
+                const centeredHeight = container.clientHeight - parseFloat(paddingBlockStart) - parseFloat(paddingBlockEnd);
+
                 event.preventDefault();
                 event.stopPropagation();
                 this.$el.setPointerCapture(event.pointerId);
@@ -60,6 +64,7 @@
                     y: event.clientY,
                     width: bounds.width,
                     height: bounds.height,
+                    centeredHeight,
                 };
             },
 
@@ -77,14 +82,22 @@
 
                 if (event.pointerId !== drag.pointerId) return;
 
-                // Each active edge moves the same distance as its opposite edge.
                 const widthDelta = 2 * drag.horizontal * (event.clientX - drag.x);
-                const heightDelta = 2 * drag.vertical * (event.clientY - drag.y);
-                if (!this.modalSize && widthDelta === 0 && heightDelta === 0) return;
+                const pointerDeltaY = event.clientY - drag.y;
+                if (!this.modalSize && widthDelta === 0 && (!drag.vertical || pointerDeltaY === 0)) return;
+
+                let height = drag.height + 2 * drag.vertical * pointerDeltaY;
+                if (drag.vertical === 1) {
+                    // Follow the bottom edge at the same speed after the top reaches its margin.
+                    const bottom = Math.max(drag.height, (drag.centeredHeight + drag.height) / 2) + pointerDeltaY;
+                    height = Math.min(bottom, 2 * bottom - drag.centeredHeight);
+                } else if (drag.vertical === -1) {
+                    height = Math.min(height, Math.max(drag.height, drag.centeredHeight));
+                }
 
                 this.modalSize = {
                     width: Math.max(Math.min(drag.width, 320), drag.width + widthDelta),
-                    height: Math.max(Math.min(drag.height, 192), drag.height + heightDelta),
+                    height: Math.max(Math.min(drag.height, 192), height),
                 };
             },
 

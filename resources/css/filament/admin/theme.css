@@ -346,7 +346,7 @@ html:not(.dark) .fi-modal > .fi-modal-close-overlay {
     grid-template: minmax(0, 1fr) / minmax(0, 1fr);
     place-items: center;
     padding: 1rem;
-    padding-block-end: clamp(1rem, 7dvh, 4rem);
+    padding-block-end: clamp(1rem, 48dvh, 27rem);
     overflow: hidden;
 
     & > .fi-modal-window {
@@ -357,9 +357,12 @@ html:not(.dark) .fi-modal > .fi-modal-close-overlay {
     }
 
     & > .fi-modal-window[data-modal-resized] {
+        align-self: start;
+        inset-block-start: max(0px, calc((100% - var(--modal-resize-height)) / 2));
         width: var(--modal-resize-width);
         max-width: 100%;
         height: var(--modal-resize-height);
+        max-height: calc(100dvh - 2rem);
     }
 }
 

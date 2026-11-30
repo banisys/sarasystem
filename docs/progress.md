@@ -23,6 +23,8 @@ Defining scope of the redesign: which LMS features to keep, drop and add.
 - Decide how modules ship Inertia pages (resolver for `Module::Page` names, module Vite configs via `vite-module-loader.js`).
 
 ## Done
+- 2026-11-30 — Allowed windowed admin modals to grow from their bottom edge after reaching the top margin. Verified downward resizing, shrinking, and scrolling in Chromium. The frontend build and all 911 tests passed.
+- 2026-11-30 — Raised the default position of windowed admin modals further, placing their center 208 pixels above the midpoint at a 900-pixel viewport height. Chromium confirmed the position, symmetric resizing, and scrolling at desktop and narrow viewport sizes. The frontend build passed.
 - 2026-11-30 — Enabled symmetric resizing from all four edges of windowed admin modals and positioned their center slightly above the viewport midpoint ([ADR 0172](decisions/0172-admin-modal-edge-resizing.md)). Verified the edge and corner behavior, narrow viewport and scrolling in Chromium. The frontend build and all 911 tests passed.
 - 2026-11-30 — Made windowed admin modals resize symmetrically around the viewport center ([ADR 0172](decisions/0172-admin-modal-edge-resizing.md)). Verified the opposing edge distances during the drag in Chromium, including long scrolling dialogs. The frontend build and all 911 tests passed.
 - 2026-11-30 — Added right- and bottom-edge resizing to windowed admin modals and centered them on release ([ADR 0172](decisions/0172-admin-modal-edge-resizing.md)). Verified RTL dragging, centering, fullscreen toggling, narrow screens and scrolling in Chromium. The frontend build and all 911 tests passed.

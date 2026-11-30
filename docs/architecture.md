@@ -48,7 +48,7 @@ Full list of packages and the reasoning: [ADR 0001](decisions/0001-tech-stack.md
   - Searchable selects preload and show 10 options.
   - Modals close only with the × button in their header, not by clicking outside or pressing Escape (a modal can opt back in with `->closeModalByClickingAway()` / `->closeModalByEscaping()`).
   - Modals have a full-screen button beside the × that fills the content area beside the sidebar, and the choice applies to all of the user's modals ([ADR 0060](decisions/0060-modal-fullscreen-button.md), an override of Filament's modal view).
-  - Regular modals in windowed mode open slightly above the viewport midpoint and resize from all four edges. Opposite edges move equally in reverse directions, keeping the modal's center fixed as it resizes. The size applies to the current opening of the modal ([ADR 0172](decisions/0172-admin-modal-edge-resizing.md)).
+  - Regular modals in windowed mode open above the viewport midpoint, with a smaller offset on shorter screens, and resize from all four edges. Opposite edges move equally in reverse directions until the window reaches the top margin. The bottom edge can then continue downward. The size applies to the current opening of the modal ([ADR 0172](decisions/0172-admin-modal-edge-resizing.md)).
   - The shared [admin theme](../resources/css/filament/admin/theme.css) keeps modal headers and footers compact with equal vertical spacing so their contents stay centered.
 - **Panel tenancy:** URLs are `/cpadmin/{tenant-slug}/…` and Filament shows a tenant switcher. See [Tenancy](#tenancy).
 - Registered plugins: Shield (roles & permissions UI) and ApexCharts. The other Filament packages are used per component and need no panel registration:
