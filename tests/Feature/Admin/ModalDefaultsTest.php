@@ -5,6 +5,7 @@ namespace Tests\Feature\Admin;
 use App\Filament\Resources\Users\Pages\ListUsers;
 use App\Models\Tenant;
 use App\Models\User;
+use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Blade;
 use Livewire\Livewire;
@@ -59,12 +60,26 @@ class ModalDefaultsTest extends TestCase
         );
     }
 
+    public function test_only_regular_admin_dialogs_offer_edge_resizing(): void
+    {
+        $template = '<x-filament::modal id="sample" heading="عنوان" %s>متن</x-filament::modal>';
+
+        $this->assertStringNotContainsString('adminModalResize', Blade::render(sprintf($template, '')));
+
+        Filament::setCurrentPanel('admin');
+
+        $this->assertStringContainsString('x-data="adminModalResize"', Blade::render(sprintf($template, '')));
+        foreach (['width="screen"', ':slide-over="true"', ':alert="true"'] as $attribute) {
+            $this->assertStringNotContainsString('adminModalResize', Blade::render(sprintf($template, $attribute)));
+        }
+    }
+
     public function test_the_modal_override_is_based_on_the_installed_filament_view(): void
     {
         $this->assertSame(
             '31d8dbf068ad26bab559f1ee5910407da0d3f08b',
             sha1_file(base_path('vendor/filament/support/resources/views/components/modal/index.blade.php')),
-            'Filament changed its modal: copy it again to resources/views/vendor/filament/components/modal/index.blade.php and repeat the changes (ADR 0060).',
+            'Filament changed its modal: copy it again to resources/views/vendor/filament/components/modal/index.blade.php and reapply the admin changes (ADRs 0060 and 0172).',
         );
     }
 }

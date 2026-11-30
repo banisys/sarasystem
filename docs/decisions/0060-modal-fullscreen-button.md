@@ -12,7 +12,7 @@ Admin panel modals have a fixed width, and long forms need scrolling. Users want
 - **A full-screen width set per action** — fixed in code, not the user's choice, and every modal would need it.
 
 ## Decision
-Override the view in [resources/views/vendor/filament/components/modal/index.blade.php](../../resources/views/vendor/filament/components/modal/index.blade.php) with three small changes: an `x-init` that focuses the window, a `fi-modal-fullscreen` class, and an include of [modal-fullscreen-button.blade.php](../../resources/views/filament/admin/modal-fullscreen-button.blade.php). The styles are in `theme.css` and `glass.css`.
+Override the view in [resources/views/vendor/filament/components/modal/index.blade.php](../../resources/views/vendor/filament/components/modal/index.blade.php) with an `x-init` that focuses the window, a `fi-modal-fullscreen` class, and an include of [modal-fullscreen-button.blade.php](../../resources/views/filament/admin/modal-fullscreen-button.blade.php). The same view supports [manual resizing](0172-admin-modal-edge-resizing.md). The styles are in `theme.css` and `glass.css`.
 
 An enlarged modal fills the content area, not the page: the top bar and the sidebar stay visible and can be used, including moving to another page or collapsing the sidebar. Modals built with `Width::Screen` (the 3D views) still cover the whole page.
 

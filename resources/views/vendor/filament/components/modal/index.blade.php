@@ -1,4 +1,4 @@
-{{-- Filament's modal with a full-screen button beside the × (ADR 0060). ModalDefaultsTest fails when Filament changes the original: copy it again and repeat the three changes (x-init, x-bind:class, @include). --}}
+{{-- Filament's modal with admin fullscreen and edge resizing (ADRs 0060 and 0172). Reapply both changes when ModalDefaultsTest detects an upstream view change. --}}
 @props([
     'alert' => false,
     'alignment' => null,
@@ -217,6 +217,17 @@
         ])
     >
         <{{ filled($wireSubmitHandler) ? 'form' : 'div' }}
+            @if (filament()->getCurrentPanel()?->getId() === 'admin' && (! $slideOver) && ($width !== Width::Screen) && (! $alert))
+                x-data="adminModalResize"
+                x-bind:style="resizeStyles"
+                x-bind:data-modal-resized="modalSize !== null"
+                x-bind:data-modal-resizing="resizeDrag !== null"
+                x-bind:data-modal-resize-cursor="resizeCursor !== null"
+                x-on:pointerdown.capture="startResize($event)"
+                x-on:pointermove="moveResize($event)"
+                x-on:pointerleave="if (!resizeDrag) resizeCursor = null"
+                x-on:lostpointercapture.self="finishResize()"
+            @endif
             @if ($closeByEscaping)
                 x-on:keydown.window.escape="if (isTopmost()) {{ $closeEventHandler }}"
             @endif
