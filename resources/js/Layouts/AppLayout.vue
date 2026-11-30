@@ -77,6 +77,7 @@ function leaveImpersonation() {
 
             <ElDrawer
                 v-if="!embedded"
+                class="panel-navigation-drawer"
                 v-model="menuOpen" title="منوی پنل کاربری" direction="rtl"
                 size="min(20rem, calc(100% - 1.5rem))" :with-header="false" destroy-on-close
             >
@@ -105,7 +106,7 @@ function leaveImpersonation() {
                 <ElContainer class="mx-auto w-full items-start"
                     :class="embedded ? 'p-1' : ['px-4 py-6 sm:px-6 lg:gap-6 lg:px-8 lg:py-8', { 'max-w-[88rem]': !fullWidth }]">
                     <ElAside v-if="!embedded" class="hidden overflow-visible! [--el-aside-width:16rem] lg:sticky lg:top-8 lg:block xl:[--el-aside-width:17.5rem]">
-                        <PanelCard class="h-[min(48rem,calc(100dvh-4rem))] [--panel-card-overflow:hidden]" body-class="h-full">
+                        <PanelCard class="panel-navigation-card h-[min(48rem,calc(100dvh-4rem))] [--panel-card-overflow:hidden]" body-class="h-full">
                             <PanelNavigation>
                                 <template #appearance>
                                     <PanelButton variant="ghost" class="panel-row-button" :aria-pressed="theme === 'dark'" @click="toggleTheme">

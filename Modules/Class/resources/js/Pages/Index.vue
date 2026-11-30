@@ -87,7 +87,7 @@ function setFilter(key, value) {
             <section aria-label="برنامهٔ جلسات" class="grid gap-7 rounded-ui border border-ui-line bg-ui-surface p-3 sm:gap-9 sm:p-4">
                 <div class="grid gap-3">
                     <PanelCard role="navigation" aria-label="نمای تقویم و جابه‌جایی تاریخ" body-class="grid gap-2.5 [--el-card-padding:0.75rem] sm:flex sm:flex-wrap sm:items-center sm:justify-between">
-                        <div class="calendar-views grid grid-cols-3 gap-1 rounded-ui bg-ui-canvas p-1 sm:flex">
+                        <div class="grid grid-cols-3 gap-1 rounded-ui bg-ui-canvas p-1 sm:flex">
                             <PanelButton
                                 v-for="item in views"
                                 :key="item.value"
@@ -326,18 +326,3 @@ function setFilter(key, value) {
         </div>
     </AppLayout>
 </template>
-
-<style scoped>
-.calendar-views :deep(.el-button[aria-current="true"]) {
-    --el-button-text-color: white;
-    --el-button-hover-text-color: var(--el-button-text-color);
-    --el-button-active-text-color: var(--el-button-text-color);
-    --el-button-bg-color: #00b894;
-    --el-button-border-color: var(--el-button-bg-color);
-    --el-button-hover-bg-color: #00ac8a;
-    --el-button-hover-border-color: var(--el-button-hover-bg-color);
-    --el-button-active-bg-color: #00a080;
-    --el-button-active-border-color: var(--el-button-active-bg-color);
-    --el-button-outline-color: #008269;
-}
-</style>
