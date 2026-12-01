@@ -23,6 +23,7 @@ Defining scope of the redesign: which LMS features to keep, drop and add.
 - Decide how modules ship Inertia pages (resolver for `Module::Page` names, module Vite configs via `vite-module-loader.js`).
 
 ## Done
+- 2026-12-01 — Seeded the Iranian school reference catalog in the local primary tenant. It covers 3 stages, 12 grades, 4 academic majors, 52 subjects and 255 curriculum entries. Verified repeat runs, preservation of existing edits and primary-tenant ownership ([ADR 0031](decisions/0031-school-structure.md)).
 - 2026-12-01 — Distinguished the admin report card header labels and values with the existing class details styling ([ADR 0174](decisions/0174-admin-class-member-report-cards.md)).
 - 2026-12-01 — Labeled the report-card header fields in the admin class member view ([ADR 0174](decisions/0174-admin-class-member-report-cards.md)).
 - 2026-12-01 — Added «مشاهدهٔ کارنامه‌ها» to class member rows. Class editors can review and switch between a learner’s published report cards in the current branch ([ADR 0174](decisions/0174-admin-class-member-report-cards.md)). All 22 related tests and Pint passed. The Class tests also passed with School disabled.

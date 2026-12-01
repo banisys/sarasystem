@@ -46,7 +46,8 @@ Its other school parts (exam balances, supporter reports to parents, left studen
   - Primary tenant only: «دوره‌های تحصیلی», «پایه‌ها و برنامه‌ی درسی» (a grade's page has the tab «برنامه‌ی درسی»), «رشته‌ها».
   - Classes get «پایه / رشته» in the form, on the page, and as a list column and filter.
   - The learner page gets the tab «پرونده‌ی تحصیلی».
-- **Demo:** `php artisan module:seed School` sets up the three Iranian stages and their grades, the three majors, grade 7's curriculum (the demo subjects), and «هفتم الف» of each branch as grade 7.
+- **Iranian reference catalog:** `docker compose exec -u sail laravel.test php artisan module:seed School` loads the 6–3–3 structure and the four upper-secondary academic majors in the primary tenant. It registers Class subjects and links them to each grade or grade-major combination. The seeder adds missing entries and keeps existing edits. Class assignments and student academic records are created through the regular School workflows.
+- The [catalog](../../Modules/School/database/seeders/iranian-curriculum.php) uses the [Ministry's primary and lower-secondary curriculum materials](https://www.roshdmag.ir/fa/article/21293/) and the [upper-secondary academic tables and teaching periods](https://www.roshdmag.ir/Roshdmag_content/media/Magazine2/fa/2016/8/1303.pdf#page=28). Weekly hours represent teaching periods and are blank where the allocation was unverified. Curriculum weights use the existing default of 1. Vocational curricula, school-selected electives and alternate religious instruction are outside this catalog.
 
 ## Consequences
 - Class uses a school's subjects, coefficients and grade scales to calculate academic report cards ([ADR 0171](0171-grading-in-class.md)).
