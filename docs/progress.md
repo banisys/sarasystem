@@ -23,6 +23,7 @@ Defining scope of the redesign: which LMS features to keep, drop and add.
 - Decide how modules ship Inertia pages (resolver for `Module::Page` names, module Vite configs via `vite-module-loader.js`).
 
 ## Done
+- 2026-12-01 — Added «مشاهدهٔ کارنامه‌ها» to class member rows. Class editors can review and switch between a learner’s published report cards in the current branch ([ADR 0174](decisions/0174-admin-class-member-report-cards.md)). All 22 related tests and Pint passed. The Class tests also passed with School disabled.
 - 2026-12-01 — Added «ثبت نمرات» to class member rows so class editors can enter one learner's grades for all subjects in a selected period ([ADR 0173](decisions/0173-class-member-scores.md)). Verified numeric and descriptive entry, existing values, period switching, and branch isolation. The class grading and members tests also passed with School disabled.
 - 2026-11-30 — Enabled Enter to apply admin list filters from editable inputs ([ADR 0148](decisions/0148-admin-sidebar-table-filters.md)). Verified desktop and mobile filtering, clearing, and the Apply button in Chromium. All 913 tests and Pint passed.
 - 2026-11-30 — Matched shared user-panel form colors to the Signal user form in both themes, including score-entry fields, focus rings and validation states ([ADR 0169](decisions/0169-user-panel-color-palette.md)). The frontend build passed. Chromium verified the profile forms and score selector with sample data.

@@ -13,6 +13,7 @@ use Inertia\Testing\AssertableInertia;
 use Livewire\Livewire;
 use Modules\Class\Enums\AttendanceStatus;
 use Modules\Class\Filament\Resources\Classrooms\ClassroomResource;
+use Modules\Class\Filament\Resources\Classrooms\Pages\ClassMemberReportCards;
 use Modules\Class\Filament\Resources\Classrooms\Pages\ClassMembers;
 use Modules\Class\Filament\Resources\Classrooms\Pages\ClassMemberScores;
 use Modules\Class\Filament\Resources\Classrooms\RelationManagers\MembersRelationManager;
@@ -136,6 +137,75 @@ class ClassGradingTest extends TestCase
 
         $this->actingAs($editor)->get($url($classroom, $otherMember))->assertNotFound();
         $this->get($url($otherClassroom, $otherMember))->assertNotFound();
+    }
+
+    public function test_class_editors_can_view_and_switch_between_a_members_published_report_cards(): void
+    {
+        [$primary, $branch, $subject, $period] = $this->gradingPeriod();
+        $olderPeriod = ScorePeriod::query()->create([
+            'tenant_id' => $primary->id, 'term_id' => $period->term_id, 'title' => 'دورهٔ قدیمی',
+            'starts_on' => today()->subMonth(), 'ends_on' => today()->subWeeks(2), 'is_published' => true,
+        ]);
+        [$admin, $learner] = User::factory()->count(2)->create();
+        $admin->makeSuperAdmin($primary);
+        $attendee = ClassRole::factory()->for($primary)->attendee()->create();
+        $classroom = $this->gradedClass($branch, $period, $subject, $admin, $learner, $attendee);
+        $this->actingInPanel($admin, $branch);
+        $member = $classroom->members()->sole();
+        $url = ClassroomResource::getUrl('member-report-cards', ['record' => $classroom, 'member' => $member], tenant: $branch);
+
+        $reportAction = TestAction::make('memberReportCards')->table($member);
+        Livewire::test(MembersRelationManager::class, ['ownerRecord' => $classroom, 'pageClass' => ClassMembers::class])
+            ->assertActionHasUrl($reportAction, $url)
+            ->assertActionShouldOpenUrlInNewTab($reportAction);
+        $this->get($url)->assertOk()->assertSee('کارنامه‌ای منتشر نشده است.');
+
+        foreach ([[$period, 'عملکرد دورهٔ جدید'], [$olderPeriod, 'عملکرد دورهٔ قدیمی']] as [$scorePeriod, $note]) {
+            Score::query()->create([
+                'period_id' => $scorePeriod->id, 'classroom_id' => $classroom->id, 'user_id' => $learner->id,
+                'subject_id' => $subject->id, 'score' => 17.25, 'note' => $note, 'is_classroom_scoped' => true, 'entered_at' => now(),
+            ]);
+        }
+
+        $this->get($url)->assertOk()->assertSee('عملکرد دورهٔ قدیمی')->assertDontSee('عملکرد دورهٔ جدید');
+        $period->update(['is_published' => true]);
+
+        Livewire::test(ClassMemberReportCards::class, ['record' => $classroom->id, 'member' => $member->id])
+            ->assertSee($learner->name)
+            ->assertSee($subject->title)
+            ->assertSee('عملکرد دورهٔ جدید')
+            ->assertSee('17.25')
+            ->assertDontSee('عملکرد دورهٔ قدیمی')
+            ->set('selectedCard', $olderPeriod->id.':'.$classroom->id)
+            ->assertSee('عملکرد دورهٔ قدیمی')
+            ->assertDontSee('عملکرد دورهٔ جدید');
+    }
+
+    public function test_the_member_report_page_rejects_viewers_and_cross_branch_records(): void
+    {
+        [$primary, $branch, $subject, $period] = $this->gradingPeriod();
+        $otherBranch = Tenant::factory()->create();
+        [$editor, $viewer, $learner] = User::factory()->count(3)->create();
+        $editor->makeSuperAdmin($primary);
+        $this->makeStaff($viewer, $branch);
+        $this->roleWithPermissions('class_report_viewer', ['ViewAny:Classroom', 'View:Classroom']);
+        $this->grantRole($viewer, $branch, 'class_report_viewer');
+        $attendee = ClassRole::factory()->for($primary)->attendee()->create();
+        $classroom = $this->gradedClass($branch, $period, $subject, $editor, $learner, $attendee);
+        $otherClassroom = $this->gradedClass($otherBranch, $period, $subject, $editor, $learner, $attendee);
+        $member = ClassMember::withoutTenantScope()->where('classroom_id', $classroom->id)->sole();
+        $otherMember = ClassMember::withoutTenantScope()->where('classroom_id', $otherClassroom->id)->sole();
+        $reportUrl = fn (Classroom $classroom, ClassMember $member): string => ClassroomResource::getUrl('member-report-cards', [
+            'record' => $classroom, 'member' => $member,
+        ], tenant: $branch);
+
+        $this->actingInPanel($viewer, $branch);
+        Livewire::test(MembersRelationManager::class, ['ownerRecord' => $classroom, 'pageClass' => ClassMembers::class])
+            ->assertActionHidden(TestAction::make('memberReportCards')->table($member));
+        $this->get($reportUrl($classroom, $member))->assertForbidden();
+
+        $this->actingAs($editor)->get($reportUrl($classroom, $otherMember))->assertNotFound();
+        $this->get($reportUrl($otherClassroom, $otherMember))->assertNotFound();
     }
 
     public function test_a_class_can_grade_and_publish_its_own_report_card_without_an_academic_record(): void

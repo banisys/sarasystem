@@ -24,6 +24,7 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Modules\Class\Filament\Resources\Classrooms\ClassroomResource;
+use Modules\Class\Filament\Resources\Classrooms\Pages\ClassMemberReportCards;
 use Modules\Class\Models\ClassMember;
 use Modules\Class\Models\ClassRole;
 use Modules\Class\Models\Classroom;
@@ -116,6 +117,16 @@ class MembersRelationManager extends RelationManager
                         'record' => $this->classroom(),
                         'member' => $record,
                     ])),
+                Action::make('memberReportCards')
+                    ->label('مشاهدهٔ کارنامه‌ها')
+                    ->icon(Heroicon::OutlinedDocumentText)
+                    ->visible(fn (ClassMember $record): bool => $record->classRole->is_attendee
+                        && ClassMemberReportCards::canAccess(['record' => $this->classroom()]))
+                    ->url(fn (ClassMember $record): string => ClassroomResource::getUrl('member-report-cards', [
+                        'record' => $this->classroom(),
+                        'member' => $record,
+                    ]))
+                    ->openUrlInNewTab(),
                 $this->editAction(),
                 UsersTable::impersonateAction(
                     userFromRecord: fn (ClassMember $record): ?User => $record->user,
