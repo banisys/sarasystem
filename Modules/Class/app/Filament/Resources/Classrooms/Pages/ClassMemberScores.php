@@ -84,16 +84,6 @@ class ClassMemberScores extends Page
         return $this->getTitle().' — '.$this->member()->user->name;
     }
 
-    protected function getHeaderActions(): array
-    {
-        return [
-            Action::make('backToMembers')
-                ->label('بازگشت به اعضای کلاس')
-                ->color('gray')
-                ->url($this->getResourceUrl('members')),
-        ];
-    }
-
     public function content(Schema $schema): Schema
     {
         return $schema->components([

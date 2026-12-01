@@ -5,7 +5,9 @@ import PanelEmpty from '@/Components/Ui/PanelEmpty.vue';
 import PanelIcon from '@/Components/PanelIcon.vue';
 import UiPageHeader from '@/Components/Ui/UiPageHeader.vue';
 import { Head } from '@inertiajs/vue3';
-import { computed } from 'vue';
+import { ElSelect } from 'element-plus';
+import 'element-plus/es/components/select/style/css';
+import { computed, ref } from 'vue';
 import AppLayout from '@/Layouts/AppLayout.vue';
 
 // «کارنامه» (ADR 0032): the person's published report cards, or a ward's
@@ -16,21 +18,39 @@ const props = defineProps({
 });
 
 const title = computed(() => (props.ward ? `کارنامه‌ی ${props.ward.name}` : 'کارنامه'));
-
+const selectedPdfUrl = ref(null);
+const card = computed(() => props.cards.find((report) => report.pdf_url === selectedPdfUrl.value) ?? props.cards[0]);
+const options = computed(() => props.cards.map((report) => ({
+    value: report.pdf_url,
+    label: [report.period, report.year, report.classroom].filter(Boolean).join(' · '),
+})));
 </script>
 
 <template>
-    <Head :title="title" />
-
     <AppLayout>
+        <Head :title="title" />
+
         <div class="grid min-w-0 gap-4 sm:gap-5">
-            <UiPageHeader :title="title" icon="academic" />
+            <UiPageHeader :title="title" icon="academic">
+                <template v-if="cards.length > 1" #actions>
+                    <div class="grid w-80 max-w-full gap-1.5">
+                        <label for="report-card-select" class="text-sm font-semibold text-ui-ink">انتخاب کارنامه</label>
+                        <ElSelect
+                            id="report-card-select"
+                            :model-value="card?.pdf_url"
+                            :options="options"
+                            append-to="#profile-overlays"
+                            @update:model-value="selectedPdfUrl = $event"
+                        />
+                    </div>
+                </template>
+            </UiPageHeader>
 
             <PanelCard v-if="!cards.length">
                 <PanelEmpty description="کارنامه‌ای منتشر نشده است." />
             </PanelCard>
 
-            <PanelCard v-for="card in cards" :key="card.pdf_url" class="@container min-w-0">
+            <PanelCard v-else-if="card" :key="card.pdf_url" class="@container min-w-0">
                 <article class="grid gap-4 p-3 @sm:p-4 @2xl:gap-5 @2xl:p-5">
                     <header class="grid items-start gap-3 @lg:grid-cols-[minmax(0,1fr)_auto]">
                         <div class="min-w-0 space-y-1.5 wrap-anywhere">

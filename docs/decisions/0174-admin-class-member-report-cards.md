@@ -16,7 +16,7 @@ Class editors need to check which report cards a learner can see and review thei
 
 The «مشاهدهٔ کارنامه‌ها» action on an attendee's row opens [ClassMemberReportCards](../../Modules/Class/app/Filament/Resources/Classrooms/Pages/ClassMemberReportCards.php) in a new tab. The page requires view and update access to the class and resolves the selected member through that class in the current branch. Former attendees can be reached from the member history.
 
-The page shows the learner's published cards from the current branch using the same [ReportCards](../../Modules/Class/app/Services/ReportCards.php) service as the learner panel. It opens at the latest grading period and offers a selector when more than one card is available.
+The page shows the learner's published cards from the current branch using the same [ReportCards](../../Modules/Class/app/Services/ReportCards.php) service as the learner panel. It opens at the latest grading period and offers a selector when more than one card is available. The report header labels the grading period, academic year or term, classroom, grade, and major individually when applicable. It reuses the class details styling, with muted labels and emphasized values on separate surfaces.
 
 ## Consequences
 

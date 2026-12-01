@@ -86,8 +86,17 @@ class ClassMemberReportCards extends Page
                 ->visible($cards->count() > 1)
                 ->searchable()
                 ->live(),
-            Section::make($card['period'])
-                ->description(implode(' · ', array_filter([$card['year'], $card['classroom'], $card['grade'], $card['major']])))
+            Section::make('مشخصات کارنامه')
+                ->extraAttributes(['class' => 'classroom-details-section'])
+                ->columns(['sm' => 2, 'lg' => 3, 'xl' => 5])
+                ->schema([
+                    TextEntry::make('period')->label('دورهٔ نمره‌دهی')->state($card['period']),
+                    TextEntry::make('year')->label($card['grade'] === null ? 'ترم آموزشی' : 'سال تحصیلی')->state($card['year']),
+                    TextEntry::make('classroom')->label('کلاس')->state($card['classroom'])->visible(filled($card['classroom'])),
+                    TextEntry::make('grade')->label('پایه')->state($card['grade'])->visible(filled($card['grade'])),
+                    TextEntry::make('major')->label('رشته')->state($card['major'])->visible(filled($card['major'])),
+                ]),
+            Section::make()
                 ->columns(4)
                 ->schema([
                     TextEntry::make('average')->label('معدل')->state($card['average'])->placeholder('—')->visible($numeric),

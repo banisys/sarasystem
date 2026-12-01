@@ -72,9 +72,12 @@ class ClassGradingTest extends TestCase
             'subject_id' => $subject->id, 'score' => 12, 'is_classroom_scoped' => true, 'entered_at' => now(),
         ]);
 
+        $scoreAction = TestAction::make('memberScores')->table($member);
         Livewire::test(MembersRelationManager::class, ['ownerRecord' => $classroom, 'pageClass' => ClassMembers::class])
-            ->assertActionHasUrl(TestAction::make('memberScores')->table($member), $url);
-        $this->get($url)->assertOk()->assertSee($learner->name)->assertSee('دورهٔ نمره‌دهی');
+            ->assertActionHasUrl($scoreAction, $url)
+            ->assertActionShouldOpenUrlInNewTab($scoreAction);
+        $this->get($url)->assertOk()->assertSee($learner->name)->assertSee('دورهٔ نمره‌دهی')
+            ->assertDontSee('بازگشت به اعضای کلاس');
 
         $row = "data.rows.{$subject->id}.score";
         $otherRow = "data.rows.{$otherSubject->id}.score";

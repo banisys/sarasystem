@@ -14,7 +14,7 @@ The class score book enters scores for a single subject across the roster. A cla
 
 ## Decision
 
-The «ثبت نمرات» row action opens [ClassMemberScores](../../Modules/Class/app/Filament/Resources/Classrooms/Pages/ClassMemberScores.php) for a current attendee. It requires the class's view and update permissions. The editor selects a period from the class's term and sees saved grades across the class's grading profile.
+The «ثبت نمرات» row action opens [ClassMemberScores](../../Modules/Class/app/Filament/Resources/Classrooms/Pages/ClassMemberScores.php) in a new tab for a current attendee, keeping the members list open in the original tab. It requires the class's view and update permissions. The editor selects a period from the class's term and sees saved grades across the class's grading profile.
 
 The page uses the existing [ScoreBook](../../Modules/Class/app/Services/ScoreBook.php) for numeric grades, descriptive levels, and notes. One submission saves changed subjects together for the selected learner and period.
 

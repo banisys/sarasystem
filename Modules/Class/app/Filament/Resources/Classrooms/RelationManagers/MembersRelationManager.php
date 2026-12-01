@@ -116,7 +116,8 @@ class MembersRelationManager extends RelationManager
                     ->url(fn (ClassMember $record): string => ClassroomResource::getUrl('member-scores', [
                         'record' => $this->classroom(),
                         'member' => $record,
-                    ])),
+                    ]))
+                    ->openUrlInNewTab(),
                 Action::make('memberReportCards')
                     ->label('مشاهدهٔ کارنامه‌ها')
                     ->icon(Heroicon::OutlinedDocumentText)
