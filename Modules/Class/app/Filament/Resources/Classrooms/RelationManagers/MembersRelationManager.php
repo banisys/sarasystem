@@ -105,6 +105,17 @@ class MembersRelationManager extends RelationManager
             ])
             ->headerActions([$this->addAction()])
             ->recordActions([
+                Action::make('memberScores')
+                    ->label('ثبت نمرات')
+                    ->icon(Heroicon::OutlinedPencilSquare)
+                    ->visible(fn (ClassMember $record): bool => $this->canManage()
+                        && $this->classroom()->term_id !== null
+                        && $record->classRole->is_attendee
+                        && ! $record->hasLeft())
+                    ->url(fn (ClassMember $record): string => ClassroomResource::getUrl('member-scores', [
+                        'record' => $this->classroom(),
+                        'member' => $record,
+                    ])),
                 $this->editAction(),
                 UsersTable::impersonateAction(
                     userFromRecord: fn (ClassMember $record): ?User => $record->user,

@@ -6,10 +6,16 @@ use App\Http\Middleware\ResolveCurrentTenant;
 use App\Models\Guardianship;
 use App\Models\Tenant;
 use App\Models\User;
+use Filament\Actions\Testing\TestAction;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia;
+use Livewire\Livewire;
 use Modules\Class\Enums\AttendanceStatus;
+use Modules\Class\Filament\Resources\Classrooms\ClassroomResource;
+use Modules\Class\Filament\Resources\Classrooms\Pages\ClassMembers;
+use Modules\Class\Filament\Resources\Classrooms\Pages\ClassMemberScores;
+use Modules\Class\Filament\Resources\Classrooms\RelationManagers\MembersRelationManager;
 use Modules\Class\Filament\Resources\ScorePeriods\ScorePeriodResource;
 use Modules\Class\Models\Attendance;
 use Modules\Class\Models\ClassMember;
@@ -38,6 +44,98 @@ class ClassGradingTest extends TestCase
         $this->actingAs($admin)->get(ScorePeriodResource::getUrl('index', tenant: $primary))
             ->assertOk()->assertSee('دوره‌های نمره‌دهی');
         $this->get(ScorePeriodResource::getUrl('index', tenant: $branch))->assertForbidden();
+    }
+
+    public function test_class_members_link_to_the_learner_scores_for_all_subjects_in_a_period(): void
+    {
+        [$primary, $branch, $subject, $period] = $this->gradingPeriod();
+        $otherSubject = Subject::factory()->for($primary)->create();
+        $otherPeriod = ScorePeriod::query()->create([
+            'tenant_id' => $primary->id, 'term_id' => $period->term_id, 'title' => 'دورهٔ دوم',
+            'starts_on' => today(), 'ends_on' => today(),
+        ]);
+        $foreignPeriod = ScorePeriod::query()->create([
+            'tenant_id' => $primary->id, 'term_id' => Term::factory()->for($primary)->create()->id,
+            'title' => 'دورهٔ ترم دیگر', 'starts_on' => today(), 'ends_on' => today(),
+        ]);
+        [$admin, $learner] = User::factory()->count(2)->create();
+        $admin->makeSuperAdmin($primary);
+        $attendee = ClassRole::factory()->for($primary)->attendee()->create();
+        $classroom = $this->gradedClass($branch, $period, $subject, $admin, $learner, $attendee);
+        ClassSchedule::factory()->for($classroom)->for($otherSubject, 'subject')->create();
+        $this->actingInPanel($admin, $branch);
+        $member = $classroom->members()->sole();
+        $url = ClassroomResource::getUrl('member-scores', ['record' => $classroom, 'member' => $member], tenant: $branch);
+        Score::query()->create([
+            'period_id' => $period->id, 'classroom_id' => $classroom->id, 'user_id' => $learner->id,
+            'subject_id' => $subject->id, 'score' => 12, 'is_classroom_scoped' => true, 'entered_at' => now(),
+        ]);
+
+        Livewire::test(MembersRelationManager::class, ['ownerRecord' => $classroom, 'pageClass' => ClassMembers::class])
+            ->assertActionHasUrl(TestAction::make('memberScores')->table($member), $url);
+        $this->get($url)->assertOk()->assertSee($learner->name)->assertSee('دورهٔ نمره‌دهی');
+
+        $row = "data.rows.{$subject->id}.score";
+        $otherRow = "data.rows.{$otherSubject->id}.score";
+        $page = Livewire::test(ClassMemberScores::class, ['record' => $classroom->id, 'member' => $member->id])
+            ->set('data.period_id', $period->id)
+            ->assertSee($subject->title)
+            ->assertSee($otherSubject->title)
+            ->assertSet($row, '12.00')
+            ->set($row, '18.25')
+            ->set($otherRow, '21')
+            ->call('save')
+            ->assertHasErrors($otherRow);
+
+        $this->assertSame('12.00', Score::query()->sole()->score);
+
+        $page
+            ->set($otherRow, 0)
+            ->call('save')
+            ->assertHasNoErrors()
+            ->assertNotified('نمرات ذخیره شد.')
+            ->set('data.period_id', $otherPeriod->id)
+            ->assertSet($row, null)
+            ->set('data.period_id', $period->id)
+            ->assertSet($row, '18.25')
+            ->assertSet($otherRow, '0.00')
+            ->set('data.period_id', $foreignPeriod->id)
+            ->assertSet($row, null)
+            ->call('save')
+            ->assertHasErrors('data.period_id');
+
+        $this->assertSame(
+            [$subject->id => '18.25', $otherSubject->id => '0.00'],
+            Score::query()->where('period_id', $period->id)->where('user_id', $learner->id)->orderBy('subject_id')->pluck('score', 'subject_id')->all(),
+        );
+        $this->assertDatabaseCount('class_scores', 2);
+    }
+
+    public function test_member_scores_are_limited_to_class_editors_and_members_of_the_current_class(): void
+    {
+        [$primary, $branch, $subject, $period] = $this->gradingPeriod();
+        $otherBranch = Tenant::factory()->create();
+        [$editor, $viewer, $learner] = User::factory()->count(3)->create();
+        $editor->makeSuperAdmin($primary);
+        $this->makeStaff($viewer, $branch);
+        $this->roleWithPermissions('class_score_viewer', ['ViewAny:Classroom', 'View:Classroom']);
+        $this->grantRole($viewer, $branch, 'class_score_viewer');
+        $attendee = ClassRole::factory()->for($primary)->attendee()->create();
+        $classroom = $this->gradedClass($branch, $period, $subject, $editor, $learner, $attendee);
+        $otherClassroom = $this->gradedClass($otherBranch, $period, $subject, $editor, $learner, $attendee);
+        $member = ClassMember::withoutTenantScope()->where('classroom_id', $classroom->id)->sole();
+        $otherMember = ClassMember::withoutTenantScope()->where('classroom_id', $otherClassroom->id)->sole();
+        $url = fn (Classroom $classroom, ClassMember $member): string => ClassroomResource::getUrl('member-scores', [
+            'record' => $classroom, 'member' => $member,
+        ], tenant: $branch);
+
+        $this->actingInPanel($viewer, $branch);
+        Livewire::test(MembersRelationManager::class, ['ownerRecord' => $classroom, 'pageClass' => ClassMembers::class])
+            ->assertActionHidden(TestAction::make('memberScores')->table($member));
+        $this->get($url($classroom, $member))->assertForbidden();
+
+        $this->actingAs($editor)->get($url($classroom, $otherMember))->assertNotFound();
+        $this->get($url($otherClassroom, $otherMember))->assertNotFound();
     }
 
     public function test_a_class_can_grade_and_publish_its_own_report_card_without_an_academic_record(): void

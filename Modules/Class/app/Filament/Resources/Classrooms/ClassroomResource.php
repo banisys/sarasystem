@@ -9,6 +9,7 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
 use Modules\Class\Filament\Resources\Classrooms\Pages\ClassExamSchedules;
 use Modules\Class\Filament\Resources\Classrooms\Pages\ClassMembers;
+use Modules\Class\Filament\Resources\Classrooms\Pages\ClassMemberScores;
 use Modules\Class\Filament\Resources\Classrooms\Pages\ClassSchedules;
 use Modules\Class\Filament\Resources\Classrooms\Pages\ClassSessions;
 use Modules\Class\Filament\Resources\Classrooms\Pages\ListClassrooms;
@@ -64,6 +65,7 @@ class ClassroomResource extends Resource
         return [
             'index' => ListClassrooms::route('/'),
             'members' => ClassMembers::route('/{record}/members'),
+            'member-scores' => ClassMemberScores::route('/{record}/members/{member}/scores'),
             'schedules' => ClassSchedules::route('/{record}/schedules'),
             'exam-schedules' => ClassExamSchedules::route('/{record}/exam-schedules'),
             'sessions' => ClassSessions::route('/{record}/sessions'),

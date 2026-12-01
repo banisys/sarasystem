@@ -16,6 +16,7 @@ use Modules\Class\Enums\DescriptiveLevel;
 use Modules\Class\Enums\Frequency;
 use Modules\Class\Enums\ScoreScale;
 use Modules\Class\Enums\Weekday;
+use Modules\Class\Filament\Resources\Classrooms\Pages\ClassMemberScores;
 use Modules\Class\Filament\Resources\Classrooms\Pages\ListClassrooms;
 use Modules\Class\Models\Attendance;
 use Modules\Class\Models\ClassRole;
@@ -161,6 +162,30 @@ class ScoresAndReportCardsTest extends TestCase
 
         $this->assertSame([DescriptiveLevel::VeryGood, DescriptiveLevel::VeryGood], Score::query()->orderBy('id')->get()->pluck('level')->all());
         $this->assertNull(Score::query()->first()->score);
+    }
+
+    public function test_the_member_scores_page_saves_descriptive_curriculum_scores_for_one_learner(): void
+    {
+        Stage::withoutTenantScope()->update(['scale' => ScoreScale::Descriptive]);
+        $admin = User::factory()->create();
+        $admin->makeSuperAdmin($this->primary);
+        $this->actingInPanel($admin, $this->west);
+        $member = $this->classroom->members()->where('user_id', $this->amir->id)->sole();
+
+        Livewire::test(ClassMemberScores::class, ['record' => $this->classroom->id, 'member' => $member->id])
+            ->set('data.period_id', $this->aban->id)
+            ->assertSee($this->persian->title)
+            ->set("data.rows.{$this->persian->id}.level", DescriptiveLevel::VeryGood->value)
+            ->set("data.rows.{$this->persian->id}.note", 'پیشرفت در خواندن')
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $score = Score::query()->sole();
+        $this->assertSame($this->amir->id, $score->user_id);
+        $this->assertSame($this->persian->id, $score->subject_id);
+        $this->assertSame(DescriptiveLevel::VeryGood, $score->level);
+        $this->assertSame('پیشرفت در خواندن', $score->note);
+        $this->assertFalse($score->is_classroom_scoped);
     }
 
     public function test_a_report_card_has_the_weighted_average_absences_and_homework(): void

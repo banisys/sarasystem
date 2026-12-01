@@ -147,8 +147,20 @@ class ScoreBook
      */
     public function scores(Classroom $classroom, ScorePeriod $period, int $subjectId): Collection
     {
+        return $this->periodScores($classroom, $period)->where('subject_id', $subjectId)->get()->keyBy('user_id');
+    }
+
+    /** @return Collection<int, Score> by subject id */
+    public function scoresForLearner(Classroom $classroom, ScorePeriod $period, int $userId): Collection
+    {
+        return $this->periodScores($classroom, $period)->where('user_id', $userId)->get()->keyBy('subject_id');
+    }
+
+    /** @return Builder<Score> */
+    private function periodScores(Classroom $classroom, ScorePeriod $period): Builder
+    {
         return Score::withoutTenantScope()->where('tenant_id', $classroom->tenant_id)->where('period_id', $period->getKey())
-            ->inGradingScope($this->classroomScope($classroom))->where('subject_id', $subjectId)->get()->keyBy('user_id');
+            ->inGradingScope($this->classroomScope($classroom));
     }
 
     /**
