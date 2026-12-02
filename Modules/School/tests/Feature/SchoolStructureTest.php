@@ -6,6 +6,8 @@ use App\Models\Tenant;
 use App\Models\User;
 use Filament\Actions\Testing\TestAction;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Modules\Class\Enums\ClassMode;
 use Modules\Class\Enums\ScoreScale;
@@ -19,11 +21,13 @@ use Modules\Class\Services\ClassMembers;
 use Modules\School\Filament\Resources\Enrollments\EnrollmentResource;
 use Modules\School\Filament\Resources\Enrollments\Pages\ListEnrollments;
 use Modules\School\Filament\Resources\Grades\GradeResource;
+use Modules\School\Filament\Resources\Grades\Pages\ListGrades;
 use Modules\School\Filament\Resources\Grades\Pages\ViewGrade;
 use Modules\School\Filament\Resources\Grades\RelationManagers\CurriculaRelationManager;
 use Modules\School\Filament\Resources\Majors\MajorResource;
 use Modules\School\Filament\Resources\Stages\StageResource;
 use Modules\School\Models\ClassroomGrade;
+use Modules\School\Models\Curriculum;
 use Modules\School\Models\Enrollment;
 use Modules\School\Models\Grade;
 use Modules\School\Models\Major;
@@ -91,7 +95,7 @@ class SchoolStructureTest extends TestCase
 
     public function test_the_structure_is_defined_in_the_primary_tenant_only(): void
     {
-        $this->roleWithPermissions('hq', ['ViewAny:Stage', 'ViewAny:Grade', 'ViewAny:Major']);
+        $this->roleWithPermissions('hq', ['ViewAny:Stage', 'ViewAny:Grade', 'View:Grade', 'ViewAny:Major']);
         $clerk = User::factory()->create();
         foreach ([$this->primary, $this->west] as $tenant) {
             $this->makeStaff($clerk, $tenant);
@@ -103,6 +107,10 @@ class SchoolStructureTest extends TestCase
             $this->get($resource::getUrl('index', tenant: $this->primary))->assertOk();
             $this->get($resource::getUrl('index', tenant: $this->west))->assertForbidden();
         }
+
+        $record = ['record' => $this->tenth];
+        $this->get(GradeResource::getUrl('view', $record, tenant: $this->primary))->assertOk();
+        $this->get(GradeResource::getUrl('view', $record, tenant: $this->west))->assertNotFound();
     }
 
     public function test_grades_move_up_in_stage_order(): void
@@ -113,19 +121,122 @@ class SchoolStructureTest extends TestCase
         $this->assertNull($this->twelfth->next());
     }
 
+    public function test_the_grade_list_opens_a_page_with_only_the_curriculum(): void
+    {
+        $this->actingInPanel($this->admin, $this->primary);
+        $url = GradeResource::getUrl('view', ['record' => $this->tenth], tenant: $this->primary);
+        $action = TestAction::make('view')->table($this->tenth);
+
+        Livewire::test(ListGrades::class)
+            ->assertActionHasLabel($action, 'برنامه‌ی درسی')
+            ->assertActionHasUrl($action, $url);
+
+        Livewire::withoutLazyLoading();
+        $page = Livewire::test(ViewGrade::class, ['record' => $this->tenth->getRouteKey()])
+            ->assertSee(['برنامه درسی پایه دهم', 'ساعت در هفته'])
+            ->assertDontSee('رشته دارد')
+            ->assertActionDoesNotExist('edit')
+            ->assertActionVisible('create')
+            ->assertActionHasLabel('create', 'ایجاد درس');
+
+        $this->assertSame([
+            GradeResource::getUrl('index', tenant: $this->primary) => 'پایه‌ها و برنامه‌ی درسی',
+            'پایه دهم',
+        ], $page->instance()->getBreadcrumbs());
+
+        Livewire::test(CurriculaRelationManager::class, ['ownerRecord' => $this->tenth, 'pageClass' => ViewGrade::class])
+            ->assertDontSee('برنامه‌ی درسی')
+            ->assertActionDoesNotExist(TestAction::make('create')->table());
+    }
+
+    public function test_the_grade_curriculum_heading_opens_its_help_modal(): void
+    {
+        $reader = User::factory()->create();
+        $this->makeStaff($reader, $this->primary);
+        $this->roleWithPermissions('curriculum_reader', ['ViewAny:Grade', 'View:Grade']);
+        $this->grantRole($reader, $this->primary, 'curriculum_reader');
+        $this->actingInPanel($reader, $this->primary);
+
+        $page = Livewire::test(ViewGrade::class, ['record' => $this->tenth->getRouteKey()]);
+
+        $this->assertMatchesRegularExpression(
+            '/<h1 class="fi-header-heading">[^<]*.*?برنامه درسی پایه دهم.*?mountAction\(\'pageHelp\'.*?<\/h1>/s',
+            $page->html(),
+        );
+
+        $page->mountAction('pageHelp')
+            ->assertMountedActionModalSee(['برنامه درسی پایه دهم', 'برنامهٔ درسی پایه چیست؟', 'PDF تا ۱۰ مگابایت']);
+    }
+
     public function test_a_grades_curriculum_has_each_subject_once_per_major(): void
     {
         $math = Subject::factory()->for($this->primary)->create(['title' => 'ریاضی']);
-        $owner = ['ownerRecord' => $this->tenth, 'pageClass' => ViewGrade::class];
-
         $this->actingInPanel($this->admin, $this->primary);
-        $add = fn (array $data) => Livewire::test(CurriculaRelationManager::class, $owner)->callAction(TestAction::make('create')->table(), data: $data);
+        $add = fn (array $data) => Livewire::test(ViewGrade::class, ['record' => $this->tenth->getRouteKey()])->callAction('create', data: $data);
 
-        $add(['subject_id' => $math->id, 'major_id' => $this->math->id, 'coefficient' => 4, 'weekly_hours' => 6])->assertHasNoActionErrors();
+        $add(['subject_id' => $math->id, 'major_id' => $this->math->id, 'coefficient' => 4, 'weekly_hours' => 6])
+            ->assertHasNoActionErrors()
+            ->assertDispatchedTo(CurriculaRelationManager::class, 'grade-curriculum-created');
         $add(['subject_id' => $math->id, 'major_id' => $this->math->id, 'coefficient' => 3])->assertHasActionErrors(['subject_id']);
         $add(['subject_id' => $math->id, 'coefficient' => 2])->assertHasNoActionErrors();
 
         $this->assertSame(['4.00', '2.00'], $this->tenth->curricula()->pluck('coefficient')->all());
+    }
+
+    public function test_a_grade_editor_can_upload_and_replace_a_pdf_book(): void
+    {
+        Storage::fake('local');
+        $subject = Subject::factory()->for($this->primary)->create();
+        $editor = User::factory()->create();
+        $role = $this->roleWithPermissions('grade-editor', ['ViewAny:Grade', 'View:Grade', 'Update:Grade']);
+        $this->makeStaff($editor, $this->primary);
+        $this->grantRole($editor, $this->primary, $role->name);
+        $this->actingInPanel($editor, $this->primary);
+        $pdf = "%PDF-1.4\n%%EOF\n";
+
+        Livewire::test(ViewGrade::class, ['record' => $this->tenth->getRouteKey()])
+            ->callAction('create', data: [
+                'subject_id' => $subject->getKey(),
+                'coefficient' => 1,
+                'book' => UploadedFile::fake()->createWithContent('book.pdf', $pdf),
+            ])
+            ->assertHasNoActionErrors();
+
+        $curriculum = $this->tenth->curricula()->sole();
+        $original = $curriculum->getMedia(Curriculum::BOOK_COLLECTION)->sole();
+        $this->assertSame('book', $original->name);
+        Storage::disk('local')->assertExists($original->getPathRelativeToRoot());
+
+        $edit = TestAction::make('edit')->table($curriculum);
+        $owner = ['ownerRecord' => $this->tenth, 'pageClass' => ViewGrade::class];
+
+        Livewire::test(CurriculaRelationManager::class, $owner)
+            ->callAction($edit, data: ['book' => UploadedFile::fake()->createWithContent('invalid.txt', 'text')])
+            ->assertHasActionErrors(['book']);
+        Storage::disk('local')->assertExists($original->getPathRelativeToRoot());
+
+        Livewire::test(CurriculaRelationManager::class, $owner)
+            ->callAction($edit, data: ['book' => UploadedFile::fake()->createWithContent('revised.pdf', $pdf)])
+            ->assertHasNoActionErrors();
+
+        $replacement = $curriculum->refresh()->getMedia(Curriculum::BOOK_COLLECTION)->sole();
+        $this->assertSame('revised', $replacement->name);
+        Storage::disk('local')->assertExists($replacement->getPathRelativeToRoot());
+        Storage::disk('local')->assertMissing($original->getPathRelativeToRoot());
+    }
+
+    public function test_viewing_a_grade_does_not_grant_permission_to_create_curriculum_entries(): void
+    {
+        $viewer = User::factory()->create();
+        $role = $this->roleWithPermissions('grade-viewer', ['ViewAny:Grade', 'View:Grade']);
+        $this->makeStaff($viewer, $this->primary);
+        $this->grantRole($viewer, $this->primary, $role->name);
+        $this->actingInPanel($viewer, $this->primary);
+
+        Livewire::test(ViewGrade::class, ['record' => $this->tenth->getRouteKey()])
+            ->assertActionHidden('create')
+            ->mountAction('create')
+            ->assertActionNotMounted('create');
     }
 
     public function test_a_class_with_a_grade_gives_its_learners_that_grade_for_the_year(): void

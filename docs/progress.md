@@ -23,6 +23,16 @@ Defining scope of the redesign: which LMS features to keep, drop and add.
 - Decide how modules ship Inertia pages (resolver for `Module::Page` names, module Vite configs via `vite-module-loader.js`).
 
 ## Done
+- 2026-12-02 — Added help beside the grade curriculum heading, with a Persian guide to adding subjects, assigning majors, setting weights and weekly hours, and attaching a book PDF. The school structure and page help tests passed.
+- 2026-12-02 — Added optional private PDF book uploads to the curriculum lesson form.
+- 2026-12-02 — Changed the curriculum page heading to «برنامه درسی پایه» followed by the grade name.
+- 2026-12-02 — Simplified the curriculum breadcrumb to the grade list and the current grade’s page title.
+- 2026-12-02 — Changed the curriculum page heading to «پایه» followed by the grade name.
+- 2026-12-02 — Added an open-book icon to the grade list’s «برنامه‌ی درسی» action.
+- 2026-12-02 — Removed the title row above the grade curriculum table.
+- 2026-12-02 — Moved «ایجاد درس» to the grade curriculum page header.
+- 2026-12-02 — Renamed the grade list's «نمایش» action to «برنامه‌ی درسی» and simplified the grade page to show its curriculum table.
+- 2026-12-02 — Removed the helper text below the «رشته دارد» toggle in the school grade form.
 - 2026-12-02 — Saved the width and height of a windowed admin modal in browser local storage for each account, page, and modal ([ADR 0176](decisions/0176-remember-admin-modal-dimensions.md)). Dragged both edges in Chromium and verified reload, switching out of fullscreen, reopening without tab session state, and independent sizes. All 920 tests passed.
 - 2026-12-02 — Kept open admin dialogs in the page URL and restored the action, record, and display mode on reload in the same tab ([ADR 0175](decisions/0175-admin-modal-url-state.md)). Verified desktop and mobile reloads, both modes, nested actions, bulk selection, and URL cleanup in Chromium. All 920 tests and Pint passed.
 - 2026-12-01 — Seeded the Iranian school reference catalog in the local primary tenant. It covers 3 stages, 12 grades, 4 academic majors, 52 subjects and 255 curriculum entries. Verified repeat runs, preservation of existing edits and primary-tenant ownership ([ADR 0031](decisions/0031-school-structure.md)).
@@ -735,6 +745,7 @@ Defining scope of the redesign: which LMS features to keep, drop and add.
 - 2026-10-22 — Project docs scaffold created.
 
 ## Known issues / tech debt
+- Deleting a grade or major uses database cascades for curriculum entries. Those cascades can leave the private book files in storage because curriculum model deletion events do not run.
 - The paused language-institute tutorial still refers to choosing the former blended mode when configuring Skyroom.
 - Parallel tests: on 2026-11-09, 8 processes hit PostgreSQL `out of shared memory` (`max_locks_per_transaction`) while wiping test databases; retrying with 4 processes passed the full suite. The documented container setting is 256; verify the running database setting before changing infrastructure.
 - Online classes (ADR 0073, ADR 0074, ADR 0076): Adobe Connect and Skyroom tried only against faked servers; Skyroom reuses five-minute login URLs for 240 seconds (ADR 0077); bursts of distinct first entries can still hit its API rate limit; room creation after a lost response/local commit needs manual reconciliation and deleted remote rooms are not automatically recreated; a room's way (per class / per session) can't be changed, only a move to another platform from a day; per-session meetings keep the name with the day the session had when made; access is given on entry and never taken back on the Adobe meeting; no recordings or platform attendance reports; a server's permission counts in the current tenant, so an `org_admin` holding it only in the head office can't open the page from a branch.

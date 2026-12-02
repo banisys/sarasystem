@@ -10,10 +10,7 @@ use Filament\Actions\ViewAction;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
-use Filament\Infolists\Components\IconEntry;
-use Filament\Infolists\Components\TextEntry;
 use Filament\Resources\Resource;
-use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
@@ -66,22 +63,7 @@ class GradeResource extends Resource
                     ->options(fn (): array => Stage::definedStages()->pluck('title', 'id')->all())
                     ->required(),
                 TextInput::make('title')->label('عنوان')->placeholder('مثلاً: هفتم، دهم')->required()->maxLength(255),
-                Toggle::make('has_majors')->label('رشته دارد')->helperText('برای پایه‌های متوسطه دوم.'),
-            ])
-            ->columns(1);
-    }
-
-    public static function infolist(Schema $schema): Schema
-    {
-        return $schema
-            ->components([
-                Section::make('پایه')
-                    ->columns(3)
-                    ->schema([
-                        TextEntry::make('title')->label('عنوان'),
-                        TextEntry::make('stage.title')->label('دوره‌ی تحصیلی'),
-                        IconEntry::make('has_majors')->label('رشته دارد')->boolean(),
-                    ]),
+                Toggle::make('has_majors')->label('رشته دارد'),
             ])
             ->columns(1);
     }
@@ -103,7 +85,9 @@ class GradeResource extends Resource
                     ->options(fn (): array => Stage::definedStages()->pluck('title', 'id')->all()),
             ])
             ->recordActions([
-                ViewAction::make(),
+                ViewAction::make()
+                    ->label('برنامه‌ی درسی')
+                    ->icon(Heroicon::OutlinedBookOpen),
                 EditAction::make(),
                 DeleteAction::make()
                     ->visible(fn (Grade $record): bool => ! self::isUsed($record))

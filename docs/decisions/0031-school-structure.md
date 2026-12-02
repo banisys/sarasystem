@@ -38,12 +38,12 @@ Its other school parts (exam balances, supporter reports to parents, left studen
 - **Module:** `Modules/School`, enabled; it depends on Class and Student.
 - **Tables:**
   - primary tenant: `school_stages` (`Stage`: title, scale, order), `school_grades` (`Grade`: stage, title, `has_majors`, order), `school_majors` (`Major`);
-  - `school_curricula` (`Curriculum`: grade, major or null, subject, coefficient, weekly hours, order);
+  - `school_curricula` (`Curriculum`: grade, major or null, subject, coefficient, weekly hours, order). Grade editors can attach one private PDF book per curriculum entry through the create and edit forms.
   - per tenant: `school_classroom_grades` (`ClassroomGrade`), `school_enrollments` (`Enrollment`: user, term, grade, major, class; one per tenant, user and term).
 - **Service** [Enrollments](../../Modules/School/app/Services/Enrollments.php): `setClassroomGrade()`, `memberJoined()` (on `ClassMember::created`), `save()` (one record per term; a major only and always for grades with majors), `promote()`.
 - **Admin group «مدرسه»:**
   - «پرونده‌های تحصیلی»: per tenant, with filters by year, grade, major and class, and the bulk action «ارتقا به سال بعد».
-  - Primary tenant only: «دوره‌های تحصیلی», «پایه‌ها و برنامه‌ی درسی» (a grade's page has the tab «برنامه‌ی درسی»), «رشته‌ها».
+  - Primary tenant only: «دوره‌های تحصیلی», «پایه‌ها و برنامه‌ی درسی», «رشته‌ها». The «برنامه‌ی درسی» row action opens the grade's curriculum table, with «ایجاد درس» in the page header for grade editors. The heading opens [page help](0065-page-help.md) with one guide shared across grade records. Grade details are edited from the grade list.
   - Classes get «پایه / رشته» in the form, on the page, and as a list column and filter.
   - The learner page gets the tab «پرونده‌ی تحصیلی».
 - **Iranian reference catalog:** `docker compose exec -u sail laravel.test php artisan module:seed School` loads the 6–3–3 structure and the four upper-secondary academic majors in the primary tenant. It registers Class subjects and links them to each grade or grade-major combination. The seeder adds missing entries and keeps existing edits. Class assignments and student academic records are created through the regular School workflows.

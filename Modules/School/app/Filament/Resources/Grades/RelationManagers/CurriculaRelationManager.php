@@ -2,10 +2,10 @@
 
 namespace Modules\School\Filament\Resources\Grades\RelationManagers;
 
-use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\SpatieMediaLibraryFileUpload;
 use Filament\Forms\Components\TextInput;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Components\Utilities\Get;
@@ -22,7 +22,7 @@ use Modules\School\Models\Grade;
 use Modules\School\Models\Major;
 
 /**
- * The «برنامه‌ی درسی» tab of a grade (ADR 0031): its subjects, for every
+ * The «برنامه‌ی درسی» table of a grade (ADR 0031): its subjects, for every
  * major or one, with their coefficient and weekly hours.
  */
 class CurriculaRelationManager extends RelationManager
@@ -34,6 +34,8 @@ class CurriculaRelationManager extends RelationManager
     protected static ?string $modelLabel = 'درس';
 
     protected static ?string $pluralModelLabel = 'درس‌ها';
+
+    protected $listeners = ['grade-curriculum-created' => '$refresh'];
 
     public function isReadOnly(): bool
     {
@@ -65,6 +67,11 @@ class CurriculaRelationManager extends RelationManager
 
     public function form(Schema $schema): Schema
     {
+        return self::curriculumForm($schema, $this->grade());
+    }
+
+    public static function curriculumForm(Schema $schema, Grade $grade): Schema
+    {
         return $schema
             ->components([
                 Select::make('subject_id')
@@ -73,13 +80,13 @@ class CurriculaRelationManager extends RelationManager
                     ->searchable()
                     ->required()
                     ->unique(ignoreRecord: true, modifyRuleUsing: fn (Unique $rule, Get $get) => $rule
-                        ->where('grade_id', $this->getOwnerRecord()->getKey())
+                        ->where('grade_id', $grade->getKey())
                         ->where(fn ($query) => filled($get('major_id')) ? $query->where('major_id', $get('major_id')) : $query->whereNull('major_id'))),
                 Select::make('major_id')
                     ->label('رشته')
                     ->helperText('خالی یعنی همه‌ی رشته‌ها.')
                     ->options(fn (): array => Major::options())
-                    ->visible(fn (): bool => $this->grade()->has_majors),
+                    ->visible($grade->has_majors),
                 TextInput::make('coefficient')
                     ->label('ضریب')
                     ->numeric()
@@ -92,6 +99,17 @@ class CurriculaRelationManager extends RelationManager
                     ->numeric()
                     ->minValue(1)
                     ->maxValue(40),
+                SpatieMediaLibraryFileUpload::make('book')
+                    ->label('فایل کتاب')
+                    ->helperText('فایل PDF، حداکثر ۱۰ مگابایت.')
+                    ->collection(Curriculum::BOOK_COLLECTION)
+                    ->disk('local')
+                    ->visibility('private')
+                    ->acceptedFileTypes(['application/pdf'])
+                    ->maxSize(10240)
+                    ->previewable(false)
+                    ->downloadable()
+                    ->columnSpanFull(),
             ])
             ->columns(2);
     }
@@ -99,6 +117,7 @@ class CurriculaRelationManager extends RelationManager
     public function table(Table $table): Table
     {
         return $table
+            ->heading(null)
             ->modifyQueryUsing(fn (Builder $query) => $query->with(['subject', 'major']))
             ->reorderable('sort')
             ->columns([
@@ -110,12 +129,9 @@ class CurriculaRelationManager extends RelationManager
             ->filters([
                 SelectFilter::make('major_id')->label('رشته')->options(fn (): array => Major::options())->visible(fn (): bool => $this->grade()->has_majors),
             ])
-            ->headerActions([
-                CreateAction::make(),
-            ])
             ->recordActions([
-                EditAction::make(),
-                DeleteAction::make(),
+                EditAction::make()->authorize(fn (Curriculum $record): bool => $this->canEdit($record)),
+                DeleteAction::make()->authorize(fn (Curriculum $record): bool => $this->canDelete($record)),
             ]);
     }
 
