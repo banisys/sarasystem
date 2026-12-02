@@ -60,7 +60,7 @@ The user wants:
 - **Holidays:** `Holiday` saved / deleted → `SessionPlanner::holidayChanged()`. The primary tenant's holidays rebuild every tenant's schedules in their range.
 - **Admin:**
   - Separate class pages, reached through the class list’s row actions:
-    - The class calendar offers teaching schedule management ([ADR 0110](0110-teaching-schedules-from-class-calendar.md)) and exam scheduling ([ADR 0109](0109-exam-scheduling-from-class-calendar.md)).
+    - The class calendar offers teaching schedule management ([ADR 0110](0110-teaching-schedules-from-class-calendar.md)) and exam scheduling ([ADR 0109](0109-exam-scheduling-from-class-calendar.md)). For classes that follow an official curriculum, the teaching schedule subject selector uses the assigned grade and major ([ADR 0177](0177-curriculum-subjects-for-teaching-schedules.md)).
     - «جلسه‌ها» (a day / week / month / year calendar since [ADR 0047](0047-class-session-calendar.md)): the class's sessions with row actions («جابه‌جایی»، «مدرس جایگزین»، «لغو جلسه»، «برگرداندن جلسه»، «حذف» for hand-made ones not started yet, for any session not held since [ADR 0066](0066-deleting-unheld-sessions.md)) and «جلسه‌ی غیر درسی».
   - Menu:
     - «کلاس‌ها → جلسه‌ها»: every session of the tenant, from today by default, filterable by dates, class, teacher, subject, status and kind;

@@ -19,7 +19,6 @@ use Modules\Class\Enums\Frequency;
 use Modules\Class\Enums\Weekday;
 use Modules\Class\Models\Classroom;
 use Modules\Class\Models\ClassSchedule;
-use Modules\Class\Models\Subject;
 use Modules\Class\Models\TeachingPlan;
 use Modules\Class\Services\SessionPlanner;
 
@@ -155,7 +154,7 @@ class TeachingScheduleActions
                 ->required(),
             Select::make('subject_id')
                 ->label('درس')
-                ->options(fn (?ClassSchedule $record): array => Subject::options($record?->subject_id))
+                ->options(fn (SessionPlanner $planner, ?ClassSchedule $record): array => $planner->subjectOptions($classroom, $record?->subject_id))
                 ->searchable()
                 ->live(),
             Select::make('teaching_plan_id')

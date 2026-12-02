@@ -5,8 +5,10 @@ namespace Modules\School\Providers;
 use App\Authorization\DefaultRoles;
 use App\Filament\Support\ModelRelationManagers;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Toggle;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Notifications\Notification;
+use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Support\Exceptions\Halt;
 use Filament\Tables\Columns\TextColumn;
@@ -87,33 +89,47 @@ class SchoolServiceProvider extends ModuleServiceProvider
     {
         $gradeOf = fn (?Model $classroom): ?ClassroomGrade => $classroom === null ? null
             : ClassroomGrade::withoutTenantScope()->with(['grade', 'major'])->where('classroom_id', $classroom->getKey())->first();
+        $showsSchoolFields = fn (Get $get, string $operation): bool => $operation !== 'create' || (bool) $get('is_school_class');
 
         ClassroomExtensions::register('school', [
             'form' => fn (): array => [
-                Select::make('school_grade_id')
-                    ->label('پایه')
-                    ->helperText('برای کلاس‌های مدرسه؛ '.config('sarasystem.learner_plural_label').'ی آن این پایه را برای سال تحصیلی کلاس می‌گیرند.')
-                    ->options(fn (): array => Grade::options())
-                    ->searchable()
-                    ->live()
-                    ->dehydrated(false)
-                    ->loadStateFromRelationshipsUsing(fn (Select $component, ?Classroom $record) => $component->state($gradeOf($record)?->grade_id))
-                    ->saveRelationshipsUsing(function (Classroom $record, mixed $state, Get $get): void {
-                        try {
-                            app(Enrollments::class)->setClassroomGrade($record, filled($state) ? (int) $state : null, filled($get('school_major_id')) ? (int) $get('school_major_id') : null);
-                        } catch (SchoolException $exception) {
-                            Notification::make()->title($exception->getMessage())->danger()->send();
+                Grid::make(['@md' => fn (string $operation): int => $operation === 'create' ? 3 : 2])
+                    ->gridContainer()
+                    ->columnSpanFull()
+                    ->schema([
+                        Toggle::make('is_school_class')
+                            ->label('تابع برنامهٔ درسی رسمی')
+                            ->visibleOn('create')
+                            ->inline(false)
+                            ->live()
+                            ->dehydrated(false),
+                        Select::make('school_grade_id')
+                            ->label('پایه')
+                            ->options(fn (): array => Grade::options())
+                            ->visible($showsSchoolFields)
+                            ->required(fn (Get $get, string $operation): bool => $operation === 'create' && (bool) $get('is_school_class'))
+                            ->searchable()
+                            ->live()
+                            ->dehydrated(false)
+                            ->loadStateFromRelationshipsUsing(fn (Select $component, ?Classroom $record) => $component->state($gradeOf($record)?->grade_id))
+                            ->saveRelationshipsUsing(function (Classroom $record, mixed $state, Get $get): void {
+                                try {
+                                    app(Enrollments::class)->setClassroomGrade($record, filled($state) ? (int) $state : null, filled($get('school_major_id')) ? (int) $get('school_major_id') : null);
+                                } catch (SchoolException $exception) {
+                                    Notification::make()->title($exception->getMessage())->danger()->send();
 
-                            throw new Halt;
-                        }
-                    }),
-                Select::make('school_major_id')
-                    ->label('رشته')
-                    ->options(fn (): array => Major::options())
-                    ->visible(fn (Get $get): bool => filled($get('school_grade_id')) && (bool) Grade::definedGrades()->find($get('school_grade_id'))?->has_majors)
-                    ->required()
-                    ->dehydrated(false)
-                    ->loadStateFromRelationshipsUsing(fn (Select $component, ?Classroom $record) => $component->state($gradeOf($record)?->major_id)),
+                                    throw new Halt;
+                                }
+                            }),
+                        Select::make('school_major_id')
+                            ->label('رشته')
+                            ->options(fn (): array => Major::options())
+                            ->visible(fn (Get $get, string $operation): bool => $showsSchoolFields($get, $operation)
+                                && filled($get('school_grade_id')) && (bool) Grade::definedGrades()->find($get('school_grade_id'))?->has_majors)
+                            ->required()
+                            ->dehydrated(false)
+                            ->loadStateFromRelationshipsUsing(fn (Select $component, ?Classroom $record) => $component->state($gradeOf($record)?->major_id)),
+                    ]),
             ],
             'infolist' => fn (): array => [
                 TextEntry::make('school_grade')

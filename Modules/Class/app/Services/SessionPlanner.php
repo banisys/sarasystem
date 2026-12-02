@@ -26,6 +26,7 @@ use Modules\Class\Models\ClassSession;
 use Modules\Class\Models\Holiday;
 use Modules\Class\Models\Subject;
 use Modules\Class\Models\TeachingPlan;
+use Modules\Class\Support\Grading\AcademicGrading;
 
 /**
  * Schedules and their sessions (ADR 0023). Saving a schedule checks it,
@@ -40,7 +41,18 @@ class SessionPlanner
     /** At most this many sessions per schedule. */
     public const MAX_SESSIONS = 1000;
 
-    public function __construct(private Recurrence $recurrence) {}
+    public function __construct(private Recurrence $recurrence, private ?AcademicGrading $academicGrading = null) {}
+
+    /**
+     * @return array<int, string>
+     */
+    public function subjectOptions(Classroom $classroom, ?int $including = null): array
+    {
+        $options = Subject::options($including);
+        $profile = $this->academicGrading?->profileFor($classroom);
+
+        return $profile === null ? $options : array_intersect_key($options, $profile->subjects->keyBy('id')->all());
+    }
 
     /**
      * @param  array<string, mixed>  $data

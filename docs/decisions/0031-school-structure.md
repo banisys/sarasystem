@@ -29,7 +29,7 @@ Its other school parts (exam balances, supporter reports to parents, left studen
 
   The order learners move up in is the stages' order, then the grades'.
 - **Curriculum:** per grade and year (LMS) / **per grade (and optionally major)**: subject (Class's subjects), coefficient, weekly hours. It is set once and not copied every year. A row without a major is for every major.
-- **A class's grade:** a column in Class / **a School table and a Class hook**. `ClassroomExtensions` (Class) lets modules add form fields (which load and save themselves), page entries, and list columns and filters. School adds «پایه / رشته».
+- **A class's grade:** a column in Class / **a School table and a Class hook**. `ClassroomExtensions` (Class) lets modules add form fields (which load and save themselves), page entries, and list columns and filters. In «ایجاد کلاس», the «تابع برنامهٔ درسی رسمی» toggle starts off. Turning it on links the class to the standard curriculum for the selected «پایه» and, for grades with majors, «رشته». The edit form lets staff manage the assignment directly.
 - **The pupil's grade per year («پرونده‌ی تحصیلی»):**
   - **Filled in automatically:** an attendee who joins a top-level class with a grade and a term gets that grade, major and class for the term. Changing the class's grade moves its learners' records. The record can also be edited by hand.
   - **Promotion:** a bulk action makes next year's records one grade up, in the same major when the next grade has majors and with no class yet. Learners in the last grade are counted as graduated. Those who already have a record for that year are skipped.
@@ -51,5 +51,6 @@ Its other school parts (exam balances, supporter reports to parents, left studen
 
 ## Consequences
 - Class uses a school's subjects, coefficients and grade scales to calculate academic report cards ([ADR 0171](0171-grading-in-class.md)).
+- The calendar's teaching schedule form offers the assigned grade's common subjects and the subjects for the class's major ([ADR 0177](0177-curriculum-subjects-for-teaching-schedules.md)).
 - Admission (Student programs) doesn't set a grade yet. A pupil's record starts when they join a class with a grade, or is made by hand.
 - Grades and majors are not deleted while classes or records use them; stages while they have grades.

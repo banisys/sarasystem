@@ -23,6 +23,10 @@ Defining scope of the redesign: which LMS features to keep, drop and add.
 - Decide how modules ship Inertia pages (resolver for `Module::Page` names, module Vite configs via `vite-module-loader.js`).
 
 ## Done
+- 2026-12-02 — Filtered the teaching schedule subject selector by the class's grade and major, including common subjects ([ADR 0177](decisions/0177-curriculum-subjects-for-teaching-schedules.md)). Checked the North branch's class 9 in the browser. All 927 tests and Pint passed. All 30 schedule tests passed with School disabled.
+- 2026-12-02 — Renamed the create-class toggle to «تابع برنامهٔ درسی رسمی» to indicate that the class follows its grade's standard curriculum.
+- 2026-12-02 — Grouped term dates and school fields earlier in the class form and removed the grade help text. Checked the North branch's create modal on desktop and at 390 px. All 19 targeted tests and Pint passed.
+- 2026-12-02 — Added «کلاس مدرسه» to the create-class form. It reveals the required grade and, where applicable, the required major when enabled ([ADR 0031](decisions/0031-school-structure.md)). Checked both states in the North branch's admin panel. All 33 targeted tests and Pint passed. With School disabled, all 15 class admin and grading tests passed.
 - 2026-12-02 — Added help beside the grade curriculum heading, with a Persian guide to adding subjects, assigning majors, setting weights and weekly hours, and attaching a book PDF. The school structure and page help tests passed.
 - 2026-12-02 — Added optional private PDF book uploads to the curriculum lesson form.
 - 2026-12-02 — Changed the curriculum page heading to «برنامه درسی پایه» followed by the grade name.
@@ -749,6 +753,7 @@ Defining scope of the redesign: which LMS features to keep, drop and add.
 - 2026-10-22 — Project docs scaffold created.
 
 ## Known issues / tech debt
+- In the paused school's tutorial, turn on «تابع برنامهٔ درسی رسمی» before submitting the class creation form. The tutorial's auto-fill supplies the grade.
 - Deleting a grade or major uses database cascades for curriculum entries. Those cascades can leave the private book files in storage because curriculum model deletion events do not run.
 - The paused language-institute tutorial still refers to choosing the former blended mode when configuring Skyroom.
 - Parallel tests: on 2026-11-09, 8 processes hit PostgreSQL `out of shared memory` (`max_locks_per_transaction`) while wiping test databases; retrying with 4 processes passed the full suite. The documented container setting is 256; verify the running database setting before changing infrastructure.

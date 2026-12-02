@@ -61,6 +61,15 @@ class ClassroomForm
                     ->searchable()
                     ->preload()
                     ->disabled(fn (?Classroom $record): bool => $record !== null && $record->children()->exists()),
+                DatePicker::make('starts_on')
+                    ->label('شروع')
+                    ->jalali(),
+                DatePicker::make('ends_on')
+                    ->label('پایان')
+                    ->jalali()
+                    ->afterOrEqual('starts_on'),
+                // Fields other modules add, e.g. the School module's grade (ADR 0031).
+                ...ClassroomExtensions::components('form'),
                 TextInput::make('capacity')
                     ->label('ظرفیت')
                     ->helperText('تعداد شرکت‌کنندگان؛ خالی یعنی بدون محدودیت.')
@@ -77,6 +86,7 @@ class ClassroomForm
                     ->placeholder('انتخاب نشده')
                     ->helperText('بستر مشترک جلسات آنلاین. سرورها در «کلاس‌ها ← سرورهای کلاس آنلاین» تعریف می‌شوند.')
                     ->options(fn (?Classroom $record): array => OnlineRooms::choices(self::currentRoom($record)?->choice()))
+                    ->columnSpan(fn (Get $get): int|string => $get('online_choice') === OnlinePlatform::Link->value ? 1 : 'full')
                     ->selectablePlaceholder(fn (?Classroom $record): bool => self::currentRoom($record) === null)
                     ->required(fn (?Classroom $record): bool => self::currentRoom($record) !== null)
                     ->live()
@@ -133,13 +143,6 @@ class ClassroomForm
                     ->required(fn (Get $get, ?Classroom $record): bool => self::switchesPlatform($get, $record))
                     ->dehydrated(false)
                     ->visible(fn (Get $get, ?Classroom $record): bool => self::switchesPlatform($get, $record)),
-                DatePicker::make('starts_on')
-                    ->label('شروع')
-                    ->jalali(),
-                DatePicker::make('ends_on')
-                    ->label('پایان')
-                    ->jalali()
-                    ->afterOrEqual('starts_on'),
                 Textarea::make('description')
                     ->label('توضیحات')
                     ->rows(2)
@@ -147,8 +150,6 @@ class ClassroomForm
                 Toggle::make('is_active')
                     ->label('فعال')
                     ->default(true),
-                // Fields other modules add, e.g. the School module's grade (ADR 0031).
-                ...ClassroomExtensions::components('form'),
             ])
             ->columns(2);
     }

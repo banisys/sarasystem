@@ -5,16 +5,21 @@ namespace Modules\School\Tests\Feature;
 use App\Models\Tenant;
 use App\Models\User;
 use Filament\Actions\Testing\TestAction;
+use Filament\Forms\Components\Select;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Modules\Class\Enums\ClassMode;
+use Modules\Class\Enums\Frequency;
 use Modules\Class\Enums\ScoreScale;
 use Modules\Class\Filament\Resources\Classrooms\ClassroomResource;
+use Modules\Class\Filament\Resources\Classrooms\Pages\ClassSessions;
 use Modules\Class\Filament\Resources\Classrooms\Pages\ListClassrooms;
+use Modules\Class\Filament\Resources\Classrooms\RelationManagers\SessionsRelationManager;
 use Modules\Class\Models\ClassRole;
 use Modules\Class\Models\Classroom;
+use Modules\Class\Models\ClassSchedule;
 use Modules\Class\Models\Subject;
 use Modules\Class\Models\Term;
 use Modules\Class\Services\ClassMembers;
@@ -239,6 +244,51 @@ class SchoolStructureTest extends TestCase
             ->assertActionNotMounted('create');
     }
 
+    public function test_the_school_class_toggle_reveals_grade_and_requires_a_major_only_when_the_grade_has_majors(): void
+    {
+        $this->actingInPanel($this->admin, $this->west);
+
+        Livewire::test(ListClassrooms::class)
+            ->mountAction('create')
+            ->assertFormFieldVisible('is_school_class')
+            ->assertSchemaStateSet(['is_school_class' => false])
+            ->assertFormFieldHidden('school_grade_id')
+            ->assertFormFieldHidden('school_major_id')
+            ->fillForm(['title' => 'دهم الف', 'is_school_class' => true])
+            ->assertFormFieldVisible('school_grade_id')
+            ->assertFormFieldHidden('school_major_id')
+            ->callMountedAction()
+            ->assertHasActionErrors(['school_grade_id' => 'required'])
+            ->fillForm(['school_grade_id' => $this->tenth->id])
+            ->assertFormFieldVisible('school_major_id')
+            ->callMountedAction()
+            ->assertHasActionErrors(['school_major_id' => 'required']);
+
+        $this->assertDatabaseMissing(Classroom::class, ['title' => 'دهم الف']);
+    }
+
+    public function test_turning_off_the_school_class_toggle_does_not_save_the_selected_grade_or_major(): void
+    {
+        $this->actingInPanel($this->admin, $this->west);
+
+        Livewire::test(ListClassrooms::class)
+            ->mountAction('create')
+            ->fillForm([
+                'title' => 'کلاس عمومی',
+                'is_school_class' => true,
+                'school_grade_id' => $this->tenth->id,
+                'school_major_id' => $this->math->id,
+            ])
+            ->fillForm(['is_school_class' => false])
+            ->assertFormFieldHidden('school_grade_id')
+            ->assertFormFieldHidden('school_major_id')
+            ->callMountedAction()
+            ->assertHasNoActionErrors();
+
+        $classroom = Classroom::query()->where('title', 'کلاس عمومی')->sole();
+        $this->assertDatabaseMissing(ClassroomGrade::class, ['classroom_id' => $classroom->id]);
+    }
+
     public function test_a_class_with_a_grade_gives_its_learners_that_grade_for_the_year(): void
     {
         $learnerRole = ClassRole::factory()->for($this->primary)->attendee()->create();
@@ -247,11 +297,12 @@ class SchoolStructureTest extends TestCase
 
         $this->actingInPanel($this->admin, $this->west);
         Livewire::test(ListClassrooms::class)
-            ->callAction('create', data: ['title' => 'هفتم الف', 'term_id' => $this->year->id, 'mode' => ClassMode::InPerson->value, 'school_grade_id' => $this->seventh->id])
+            ->callAction('create', data: ['title' => 'هفتم الف', 'term_id' => $this->year->id, 'mode' => ClassMode::InPerson->value, 'is_school_class' => true, 'school_grade_id' => $this->seventh->id])
             ->assertHasNoActionErrors();
 
         $classroom = Classroom::query()->where('title', 'هفتم الف')->sole();
         $this->assertSame($this->seventh->id, ClassroomGrade::query()->where('classroom_id', $classroom->id)->sole()->grade_id);
+        $this->assertFalse($this->primary->execute(fn (): bool => ClassroomGrade::query()->where('classroom_id', $classroom->id)->exists()));
 
         app(ClassMembers::class)->add($classroom, $learnerRole, [$amir->id, $sara->id]);
         $record = Enrollment::query()->where('user_id', $amir->id)->sole();
@@ -263,6 +314,47 @@ class SchoolStructureTest extends TestCase
         $this->assertSame([$this->tenth->id, $this->math->id], [$record->fresh()->grade_id, $record->fresh()->major_id]);
 
         $this->get(ClassroomResource::getUrl('index', tenant: $this->west))->assertOk()->assertSee('دهم - ریاضی و فیزیک');
+    }
+
+    public function test_a_school_class_offers_only_its_common_and_major_curriculum_subjects(): void
+    {
+        $classroom = Classroom::factory()->for($this->west)->create();
+        $generalClass = Classroom::factory()->for($this->west)->create();
+        $common = Subject::factory()->for($this->primary)->create(['title' => 'فارسی', 'sort' => 1]);
+        $math = Subject::factory()->for($this->primary)->create(['title' => 'هندسه', 'sort' => 2]);
+        $biology = Subject::factory()->for($this->primary)->create(['title' => 'زیست‌شناسی', 'sort' => 3]);
+        $science = $this->primary->execute(fn (): Major => Major::query()->create(['title' => 'علوم تجربی']));
+        foreach ([
+            [$common, $this->tenth, null],
+            [$math, $this->tenth, $this->math->id],
+            [$biology, $this->tenth, $science->id],
+        ] as [$subject, $grade, $majorId]) {
+            $grade->curricula()->create(['subject_id' => $subject->id, 'major_id' => $majorId, 'coefficient' => 1]);
+        }
+        app(Enrollments::class)->setClassroomGrade($classroom, $this->tenth->id, $this->math->id);
+        $this->actingInPanel($this->admin, $this->west);
+
+        $schoolForm = Livewire::test(SessionsRelationManager::class, ['ownerRecord' => $classroom, 'pageClass' => ClassSessions::class])
+            ->mountAction('addSchedule')
+            ->assertFormFieldExists('subject_id', fn (Select $field): bool => $field->getOptions() === [$common->id => 'فارسی', $math->id => 'هندسه']);
+        Livewire::test(SessionsRelationManager::class, ['ownerRecord' => $generalClass, 'pageClass' => ClassSessions::class])
+            ->mountAction('addSchedule')
+            ->assertFormFieldExists('subject_id', fn (Select $field): bool => isset($field->getOptions()[$biology->id]));
+
+        $schoolForm->fillForm([
+            'subject_id' => $biology->id,
+            'frequency' => Frequency::Once->value,
+            'starts_on' => '2026-12-03',
+            'start_time' => '10:00',
+            'end_time' => '11:00',
+        ])->callMountedAction()->assertHasActionErrors(['subject_id' => 'in']);
+
+        $this->assertDatabaseMissing(ClassSchedule::class, ['classroom_id' => $classroom->id]);
+        $schoolForm->fillForm(['subject_id' => $math->id])
+            ->callMountedAction()
+            ->assertHasNoActionErrors();
+        $this->assertDatabaseHas(ClassSchedule::class, ['classroom_id' => $classroom->id, 'tenant_id' => $this->west->id, 'subject_id' => $math->id]);
+        $this->get(ClassroomResource::getUrl('sessions', ['record' => $classroom], tenant: $this->primary))->assertNotFound();
     }
 
     public function test_promotion_makes_next_years_records_one_grade_up(): void
