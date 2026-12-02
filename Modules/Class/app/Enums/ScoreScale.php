@@ -17,7 +17,7 @@ enum ScoreScale: string implements HasLabel
     public function getLabel(): string
     {
         return match ($this) {
-            self::Numeric => 'عددی (از ۲۰)',
+            self::Numeric => 'عددی (۰ تا ۲۰)',
             self::Descriptive => 'توصیفی',
         };
     }

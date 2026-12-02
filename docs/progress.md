@@ -36,6 +36,7 @@ Defining scope of the redesign: which LMS features to keep, drop and add.
 - 2026-12-02 — Reduced the corner radius of admin buttons in dark mode.
 - 2026-12-02 — Reduced the corner radius of admin input fields in dark mode.
 - 2026-12-02 — Reduced the corner radius of windowed admin modals in dark mode.
+- 2026-12-02 — Clarified the numeric grading scale label to «عددی (۰ تا ۲۰)».
 - 2026-12-02 — Saved the width and height of a windowed admin modal in browser local storage for each account, page, and modal ([ADR 0176](decisions/0176-remember-admin-modal-dimensions.md)). Dragged both edges in Chromium and verified reload, switching out of fullscreen, reopening without tab session state, and independent sizes. All 920 tests passed.
 - 2026-12-02 — Kept open admin dialogs in the page URL and restored the action, record, and display mode on reload in the same tab ([ADR 0175](decisions/0175-admin-modal-url-state.md)). Verified desktop and mobile reloads, both modes, nested actions, bulk selection, and URL cleanup in Chromium. All 920 tests and Pint passed.
 - 2026-12-01 — Seeded the Iranian school reference catalog in the local primary tenant. It covers 3 stages, 12 grades, 4 academic majors, 52 subjects and 255 curriculum entries. Verified repeat runs, preservation of existing edits and primary-tenant ownership ([ADR 0031](decisions/0031-school-structure.md)).
