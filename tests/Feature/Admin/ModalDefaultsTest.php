@@ -74,12 +74,23 @@ class ModalDefaultsTest extends TestCase
         }
     }
 
+    public function test_admin_dialogs_register_for_url_restoration(): void
+    {
+        $template = '<x-filament::modal id="sample" open-event-name="show-sample" heading="عنوان">متن</x-filament::modal>';
+
+        $this->assertStringNotContainsString('data-admin-modal=', Blade::render($template));
+
+        Filament::setCurrentPanel('admin');
+
+        $this->assertStringContainsString('data-admin-modal="show-sample"', Blade::render($template));
+    }
+
     public function test_the_modal_override_is_based_on_the_installed_filament_view(): void
     {
         $this->assertSame(
             '31d8dbf068ad26bab559f1ee5910407da0d3f08b',
             sha1_file(base_path('vendor/filament/support/resources/views/components/modal/index.blade.php')),
-            'Filament changed its modal: copy it again to resources/views/vendor/filament/components/modal/index.blade.php and reapply the admin changes (ADRs 0060 and 0172).',
+            'Filament changed its modal: copy it again to resources/views/vendor/filament/components/modal/index.blade.php and reapply the admin changes (ADRs 0060, 0172 and 0175).',
         );
     }
 }

@@ -9,6 +9,7 @@
             toggle() {
                 this.isFullscreen = ! this.isFullscreen;
                 localStorage.setItem(storageKey, this.isFullscreen);
+                window.adminModalUrl?.update();
             },
         });
 
@@ -102,8 +103,10 @@
             },
 
             finishResize() {
+                const wasResizing = this.resizeDrag !== null;
                 this.resizeDrag = null;
                 this.resizeCursor = null;
+                if (wasResizing) window.adminModalUrl?.update();
             },
 
             get resizeStyles() {
@@ -116,3 +119,5 @@
         }));
     });
 </script>
+
+@include('filament.admin.modal-url-state')

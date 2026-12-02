@@ -16,5 +16,5 @@ The [Filament view override](../../resources/views/vendor/filament/components/mo
 At a 900-pixel viewport height, the windowed center is 73 pixels above the viewport midpoint.
 
 ## Consequences
-- Size belongs to the current opening. The fullscreen toggle can restore that size until the dialog closes, and the existing fullscreen preference continues to apply across dialogs.
+- Size belongs to the current opening and survives a reload in the same tab ([ADR 0175](0175-admin-modal-url-state.md)). The fullscreen toggle can restore that size until the dialog closes, and the existing fullscreen preference continues to apply across dialogs.
 - Confirmation dialogs, slide-overs and dialogs configured to cover the screen use their existing layouts.

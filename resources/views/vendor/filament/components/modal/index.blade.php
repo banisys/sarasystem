@@ -1,4 +1,4 @@
-{{-- Filament's modal with admin fullscreen and edge resizing (ADRs 0060 and 0172). Reapply both changes when ModalDefaultsTest detects an upstream view change. --}}
+{{-- Filament's modal with admin fullscreen, edge resizing and URL state (ADRs 0060, 0172 and 0175). Reapply these changes when ModalDefaultsTest detects an upstream view change. --}}
 @props([
     'alert' => false,
     'alignment' => null,
@@ -86,7 +86,8 @@
     $attributes = $attributes->except(['wire:submit.prevent']);
 
     $isClickThrough = (bool) $clickThrough;
-    $canResize = filament()->getCurrentPanel()?->getId() === 'admin' && (! $slideOver) && ($width !== Width::Screen) && (! $alert);
+    $isAdmin = filament()->getCurrentPanel()?->getId() === 'admin';
+    $canResize = $isAdmin && (! $slideOver) && ($width !== Width::Screen) && (! $alert);
 
     // Click-through and closing by clicking away are incompatible, so enabling
     // click-through silently disables closing the modal by clicking away.
@@ -156,7 +157,15 @@
                 isScrollLocked: @js(! $isClickThrough),
                 shouldRestoreFocus: @js($restoresFocus && (! $isClickThrough)),
             })"
-    x-init="$watch('isOpen', (isOpen) => { if (isOpen) requestAnimationFrame(() => requestAnimationFrame(() => $el.querySelector('.fi-modal-window').focus({ preventScroll: true }))) })"
+    x-init="$watch('isOpen', (isOpen) => {
+        @if ($isAdmin)
+            window.adminModalUrl?.visibilityChanged($el, isOpen)
+        @endif
+        if (isOpen) requestAnimationFrame(() => requestAnimationFrame(() => $el.querySelector('.fi-modal-window').focus({ preventScroll: true })))
+    })"
+    @if ($isAdmin)
+        data-admin-modal="{{ $openEventName }}"
+    @endif
     @if ($id)
         data-fi-modal-id="{{ $id }}"
         x-on:{{ $closeEventName }}.window="if (($event.detail.id === @js($id)) && isOpen) close()"
