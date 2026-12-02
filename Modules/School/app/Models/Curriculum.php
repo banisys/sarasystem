@@ -3,6 +3,8 @@
 namespace Modules\School\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Modules\Class\Models\Subject;
@@ -22,6 +24,14 @@ class Curriculum extends Model implements HasMedia
     public const string BOOK_COLLECTION = 'book';
 
     protected $table = 'school_curricula';
+
+    /** @param Builder<Curriculum> $query */
+    #[Scope]
+    protected function forMajor(Builder $query, ?int $majorId): void
+    {
+        $query->where(fn (Builder $query) => $query->whereNull('major_id')
+            ->when($majorId !== null, fn (Builder $query) => $query->orWhere('major_id', $majorId)));
+    }
 
     public function registerMediaCollections(): void
     {

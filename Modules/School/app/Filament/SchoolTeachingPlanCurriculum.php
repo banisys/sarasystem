@@ -10,6 +10,7 @@ use Modules\Class\Models\Subject;
 use Modules\Class\Models\TeachingPlan;
 use Modules\Class\Support\TeachingPlanCurriculum;
 use Modules\School\Models\Grade;
+use Modules\School\Models\Major;
 use Modules\School\Models\Stage;
 use Modules\School\Models\TeachingPlanGrade;
 
@@ -18,6 +19,7 @@ class SchoolTeachingPlanCurriculum implements TeachingPlanCurriculum
     public function fields(Select $subject): array
     {
         $official = fn (Get $get): bool => (bool) $get('uses_official_curriculum');
+        $hasMajors = fn (Get $get): bool => $official($get) && (bool) $this->selectedGrade($get)?->has_majors;
 
         return [
             Toggle::make('uses_official_curriculum')
@@ -29,6 +31,7 @@ class SchoolTeachingPlanCurriculum implements TeachingPlanCurriculum
                 ->afterStateUpdated(function (bool $state, Set $set): void {
                     $set('school_stage_id', null);
                     $set('school_grade_id', null);
+                    $set('school_major_id', null);
 
                     if ($state) {
                         $set('subject_id', null);
@@ -38,7 +41,10 @@ class SchoolTeachingPlanCurriculum implements TeachingPlanCurriculum
                     if ($state) {
                         TeachingPlanGrade::query()->updateOrCreate(
                             ['teaching_plan_id' => $record->getKey()],
-                            ['grade_id' => (int) $get('school_grade_id')],
+                            [
+                                'grade_id' => (int) $get('school_grade_id'),
+                                'major_id' => $this->selectedGrade($get)?->has_majors ? (int) $get('school_major_id') : null,
+                            ],
                         );
 
                         return;
@@ -56,6 +62,7 @@ class SchoolTeachingPlanCurriculum implements TeachingPlanCurriculum
                 ->loadStateFromRelationshipsUsing(fn (Select $component, ?TeachingPlan $record) => $component->state($this->assignment($record)?->grade->stage_id))
                 ->afterStateUpdated(function (Set $set): void {
                     $set('school_grade_id', null);
+                    $set('school_major_id', null);
                     $set('subject_id', null);
                 }),
             Select::make('school_grade_id')
@@ -68,6 +75,18 @@ class SchoolTeachingPlanCurriculum implements TeachingPlanCurriculum
                 ->live()
                 ->dehydrated(false)
                 ->loadStateFromRelationshipsUsing(fn (Select $component, ?TeachingPlan $record) => $component->state($this->assignment($record)?->grade_id))
+                ->afterStateUpdated(function (Set $set): void {
+                    $set('school_major_id', null);
+                    $set('subject_id', null);
+                }),
+            Select::make('school_major_id')
+                ->label('رشتهٔ تحصیلی')
+                ->options(fn (): array => Major::options())
+                ->visible($hasMajors)
+                ->required($hasMajors)
+                ->live()
+                ->dehydrated(false)
+                ->loadStateFromRelationshipsUsing(fn (Select $component, ?TeachingPlan $record) => $component->state($this->assignment($record)?->major_id))
                 ->afterStateUpdated(fn (Set $set) => $set('subject_id', null)),
             $subject
                 ->helperText(fn (Get $get): ?string => $official($get) ? null : 'در برنامه‌ی همین درس پیشنهاد می‌شود؛ خالی یعنی برای همه.')
@@ -83,16 +102,28 @@ class SchoolTeachingPlanCurriculum implements TeachingPlanCurriculum
             return Subject::options($including);
         }
 
-        $grade = Grade::definedGrades()
-            ->where('school_grades.stage_id', (int) $get('school_stage_id'))
-            ->whereKey((int) $get('school_grade_id'))
-            ->first();
-
+        $grade = $this->selectedGrade($get);
         if ($grade === null) {
             return [];
         }
 
-        return array_intersect_key(Subject::options($including), array_fill_keys($grade->curricula()->pluck('subject_id')->all(), true));
+        $majorId = $grade->has_majors ? (int) $get('school_major_id') : null;
+        if ($majorId === 0) {
+            return [];
+        }
+
+        return array_intersect_key(Subject::options($including), array_fill_keys($grade->curricula()->forMajor($majorId)->pluck('subject_id')->all(), true));
+    }
+
+    private function selectedGrade(Get $get): ?Grade
+    {
+        if (blank($get('school_stage_id')) || blank($get('school_grade_id'))) {
+            return null;
+        }
+
+        return Grade::definedGrades()
+            ->where('school_grades.stage_id', (int) $get('school_stage_id'))
+            ->find((int) $get('school_grade_id'));
     }
 
     private function assignment(?TeachingPlan $record): ?TeachingPlanGrade

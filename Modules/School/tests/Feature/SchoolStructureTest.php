@@ -361,18 +361,23 @@ class SchoolStructureTest extends TestCase
         $this->get(ClassroomResource::getUrl('sessions', ['record' => $classroom], tenant: $this->primary))->assertNotFound();
     }
 
-    public function test_official_teaching_plans_offer_grade_subjects_and_restore_the_grade_on_edit(): void
+    public function test_official_teaching_plans_offer_major_subjects_and_restore_the_assignment_on_edit(): void
     {
-        $math = Subject::factory()->for($this->primary)->create(['title' => 'هندسه']);
-        $biology = Subject::factory()->for($this->primary)->create(['title' => 'زیست‌شناسی']);
+        $math = Subject::factory()->for($this->primary)->create(['title' => 'هندسه', 'sort' => 1]);
+        $common = Subject::factory()->for($this->primary)->create(['title' => 'فارسی', 'sort' => 2]);
+        $biology = Subject::factory()->for($this->primary)->create(['title' => 'زیست‌شناسی', 'sort' => 3]);
+        $science = $this->primary->execute(fn (): Major => Major::query()->create(['title' => 'علوم تجربی']));
         $this->tenth->curricula()->create(['subject_id' => $math->id, 'major_id' => $this->math->id, 'coefficient' => 1]);
-        $this->seventh->curricula()->create(['subject_id' => $biology->id, 'coefficient' => 1]);
+        $this->tenth->curricula()->create(['subject_id' => $common->id, 'coefficient' => 1]);
+        $this->tenth->curricula()->create(['subject_id' => $biology->id, 'major_id' => $science->id, 'coefficient' => 1]);
+        $this->seventh->curricula()->create(['subject_id' => $common->id, 'coefficient' => 1]);
         $this->actingInPanel($this->admin, $this->primary);
 
         $page = Livewire::test(ListTeachingPlans::class)
             ->mountAction('create')
             ->assertFormFieldHidden('school_stage_id')
             ->assertFormFieldHidden('school_grade_id')
+            ->assertFormFieldHidden('school_major_id')
             ->assertFormFieldExists('subject_id', fn (Select $field): bool => isset($field->getOptions()[$biology->id]))
             ->fillForm(['title' => 'هندسه دهم', 'uses_official_curriculum' => true])
             ->assertFormFieldVisible('school_stage_id')
@@ -380,7 +385,12 @@ class SchoolStructureTest extends TestCase
             ->fillForm(['school_stage_id' => $this->tenth->stage_id])
             ->assertFormFieldExists('school_grade_id', fn (Select $field): bool => $field->getOptions() === [$this->tenth->id => 'دهم', $this->twelfth->id => 'دوازدهم'])
             ->fillForm(['school_grade_id' => $this->tenth->id])
-            ->assertFormFieldExists('subject_id', fn (Select $field): bool => $field->getOptions() === [$math->id => 'هندسه'])
+            ->assertFormFieldVisible('school_major_id')
+            ->assertFormFieldExists('subject_id', fn (Select $field): bool => $field->getOptions() === [])
+            ->callMountedAction()
+            ->assertHasActionErrors(['school_major_id' => 'required'])
+            ->fillForm(['school_major_id' => $this->math->id])
+            ->assertFormFieldExists('subject_id', fn (Select $field): bool => $field->getOptions() === [$math->id => 'هندسه', $common->id => 'فارسی'])
             ->fillForm(['subject_id' => $biology->id, 'topics' => [['title' => 'مقدمات', 'sessions' => 1]]])
             ->callMountedAction()
             ->assertHasActionErrors(['subject_id' => 'in']);
@@ -389,17 +399,30 @@ class SchoolStructureTest extends TestCase
         $page->fillForm(['subject_id' => $math->id])->callMountedAction()->assertHasNoActionErrors();
         $plan = TeachingPlan::query()->where('title', 'هندسه دهم')->sole();
         $this->assertSame($math->id, $plan->subject_id);
-        $this->assertDatabaseHas(TeachingPlanGrade::class, ['tenant_id' => $this->primary->id, 'teaching_plan_id' => $plan->id, 'grade_id' => $this->tenth->id]);
+        $this->assertDatabaseHas(TeachingPlanGrade::class, ['tenant_id' => $this->primary->id, 'teaching_plan_id' => $plan->id, 'grade_id' => $this->tenth->id, 'major_id' => $this->math->id]);
 
         $page->mountAction(TestAction::make('edit')->table($plan))
             ->assertSchemaStateSet([
                 'uses_official_curriculum' => true,
                 'school_stage_id' => $this->tenth->stage_id,
                 'school_grade_id' => $this->tenth->id,
+                'school_major_id' => $this->math->id,
                 'subject_id' => $math->id,
             ])
+            ->fillForm(['school_major_id' => $science->id])
+            ->assertSchemaStateSet(['subject_id' => null])
+            ->assertFormFieldExists('subject_id', fn (Select $field): bool => $field->getOptions() === [$common->id => 'فارسی', $biology->id => 'زیست‌شناسی'])
             ->fillForm(['school_stage_id' => $this->seventh->stage_id])
-            ->assertSchemaStateSet(['school_grade_id' => null, 'subject_id' => null])
+            ->assertSchemaStateSet(['school_grade_id' => null, 'school_major_id' => null, 'subject_id' => null])
+            ->fillForm(['school_grade_id' => $this->seventh->id])
+            ->assertFormFieldHidden('school_major_id')
+            ->assertFormFieldExists('subject_id', fn (Select $field): bool => $field->getOptions() === [$common->id => 'فارسی'])
+            ->fillForm(['subject_id' => $common->id])
+            ->callMountedAction()
+            ->assertHasNoActionErrors();
+        $this->assertDatabaseHas(TeachingPlanGrade::class, ['teaching_plan_id' => $plan->id, 'grade_id' => $this->seventh->id, 'major_id' => null]);
+
+        $page->mountAction(TestAction::make('edit')->table($plan))
             ->fillForm(['uses_official_curriculum' => false, 'subject_id' => $biology->id])
             ->callMountedAction()
             ->assertHasNoActionErrors();

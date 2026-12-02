@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['teaching_plan_id', 'grade_id'])]
+#[Fillable(['teaching_plan_id', 'grade_id', 'major_id'])]
 class TeachingPlanGrade extends Model
 {
     use BelongsToTenant;

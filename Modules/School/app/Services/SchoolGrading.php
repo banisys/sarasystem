@@ -4,7 +4,6 @@ namespace Modules\School\Services;
 
 use App\Models\Tenant;
 use App\Models\User;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Modules\Class\Models\Classroom;
 use Modules\Class\Support\Grading\AcademicGrading;
@@ -54,7 +53,7 @@ class SchoolGrading implements AcademicGrading
     {
         $subjects = Curriculum::query()->with('subject')
             ->where('grade_id', $grade->getKey())
-            ->where(fn (Builder $query) => $query->whereNull('major_id')->when($majorId, fn (Builder $query, int $major) => $query->orWhere('major_id', $major)))
+            ->forMajor($majorId)
             ->orderBy('sort')
             ->get()
             ->map(fn (Curriculum $item): array => [

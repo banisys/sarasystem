@@ -64,13 +64,14 @@ class MajorResource extends Resource
                 EditAction::make(),
                 DeleteAction::make()
                     ->visible(fn (Major $record): bool => ! self::isUsed($record))
-                    ->modalDescription('رشته‌ای که کلاس یا پرونده‌ای با آن هست حذف نمی‌شود.'),
+                    ->modalDescription('رشته‌ای که کلاس، طرح درس یا پروندهٔ تحصیلی دارد حذف نمی‌شود.'),
             ]);
     }
 
     private static function isUsed(Major $major): bool
     {
         return DB::table('school_classroom_grades')->where('major_id', $major->getKey())->exists()
+            || DB::table('school_teaching_plan_grades')->where('major_id', $major->getKey())->exists()
             || DB::table('school_enrollments')->where('major_id', $major->getKey())->exists();
     }
 

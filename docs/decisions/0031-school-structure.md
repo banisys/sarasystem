@@ -52,6 +52,6 @@ Its other school parts (exam balances, supporter reports to parents, left studen
 ## Consequences
 - Class uses a school's subjects, coefficients and grade scales to calculate academic report cards ([ADR 0171](0171-grading-in-class.md)).
 - The calendar's teaching schedule form offers the assigned grade's common subjects and the subjects for the class's major ([ADR 0177](0177-curriculum-subjects-for-teaching-schedules.md)).
-- Official teaching plans save a grade assignment and offer subjects from its curriculum ([ADR 0178](0178-official-curriculum-in-teaching-plans.md)).
+- Official teaching plans save a grade and, where applicable, a major assignment and offer subjects from that curriculum ([ADR 0178](0178-official-curriculum-in-teaching-plans.md)).
 - Admission (Student programs) doesn't set a grade yet. A pupil's record starts when they join a class with a grade, or is made by hand.
 - Grades and majors are not deleted while classes or records use them; stages while they have grades.
