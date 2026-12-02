@@ -17,10 +17,13 @@ use Modules\Class\Filament\Resources\Classrooms\ClassroomResource;
 use Modules\Class\Filament\Resources\Classrooms\Pages\ClassSessions;
 use Modules\Class\Filament\Resources\Classrooms\Pages\ListClassrooms;
 use Modules\Class\Filament\Resources\Classrooms\RelationManagers\SessionsRelationManager;
+use Modules\Class\Filament\Resources\TeachingPlans\Pages\ListTeachingPlans;
+use Modules\Class\Filament\Resources\TeachingPlans\TeachingPlanResource;
 use Modules\Class\Models\ClassRole;
 use Modules\Class\Models\Classroom;
 use Modules\Class\Models\ClassSchedule;
 use Modules\Class\Models\Subject;
+use Modules\Class\Models\TeachingPlan;
 use Modules\Class\Models\Term;
 use Modules\Class\Services\ClassMembers;
 use Modules\School\Filament\Resources\Enrollments\EnrollmentResource;
@@ -37,6 +40,7 @@ use Modules\School\Models\Enrollment;
 use Modules\School\Models\Grade;
 use Modules\School\Models\Major;
 use Modules\School\Models\Stage;
+use Modules\School\Models\TeachingPlanGrade;
 use Modules\School\Services\Enrollments;
 use Modules\School\Services\SchoolException;
 use Modules\Student\Filament\Resources\Students\StudentResource;
@@ -355,6 +359,70 @@ class SchoolStructureTest extends TestCase
             ->assertHasNoActionErrors();
         $this->assertDatabaseHas(ClassSchedule::class, ['classroom_id' => $classroom->id, 'tenant_id' => $this->west->id, 'subject_id' => $math->id]);
         $this->get(ClassroomResource::getUrl('sessions', ['record' => $classroom], tenant: $this->primary))->assertNotFound();
+    }
+
+    public function test_official_teaching_plans_offer_grade_subjects_and_restore_the_grade_on_edit(): void
+    {
+        $math = Subject::factory()->for($this->primary)->create(['title' => 'هندسه']);
+        $biology = Subject::factory()->for($this->primary)->create(['title' => 'زیست‌شناسی']);
+        $this->tenth->curricula()->create(['subject_id' => $math->id, 'major_id' => $this->math->id, 'coefficient' => 1]);
+        $this->seventh->curricula()->create(['subject_id' => $biology->id, 'coefficient' => 1]);
+        $this->actingInPanel($this->admin, $this->primary);
+
+        $page = Livewire::test(ListTeachingPlans::class)
+            ->mountAction('create')
+            ->assertFormFieldHidden('school_stage_id')
+            ->assertFormFieldHidden('school_grade_id')
+            ->assertFormFieldExists('subject_id', fn (Select $field): bool => isset($field->getOptions()[$biology->id]))
+            ->fillForm(['title' => 'هندسه دهم', 'uses_official_curriculum' => true])
+            ->assertFormFieldVisible('school_stage_id')
+            ->assertFormFieldExists('subject_id', fn (Select $field): bool => $field->getOptions() === [])
+            ->fillForm(['school_stage_id' => $this->tenth->stage_id])
+            ->assertFormFieldExists('school_grade_id', fn (Select $field): bool => $field->getOptions() === [$this->tenth->id => 'دهم', $this->twelfth->id => 'دوازدهم'])
+            ->fillForm(['school_grade_id' => $this->tenth->id])
+            ->assertFormFieldExists('subject_id', fn (Select $field): bool => $field->getOptions() === [$math->id => 'هندسه'])
+            ->fillForm(['subject_id' => $biology->id, 'topics' => [['title' => 'مقدمات', 'sessions' => 1]]])
+            ->callMountedAction()
+            ->assertHasActionErrors(['subject_id' => 'in']);
+
+        $this->assertDatabaseMissing(TeachingPlan::class, ['title' => 'هندسه دهم']);
+        $page->fillForm(['subject_id' => $math->id])->callMountedAction()->assertHasNoActionErrors();
+        $plan = TeachingPlan::query()->where('title', 'هندسه دهم')->sole();
+        $this->assertSame($math->id, $plan->subject_id);
+        $this->assertDatabaseHas(TeachingPlanGrade::class, ['tenant_id' => $this->primary->id, 'teaching_plan_id' => $plan->id, 'grade_id' => $this->tenth->id]);
+
+        $page->mountAction(TestAction::make('edit')->table($plan))
+            ->assertSchemaStateSet([
+                'uses_official_curriculum' => true,
+                'school_stage_id' => $this->tenth->stage_id,
+                'school_grade_id' => $this->tenth->id,
+                'subject_id' => $math->id,
+            ])
+            ->fillForm(['school_stage_id' => $this->seventh->stage_id])
+            ->assertSchemaStateSet(['school_grade_id' => null, 'subject_id' => null])
+            ->fillForm(['uses_official_curriculum' => false, 'subject_id' => $biology->id])
+            ->callMountedAction()
+            ->assertHasNoActionErrors();
+        $this->assertSame($biology->id, $plan->fresh()->subject_id);
+        $this->assertDatabaseMissing(TeachingPlanGrade::class, ['teaching_plan_id' => $plan->id]);
+    }
+
+    public function test_the_teaching_plan_form_rejects_grades_outside_the_selected_stage_and_is_primary_only(): void
+    {
+        $this->actingInPanel($this->admin, $this->primary);
+
+        Livewire::test(ListTeachingPlans::class)
+            ->callAction('create', data: [
+                'title' => 'طرح درس ناسازگار',
+                'uses_official_curriculum' => true,
+                'school_stage_id' => $this->seventh->stage_id,
+                'school_grade_id' => $this->tenth->id,
+                'topics' => [['title' => 'مقدمات', 'sessions' => 1]],
+            ])
+            ->assertHasActionErrors(['school_grade_id' => 'in']);
+
+        $this->assertDatabaseMissing(TeachingPlan::class, ['title' => 'طرح درس ناسازگار']);
+        $this->get(TeachingPlanResource::getUrl('index', tenant: $this->west))->assertForbidden();
     }
 
     public function test_promotion_makes_next_years_records_one_grade_up(): void

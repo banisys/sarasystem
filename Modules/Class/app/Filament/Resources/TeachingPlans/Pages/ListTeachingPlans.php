@@ -6,6 +6,7 @@ use App\Filament\Concerns\HasPageHelp;
 use Filament\Actions\CreateAction;
 use Filament\Resources\Pages\ListRecords;
 use Modules\Class\Filament\Resources\TeachingPlans\TeachingPlanResource;
+use Modules\Class\Support\TeachingPlanCurriculum;
 
 class ListTeachingPlans extends ListRecords
 {
@@ -17,6 +18,7 @@ class ListTeachingPlans extends ListRecords
     {
         return [
             CreateAction::make()
+                ->databaseTransaction()
                 ->modalWidth('4xl'),
         ];
     }
@@ -29,6 +31,9 @@ class ListTeachingPlans extends ListRecords
     protected function defaultPageHelp(): string
     {
         $tenant = config('sarasystem.tenant_label');
+        $curriculumHelp = app()->bound(TeachingPlanCurriculum::class)
+            ? "\nاگر طرح درس مطابق برنامهٔ درسی رسمی است، این گزینه را روشن کنید و دورهٔ تحصیلی، پایهٔ تحصیلی و سپس یکی از درس‌های همان پایه را انتخاب کنید.\n"
+            : '';
 
         return <<<TEXT
         طرح درس چیست؟
@@ -46,7 +51,8 @@ class ListTeachingPlans extends ListRecords
         • مدیر آموزش ببیند هر کلاس از برنامه جلوتر است یا عقب‌تر.
 
         این صفحه چه کاری می‌کند؟
-        با «ایجاد» طرح تازه بسازید: عنوان، درس (اختیاری؛ برنامه‌ای که درسش انتخاب شده فقط طرح‌های همان درس و طرح‌های بدون درس را پیشنهاد می‌کند)، توضیحات، و سرفصل‌ها به ترتیب، هر کدام با تعداد جلسه. ترتیب سرفصل‌ها را با کشیدن عوض کنید. ستون «جلسه‌ها» جمع جلسه‌های سرفصل‌هاست و «برنامه‌ها» تعداد برنامه‌هایی است که از این طرح پیروی می‌کنند. طرحی که دیگر به کار نمی‌آید را غیرفعال کنید تا در برنامه‌های تازه پیشنهاد نشود.
+        با «ایجاد» طرح تازه بسازید: عنوان، درس، توضیحات، و سرفصل‌ها به ترتیب، هر کدام با تعداد جلسه. اگر درس را خالی بگذارید، طرح برای همهٔ درس‌ها پیشنهاد می‌شود. ترتیب سرفصل‌ها را با کشیدن عوض کنید. ستون «جلسه‌ها» جمع جلسه‌های سرفصل‌هاست و «برنامه‌ها» تعداد برنامه‌هایی است که از این طرح پیروی می‌کنند. طرحی که دیگر به کار نمی‌آید را غیرفعال کنید تا در برنامه‌های تازه پیشنهاد نشود.
+        {$curriculumHelp}
 
         تغییر سرفصل‌ها پیش‌بینی همه‌ی کلاس‌هایی را که از این طرح پیروی می‌کنند فوراً عوض می‌کند، ولی آنچه در جلسه‌های گذشته ثبت شده سر جایش می‌ماند.
         TEXT;

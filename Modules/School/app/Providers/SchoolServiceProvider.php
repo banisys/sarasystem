@@ -16,15 +16,20 @@ use Filament\Tables\Filters\SelectFilter;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Modules\Class\Models\ClassMember;
 use Modules\Class\Models\Classroom;
+use Modules\Class\Models\TeachingPlan;
 use Modules\Class\Support\ClassroomExtensions;
 use Modules\Class\Support\Grading\AcademicGrading;
+use Modules\Class\Support\TeachingPlanCurriculum;
 use Modules\School\Filament\RelationManagers\EnrollmentsRelationManager;
+use Modules\School\Filament\SchoolTeachingPlanCurriculum;
 use Modules\School\Models\ClassroomGrade;
 use Modules\School\Models\Enrollment;
 use Modules\School\Models\Grade;
 use Modules\School\Models\Major;
+use Modules\School\Models\TeachingPlanGrade;
 use Modules\School\Services\Enrollments;
 use Modules\School\Services\SchoolException;
 use Modules\School\Services\SchoolGrading;
@@ -58,6 +63,7 @@ class SchoolServiceProvider extends ModuleServiceProvider
         parent::register();
 
         $this->app->bind(AcademicGrading::class, SchoolGrading::class);
+        $this->app->bind(TeachingPlanCurriculum::class, SchoolTeachingPlanCurriculum::class);
     }
 
     public function boot(): void
@@ -72,6 +78,7 @@ class SchoolServiceProvider extends ModuleServiceProvider
         ]);
 
         $this->extendClassrooms();
+        TeachingPlan::resolveRelationUsing('schoolGradeAssignment', fn (TeachingPlan $plan): HasOne => $plan->hasOne(TeachingPlanGrade::class));
 
         // A learner joining a class with a grade gets it for the year (ADR 0031).
         ClassMember::created(fn (ClassMember $member) => app(Enrollments::class)->memberJoined($member));

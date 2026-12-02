@@ -23,6 +23,7 @@ Defining scope of the redesign: which LMS features to keep, drop and add.
 - Decide how modules ship Inertia pages (resolver for `Module::Page` names, module Vite configs via `vite-module-loader.js`).
 
 ## Done
+- 2026-12-02 — Added «برنامهٔ درسی رسمی» to teaching plans, with dependent stage, grade and subject selection and a stored grade assignment ([ADR 0178](decisions/0178-official-curriculum-in-teaching-plans.md)). Applied the local migration and verified the grade 10 subject list in Chromium. All 929 tests and Pint passed. With School disabled, all 11 teaching plan and class content tests passed.
 - 2026-12-02 — Filtered the teaching schedule subject selector by the class's grade and major, including common subjects ([ADR 0177](decisions/0177-curriculum-subjects-for-teaching-schedules.md)). Checked the North branch's class 9 in the browser. All 927 tests and Pint passed. All 30 schedule tests passed with School disabled.
 - 2026-12-02 — Renamed the create-class toggle to «تابع برنامهٔ درسی رسمی» to indicate that the class follows its grade's standard curriculum.
 - 2026-12-02 — Grouped term dates and school fields earlier in the class form and removed the grade help text. Checked the North branch's create modal on desktop and at 390 px. All 19 targeted tests and Pint passed.

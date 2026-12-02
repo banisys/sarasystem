@@ -91,13 +91,14 @@ class GradeResource extends Resource
                 EditAction::make(),
                 DeleteAction::make()
                     ->visible(fn (Grade $record): bool => ! self::isUsed($record))
-                    ->modalDescription('پایه‌ای که کلاس یا پرونده‌ای با آن هست حذف نمی‌شود.'),
+                    ->modalDescription('پایه‌ای که کلاس، طرح درس یا پروندهٔ تحصیلی دارد حذف نمی‌شود.'),
             ]);
     }
 
     private static function isUsed(Grade $grade): bool
     {
         return DB::table('school_classroom_grades')->where('grade_id', $grade->getKey())->exists()
+            || DB::table('school_teaching_plan_grades')->where('grade_id', $grade->getKey())->exists()
             || DB::table('school_enrollments')->where('grade_id', $grade->getKey())->exists();
     }
 

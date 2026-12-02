@@ -55,6 +55,7 @@ class TeachingPlansTable
                     ->modalSubmitAction(false)
                     ->modalCancelActionLabel('بستن'),
                 EditAction::make()
+                    ->databaseTransaction()
                     ->modalWidth('4xl'),
                 DeleteAction::make()
                     ->visible(fn (TeachingPlan $record): bool => $record->schedules_count === 0)

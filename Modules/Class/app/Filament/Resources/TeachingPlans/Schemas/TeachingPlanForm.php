@@ -10,6 +10,7 @@ use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Schema;
 use Modules\Class\Models\Subject;
 use Modules\Class\Models\TeachingPlan;
+use Modules\Class\Support\TeachingPlanCurriculum;
 
 /**
  * A plan and its topics in order; the order is the order sessions get them.
@@ -18,6 +19,15 @@ class TeachingPlanForm
 {
     public static function configure(Schema $schema): Schema
     {
+        $subject = Select::make('subject_id')
+            ->label('درس')
+            ->helperText('در برنامه‌ی همین درس پیشنهاد می‌شود؛ خالی یعنی برای همه.')
+            ->options(fn (?TeachingPlan $record): array => Subject::options($record?->subject_id))
+            ->searchable();
+        $subjectFields = app()->bound(TeachingPlanCurriculum::class)
+            ? app(TeachingPlanCurriculum::class)->fields($subject)
+            : [$subject];
+
         return $schema
             ->components([
                 TextInput::make('title')
@@ -25,11 +35,7 @@ class TeachingPlanForm
                     ->placeholder('مثلاً: ریاضی هفتم، English Elementary - Book 1')
                     ->required()
                     ->maxLength(255),
-                Select::make('subject_id')
-                    ->label('درس')
-                    ->helperText('در برنامه‌ی همین درس پیشنهاد می‌شود؛ خالی یعنی برای همه.')
-                    ->options(fn (?TeachingPlan $record): array => Subject::options($record?->subject_id))
-                    ->searchable(),
+                ...$subjectFields,
                 Textarea::make('description')
                     ->label('توضیحات')
                     ->rows(2)

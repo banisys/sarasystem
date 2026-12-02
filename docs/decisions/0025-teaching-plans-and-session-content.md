@@ -26,6 +26,7 @@ It hands the plans out to future sessions once, in order (`ScheduleSessionsBuild
 ## Decision
 - **Tables:**
   - `class_teaching_plans` (`TeachingPlan`): primary tenant; title, optional subject, active.
+  - School provides official curriculum selection on the plan form ([ADR 0178](0178-official-curriculum-in-teaching-plans.md)).
   - `class_plan_topics` (`PlanTopic`): order, title, description, sessions it takes.
   - `class_schedules.teaching_plan_id`: the plan a schedule follows.
   - `class_sessions`: `covered_topic_ids`, `summary`, `homework`, `homework_due_on`, `content_recorded_by_id` / `_at`, and the medialibrary collection `materials`.
