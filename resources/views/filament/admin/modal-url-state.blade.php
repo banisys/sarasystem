@@ -26,12 +26,11 @@
 
         function describe(modal) {
             const dialog = modalWindow(modal);
-            const size = dialog?.matches('[x-data="adminModalResize"]') ? Alpine.$data(dialog).modalSize : null;
             const canFullscreen = !!dialog?.querySelector(':scope > .fi-modal-header > .fi-modal-fullscreen-btn');
             const partial = modal.getAttribute('wire:partial');
 
             if (!partial?.startsWith('action-modals.')) {
-                return { id: modal.id, index: modal.id ? null : staticModals().indexOf(modal), size, canFullscreen };
+                return { id: modal.id, index: modal.id ? null : staticModals().indexOf(modal), canFullscreen };
             }
 
             const root = modal.closest(componentSelector);
@@ -45,7 +44,26 @@
                 ? Object.fromEntries(selectionFields.map(field => [field, wire.$get(field)]))
                 : null;
             const selectionScope = selection?.isTrackingDeselectedTableRecords ? bulkSelectionScope(wire) : null;
-            return { component: componentPath(root), actions, selection, selectionScope, size, canFullscreen };
+            return { component: componentPath(root), actions, selection, selectionScope, canFullscreen };
+        }
+
+        function signedInAccount() {
+            return document.querySelector('[data-admin-modal-account]')?.dataset.adminModalAccount;
+        }
+
+        function sizePreferenceKey(modal) {
+            const account = signedInAccount();
+            if (!account || !modal) return null;
+
+            const state = describe(modal);
+            if (!state) return null;
+
+            const identity = state.actions
+                ? [state.component, state.actions.map(({ name, context }) => [
+                    name, context?.schemaComponent ?? null, !!context?.table, !!context?.bulk,
+                ])]
+                : [modal.dataset.adminModal, state.id || state.index];
+            return `admin-modal-size.${account}.${location.pathname}.${JSON.stringify(identity)}`;
         }
 
         function bulkSelectionScope(wire) {
@@ -140,7 +158,7 @@
                 const restored = current.open.at(-1);
                 if (page === current && state.size && restored) {
                     const dialog = modalWindow(restored);
-                    if (dialog?.matches('[x-data="adminModalResize"]')) Alpine.$data(dialog).modalSize = state.size;
+                    if (dialog?.matches('[x-data="adminModalResize"]')) Alpine.$data(dialog).restoreSessionSize(state.size);
                 }
             } finally {
                 current.restoring = false;
@@ -150,7 +168,7 @@
 
         function startPage() {
             stopPage();
-            const account = document.querySelector('[data-admin-modal-account]')?.dataset.adminModalAccount;
+            const account = signedInAccount();
             if (!account) return;
 
             const path = location.pathname;
@@ -195,7 +213,7 @@
             page = null;
         }
 
-        window.adminModalUrl = { update, visibilityChanged };
+        window.adminModalUrl = { update, visibilityChanged, sizePreferenceKey };
         document.addEventListener('livewire:navigating', stopPage);
         document.addEventListener('livewire:navigated', startPage);
     })();

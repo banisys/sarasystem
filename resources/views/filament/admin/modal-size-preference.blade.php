@@ -1,4 +1,4 @@
-{{-- Whether this user's modals open full screen (ADR 0060), shared by every modal on the page. --}}
+{{-- Fullscreen and window size preferences for admin modals (ADRs 0060 and 0176). --}}
 <script>
     document.addEventListener('alpine:init', () => {
         const storageKey = @json('admin-modal-fullscreen.'.auth()->id());
@@ -15,14 +15,53 @@
 
         window.Alpine.data('adminModalResize', () => ({
             modalSize: null,
+            sizePreferenceKey: null,
             resizeDrag: null,
             resizeCursor: null,
 
             init() {
                 this.$watch('isWindowVisible', (visible) => {
-                    if (visible) this.modalSize = null;
-                    else this.finishResize();
+                    if (visible) {
+                        const modal = this.$el.closest('[data-admin-modal]');
+                        this.sizePreferenceKey = window.adminModalUrl?.sizePreferenceKey(modal);
+                        this.modalSize = this.readSavedSize();
+                    } else {
+                        this.finishResize();
+                    }
                 });
+            },
+
+            readSavedSize() {
+                if (!this.sizePreferenceKey) return null;
+
+                try {
+                    const size = JSON.parse(localStorage.getItem(this.sizePreferenceKey));
+                    return this.isValidSize(size) ? size : null;
+                } catch {
+                    return null;
+                }
+            },
+
+            isValidSize(size) {
+                return Number.isFinite(size?.width) && size.width > 0
+                    && Number.isFinite(size.height) && size.height > 0;
+            },
+
+            saveSize() {
+                if (!this.sizePreferenceKey || !this.modalSize) return;
+
+                try {
+                    localStorage.setItem(this.sizePreferenceKey, JSON.stringify(this.modalSize));
+                } catch {
+                    // Keep the new size for the current opening when storage is unavailable.
+                }
+            },
+
+            restoreSessionSize(size) {
+                if (this.modalSize || !this.isValidSize(size)) return;
+
+                this.modalSize = size;
+                this.saveSize();
             },
 
             resizeEdges(event, bounds) {
@@ -106,7 +145,7 @@
                 const wasResizing = this.resizeDrag !== null;
                 this.resizeDrag = null;
                 this.resizeCursor = null;
-                if (wasResizing) window.adminModalUrl?.update();
+                if (wasResizing) this.saveSize();
             },
 
             get resizeStyles() {

@@ -16,7 +16,7 @@ Reloading an admin page closed its active dialog. Staff need to return to the sa
 
 The [shared Filament modal view](../../resources/views/vendor/filament/components/modal/index.blade.php) tracks which dialog is open. The [admin URL handler](../../resources/views/filament/admin/modal-url-state.blade.php) replaces the current history entry with an `admin-modal` parameter while the dialog is open and removes it when the last dialog closes. Other query parameters and the page fragment are preserved.
 
-The parameter carries an opaque reference and the windowed or fullscreen mode. The action stack, record context, and window dimensions are stored in the tab's session storage under the signed-in account and page path. Filament mounts each restored action with its URL context flag and runs the normal record and permission checks. Action confirmation still requires the user to submit the modal.
+The parameter carries an opaque reference and the windowed or fullscreen mode. The action stack and record context are stored in the tab's session storage under the signed-in account and page path. Filament mounts each restored action with its URL context flag and runs the normal record and permission checks. Action confirmation still requires the user to submit the modal. Window dimensions are a browser preference ([ADR 0176](0176-remember-admin-modal-dimensions.md)).
 
 ## Consequences
 
