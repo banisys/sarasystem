@@ -145,6 +145,28 @@ html.dark .fi-sidebar .fi-sidebar-item.fi-active > .fi-sidebar-item-btn:dir(rtl)
     box-shadow: inset -3px 0 0 var(--primary-500);
 }
 
+html.dark .fi-input-wrp,
+html.dark .fi-fo-file-upload .filepond--root:not([data-style-panel-layout='compact circle']),
+html.dark .fi-sidebar .fi-nav-search-input {
+    border-radius: 0.25rem;
+}
+
+html.dark :is(.fi-btn, .fi-icon-btn):not(.fi-btn-group > .fi-btn),
+html.dark .fi-btn-group,
+html.dark .fi-sidebar .fi-nav-collapse-all-btn {
+    border-radius: 0.25rem;
+}
+
+html.dark .fi-btn-group > .fi-btn:nth-child(1 of .fi-btn) {
+    border-start-start-radius: 0.25rem;
+    border-end-start-radius: 0.25rem;
+}
+
+html.dark .fi-btn-group > .fi-btn:nth-last-child(1 of .fi-btn) {
+    border-start-end-radius: 0.25rem;
+    border-end-end-radius: 0.25rem;
+}
+
 /* Menu search box, collapse-all button and search-history chips at the top
    of the sidebar (sidebar-nav-search.blade.php): styled like Filament's own
    dark inputs (.fi-input-wrp: white/5 fill, white/20 ring, primary focus
@@ -191,6 +213,10 @@ html.dark .fi-modal .fi-modal-window {
     background-color: rgb(17 25 44 / 0.45);
     backdrop-filter: blur(28px) saturate(160%);
     --tw-ring-color: rgb(255 255 255 / 0.14);
+}
+
+html.dark .fi-modal:not(.fi-modal-slide-over, .fi-modal-fullscreen, .fi-width-screen) > .fi-modal-window-ctn > .fi-modal-window {
+    border-radius: 0.375rem;
 }
 
 /* Sticky header/footer of slide-overs: same tone as the window, so content
