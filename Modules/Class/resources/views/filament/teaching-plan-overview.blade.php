@@ -2,14 +2,14 @@
 @php
     /** @var array $overview */
     $palette = [
-        ['cell' => 'bg-violet-500 text-white', 'soft' => 'bg-violet-50 text-violet-700 ring-violet-200 dark:bg-violet-500/15 dark:text-violet-300 dark:ring-violet-500/30', 'dot' => 'bg-violet-500'],
-        ['cell' => 'bg-sky-500 text-white', 'soft' => 'bg-sky-50 text-sky-700 ring-sky-200 dark:bg-sky-500/15 dark:text-sky-300 dark:ring-sky-500/30', 'dot' => 'bg-sky-500'],
-        ['cell' => 'bg-emerald-500 text-white', 'soft' => 'bg-emerald-50 text-emerald-700 ring-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:ring-emerald-500/30', 'dot' => 'bg-emerald-500'],
-        ['cell' => 'bg-amber-500 text-white', 'soft' => 'bg-amber-50 text-amber-700 ring-amber-200 dark:bg-amber-500/15 dark:text-amber-300 dark:ring-amber-500/30', 'dot' => 'bg-amber-500'],
-        ['cell' => 'bg-rose-500 text-white', 'soft' => 'bg-rose-50 text-rose-700 ring-rose-200 dark:bg-rose-500/15 dark:text-rose-300 dark:ring-rose-500/30', 'dot' => 'bg-rose-500'],
-        ['cell' => 'bg-teal-500 text-white', 'soft' => 'bg-teal-50 text-teal-700 ring-teal-200 dark:bg-teal-500/15 dark:text-teal-300 dark:ring-teal-500/30', 'dot' => 'bg-teal-500'],
-        ['cell' => 'bg-indigo-500 text-white', 'soft' => 'bg-indigo-50 text-indigo-700 ring-indigo-200 dark:bg-indigo-500/15 dark:text-indigo-300 dark:ring-indigo-500/30', 'dot' => 'bg-indigo-500'],
-        ['cell' => 'bg-orange-500 text-white', 'soft' => 'bg-orange-50 text-orange-700 ring-orange-200 dark:bg-orange-500/15 dark:text-orange-300 dark:ring-orange-500/30', 'dot' => 'bg-orange-500'],
+        ['cell' => 'bg-violet-500 text-white', 'dot' => 'bg-violet-500'],
+        ['cell' => 'bg-sky-500 text-white', 'dot' => 'bg-sky-500'],
+        ['cell' => 'bg-emerald-500 text-white', 'dot' => 'bg-emerald-500'],
+        ['cell' => 'bg-amber-500 text-white', 'dot' => 'bg-amber-500'],
+        ['cell' => 'bg-rose-500 text-white', 'dot' => 'bg-rose-500'],
+        ['cell' => 'bg-teal-500 text-white', 'dot' => 'bg-teal-500'],
+        ['cell' => 'bg-indigo-500 text-white', 'dot' => 'bg-indigo-500'],
+        ['cell' => 'bg-orange-500 text-white', 'dot' => 'bg-orange-500'],
     ];
     $color = fn (int $index): array => $palette[$index % count($palette)];
     $plan = $overview['plan'];
@@ -44,7 +44,7 @@
                 @foreach ($overview['topics'] as $index => $topic)
                     <li class="relative">
                         <span class="absolute -start-[2.15rem] top-1.5 flex size-6 items-center justify-center rounded-full text-xs font-bold ring-4 ring-white dark:ring-gray-900 {{ $color($index)['cell'] }}">{{ $topic['number'] }}</span>
-                        <div class="rounded-xl p-3 ring-1 {{ $color($index)['soft'] }}">
+                        <div class="rounded-xl border border-gray-200 p-3 dark:border-white/10">
                             <div class="flex flex-wrap items-center justify-between gap-2">
                                 <span class="font-semibold" dir="auto">{{ $topic['title'] }}</span>
                                 <span class="text-xs">
