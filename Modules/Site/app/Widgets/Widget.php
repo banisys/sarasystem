@@ -7,7 +7,6 @@ use Filament\Forms\Components\Builder\Block;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Component;
-use Filament\Schemas\Components\Fieldset;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\HtmlString;
 use Modules\Site\Models\MenuItem;
@@ -21,6 +20,10 @@ use Modules\Site\Models\Page;
  */
 abstract class Widget
 {
+    private const int MAX_PADDING_PERCENTAGE = 25;
+
+    private const int LEGACY_REFERENCE_WIDTH = 1440;
+
     /**
      * Stored in the page content; never change it once pages use it.
      */
@@ -74,11 +77,15 @@ abstract class Widget
                 Toggle::make('is_visible')
                     ->label('نمایش در سایت')
                     ->default(true),
-                Fieldset::make('فاصله از لبه‌های صفحه')
-                    ->schema([
-                        self::paddingField('padding_right', 'فاصله از راست'),
-                        self::paddingField('padding_left', 'فاصله از چپ'),
-                    ]),
+                TextInput::make('padding_percentage')
+                    ->label('فاصله از لبه‌های صفحه')
+                    ->numeric()
+                    ->minValue(0)
+                    ->maxValue(self::MAX_PADDING_PERCENTAGE)
+                    ->default(0)
+                    ->suffix('٪')
+                    ->helperText('درصدی از عرض صفحه برای هر طرف')
+                    ->dehydrateStateUsing(self::validatedPaddingPercentage(...)),
                 ...static::schema(),
             ])
             // Filament edits blocks in a modal only when they have a preview;
@@ -86,18 +93,30 @@ abstract class Widget
             ->preview('site::filament.widget-preview');
     }
 
-    private static function paddingField(string $name, string $label): TextInput
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    public static function paddingPercentage(array $data): float
     {
-        return TextInput::make($name)
-            ->label($label)
-            ->integer()
-            ->minValue(0)
-            ->default(0)
-            ->suffix('پیکسل')
-            ->dehydrateStateUsing(self::paddingInPixels(...));
+        if (array_key_exists('padding_percentage', $data)) {
+            return self::validatedPaddingPercentage($data['padding_percentage']);
+        }
+
+        $maxPixels = self::LEGACY_REFERENCE_WIDTH * self::MAX_PADDING_PERCENTAGE / 100;
+        $left = min($maxPixels, self::legacyPaddingInPixels($data['padding_left'] ?? null));
+        $right = min($maxPixels, self::legacyPaddingInPixels($data['padding_right'] ?? null));
+
+        return round(($left + $right) / 2 / self::LEGACY_REFERENCE_WIDTH * 100, 2);
     }
 
-    public static function paddingInPixels(mixed $state): int
+    private static function validatedPaddingPercentage(mixed $state): float
+    {
+        return filter_var($state, FILTER_VALIDATE_FLOAT, [
+            'options' => ['min_range' => 0, 'max_range' => self::MAX_PADDING_PERCENTAGE],
+        ]) ?: 0.0;
+    }
+
+    private static function legacyPaddingInPixels(mixed $state): int
     {
         return filter_var($state, FILTER_VALIDATE_INT, [
             'options' => ['min_range' => 0],

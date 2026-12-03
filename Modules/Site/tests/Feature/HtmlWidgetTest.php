@@ -50,7 +50,7 @@ class HtmlWidgetTest extends TestCase
         Page::factory()->for($tenant)->create([
             'path' => '/about-us',
             'content' => [
-                ['type' => 'html', 'data' => ['title' => 'معرفی', 'show_title' => true, 'is_visible' => true, 'html' => '<p>اول</p><script>alert(1)</script>']],
+                ['type' => 'html', 'data' => ['title' => 'معرفی', 'show_title' => true, 'is_visible' => true, 'padding_left' => 72, 'padding_right' => 144, 'html' => '<p>اول</p><script>alert(1)</script>']],
                 ['type' => 'removed-widget', 'data' => []],
                 ['type' => 'html', 'data' => ['title' => 'پنهان', 'is_visible' => false, 'html' => '<p>مخفی</p>']],
                 ['type' => 'html', 'data' => ['title' => 'بی‌عنوان در سایت', 'show_title' => false, 'html' => '<p>دوم</p>']],
@@ -62,8 +62,8 @@ class HtmlWidgetTest extends TestCase
             ->assertInertia(fn (AssertableInertia $page) => $page
                 ->component('Site::Page')
                 ->where('widgets', [
-                    ['component' => 'Html', 'title' => 'معرفی', 'paddingLeft' => 0, 'paddingRight' => 0, 'props' => ['html' => '<p>اول</p>']],
-                    ['component' => 'Html', 'title' => null, 'paddingLeft' => 0, 'paddingRight' => 0, 'props' => ['html' => '<p>دوم</p>']],
+                    ['component' => 'Html', 'title' => 'معرفی', 'paddingPercentage' => 7.5, 'props' => ['html' => '<p>اول</p>']],
+                    ['component' => 'Html', 'title' => null, 'paddingPercentage' => 0, 'props' => ['html' => '<p>دوم</p>']],
                 ]));
     }
 
@@ -94,7 +94,7 @@ class HtmlWidgetTest extends TestCase
         Livewire::test(PageBuilder::class, ['record' => $page->getRouteKey()])
             ->callAction(
                 TestAction::make('add')->schemaComponent('content')->arguments(['block' => 'html']),
-                ['title' => 'خوش‌آمد', 'show_title' => true, 'is_visible' => true, 'padding_left' => '48', 'html' => '<p onclick="x()">خوش آمدید</p>'],
+                ['title' => 'خوش‌آمد', 'show_title' => true, 'is_visible' => true, 'padding_percentage' => '4.5', 'html' => '<p onclick="x()">خوش آمدید</p>'],
             )
             ->assertHasNoActionErrors()
             ->call('save')
@@ -102,7 +102,7 @@ class HtmlWidgetTest extends TestCase
 
         $this->assertEquals([['type' => 'html', 'data' => [
             'title' => 'خوش‌آمد', 'show_title' => true, 'is_visible' => true,
-            'padding_left' => 48, 'padding_right' => 0, 'html' => '<p>خوش آمدید</p>',
+            'padding_percentage' => 4.5, 'html' => '<p>خوش آمدید</p>',
         ]]], $page->fresh()->content);
     }
 
@@ -162,13 +162,13 @@ class HtmlWidgetTest extends TestCase
         $this->assertFalse($page->fresh()->content[0]['data']['is_visible']);
     }
 
-    public function test_widgets_saved_before_the_common_fields_open_visible_and_titled(): void
+    public function test_older_widgets_open_visible_and_titled_and_save_their_spacing_as_a_percentage(): void
     {
         $tenant = Tenant::factory()->create();
         $this->actingInPanel(User::factory()->superAdmin()->create(), $tenant);
         $page = Page::factory()->for($tenant)->create(['content' => [
             ['type' => 'html', 'data' => ['html' => '<p>قدیمی</p>']],
-            ['type' => 'html', 'data' => ['html' => '<p>دومی</p>']],
+            ['type' => 'html', 'data' => ['html' => '<p>دومی</p>', 'padding_left' => 72, 'padding_right' => 144]],
         ]]);
 
         Livewire::test(PageBuilder::class, ['record' => $page->getRouteKey()])
@@ -181,9 +181,9 @@ class HtmlWidgetTest extends TestCase
             ->call('save')
             ->assertHasNoFormErrors();
 
-        $this->assertEquals(
-            ['title' => 'HTML', 'show_title' => false, 'is_visible' => true, 'padding_left' => 0, 'padding_right' => 0, 'html' => '<p>قدیمی</p>'],
-            $page->fresh()->content[0]['data'],
-        );
+        $this->assertEquals([
+            ['title' => 'HTML', 'show_title' => false, 'is_visible' => true, 'padding_percentage' => 0, 'html' => '<p>قدیمی</p>'],
+            ['title' => 'HTML', 'show_title' => false, 'is_visible' => true, 'padding_percentage' => 7.5, 'html' => '<p>دومی</p>'],
+        ], array_column($page->fresh()->content, 'data'));
     }
 }
