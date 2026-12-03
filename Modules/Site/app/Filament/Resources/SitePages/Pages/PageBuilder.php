@@ -5,6 +5,7 @@ namespace Modules\Site\Filament\Resources\SitePages\Pages;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Builder;
 use Filament\Resources\Pages\EditRecord;
+use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Contracts\Support\Htmlable;
@@ -33,23 +34,26 @@ class PageBuilder extends EditRecord
     public function form(Schema $schema): Schema
     {
         return $schema->components([
-            Builder::make('content')
-                ->hiddenLabel()
-                ->blocks(Widgets::blocks())
-                ->addActionLabel('افزودن ویجت')
-                // Adding and editing a widget happen in a modal only: the
-                // list shows each widget's header (title, actions) and no
-                // body, so there is nothing to fold or expand.
-                ->blockPreviews()
-                ->extraAttributes(['class' => '[&_.fi-fo-builder-item-content]:hidden'])
-                // No «درج» (insert between) button on hover; new widgets go at the end.
-                ->addBetweenAction(fn (Action $action): Action => $action->hidden())
-                ->blockNumbers(false)
-                ->extraItemActions([
-                    self::toggleVisibilityAction(),
-                ])
-                ->default([])
-                ->columnSpanFull(),
+            Section::make('ویجت‌های صفحه')
+                ->columnSpanFull()
+                ->schema([
+                    Builder::make('content')
+                        ->hiddenLabel()
+                        ->blocks(Widgets::blocks())
+                        ->addActionLabel('افزودن ویجت')
+                        // Adding and editing a widget happen in a modal only: the
+                        // list shows each widget's header (title, actions) and no
+                        // body, so there is nothing to fold or expand.
+                        ->blockPreviews()
+                        ->extraAttributes(['class' => '[&_.fi-fo-builder-item-content]:hidden'])
+                        // No «درج» (insert between) button on hover; new widgets go at the end.
+                        ->addBetweenAction(fn (Action $action): Action => $action->hidden())
+                        ->blockNumbers(false)
+                        ->extraItemActions([
+                            self::toggleVisibilityAction(),
+                        ])
+                        ->default([]),
+                ]),
         ]);
     }
 

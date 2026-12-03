@@ -24,6 +24,8 @@ Defining scope of the redesign: which LMS features to keep, drop and add.
 - Real SMS provider driver (choose provider: Kavenegar / Ghasedak / …; credentials from the user).
 
 ## Done
+- 2026-12-03 — Placed the page builder’s widget list and add control in the «ویجت‌های صفحه» section.
+- 2026-12-03 — Removed the section cards from the site page creation modal.
 - 2026-12-03 — Moved site page creation into a modal on the page list and removed the standalone create route.
 - 2026-12-03 — Grouped the site page create and edit form into «مشخصات صفحه» and «انتشار».
 - 2026-12-03 — Removed the existing employee and learner contracts tab from the backlog and updated [ADR 0020](decisions/0020-contracts.md) to reflect it.

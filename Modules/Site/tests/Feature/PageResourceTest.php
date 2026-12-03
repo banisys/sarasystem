@@ -71,8 +71,9 @@ class PageResourceTest extends TestCase
 
         Livewire::test(ListPages::class)
             ->mountAction('create')
-            ->assertMountedActionModalSee('مشخصات صفحه')
-            ->assertMountedActionModalSee('انتشار')
+            ->assertMountedActionModalDontSee('مشخصات صفحه')
+            ->assertMountedActionModalDontSee('انتشار')
+            ->assertMountedActionModalSee('منتشر شده')
             ->assertActionDataSet(['tenant_id' => $this->tenant->id])
             ->fillForm(['title' => 'درباره‌ی ما', 'path' => 'About-Us/', 'is_published' => true])
             ->callMountedAction()
