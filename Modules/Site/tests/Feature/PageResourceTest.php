@@ -8,7 +8,6 @@ use Filament\Actions\Testing\TestAction;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Modules\Site\Filament\Resources\SitePages\PageResource;
-use Modules\Site\Filament\Resources\SitePages\Pages\CreatePage;
 use Modules\Site\Filament\Resources\SitePages\Pages\EditPage;
 use Modules\Site\Filament\Resources\SitePages\Pages\ListPages;
 use Modules\Site\Models\Page;
@@ -59,14 +58,25 @@ class PageResourceTest extends TestCase
             ->assertNotFound();
     }
 
+    public function test_the_standalone_create_route_is_unavailable(): void
+    {
+        $this->actingAs($this->editor)
+            ->get(PageResource::getUrl('index', tenant: $this->tenant).'/create')
+            ->assertNotFound();
+    }
+
     public function test_an_editor_creates_a_page_with_a_normalized_path(): void
     {
         $this->actingInPanel($this->editor, $this->tenant);
 
-        Livewire::test(CreatePage::class)
-            ->fillForm(['tenant_id' => $this->tenant->id, 'title' => 'درباره‌ی ما', 'path' => 'About-Us/', 'is_published' => true])
-            ->call('create')
-            ->assertHasNoFormErrors();
+        Livewire::test(ListPages::class)
+            ->mountAction('create')
+            ->assertMountedActionModalSee('مشخصات صفحه')
+            ->assertMountedActionModalSee('انتشار')
+            ->assertActionDataSet(['tenant_id' => $this->tenant->id])
+            ->fillForm(['title' => 'درباره‌ی ما', 'path' => 'About-Us/', 'is_published' => true])
+            ->callMountedAction()
+            ->assertHasNoActionErrors();
 
         $this->assertDatabaseHas('site_pages', ['tenant_id' => $this->tenant->id, 'path' => '/about-us', 'is_published' => true]);
     }
@@ -77,10 +87,9 @@ class PageResourceTest extends TestCase
         $this->actingInPanel($this->editor, $this->tenant);
 
         foreach (['/login', '/'.$this->otherTenant->slug, '/about-us'] as $path) {
-            Livewire::test(CreatePage::class)
-                ->fillForm(['tenant_id' => $this->tenant->id, 'title' => 'x', 'path' => $path])
-                ->call('create')
-                ->assertHasFormErrors(['path']);
+            Livewire::test(ListPages::class)
+                ->callAction('create', data: ['tenant_id' => $this->tenant->id, 'title' => 'x', 'path' => $path])
+                ->assertHasActionErrors(['path']);
         }
     }
 
@@ -91,10 +100,9 @@ class PageResourceTest extends TestCase
 
         $this->assertSame([$this->tenant->id], array_keys(PageResource::creatableTenantOptions()));
 
-        Livewire::test(CreatePage::class)
-            ->fillForm(['tenant_id' => $this->otherTenant->id, 'title' => 'x', 'path' => '/x'])
-            ->call('create')
-            ->assertHasFormErrors(['tenant_id']);
+        Livewire::test(ListPages::class)
+            ->callAction('create', data: ['tenant_id' => $this->otherTenant->id, 'title' => 'x', 'path' => '/x'])
+            ->assertHasActionErrors(['tenant_id']);
 
         $this->assertDatabaseMissing('site_pages', ['path' => '/x']);
     }
@@ -104,10 +112,9 @@ class PageResourceTest extends TestCase
         $admin = User::factory()->superAdmin()->create();
         $this->actingInPanel($admin, $this->tenant);
 
-        Livewire::test(CreatePage::class)
-            ->fillForm(['tenant_id' => $this->otherTenant->id, 'title' => 'x', 'path' => '/x'])
-            ->call('create')
-            ->assertHasNoFormErrors()
+        Livewire::test(ListPages::class)
+            ->callAction('create', data: ['tenant_id' => $this->otherTenant->id, 'title' => 'x', 'path' => '/x'])
+            ->assertHasNoActionErrors()
             ->assertRedirectContains("/cpadmin/{$this->otherTenant->slug}/");
 
         $this->assertDatabaseHas('site_pages', ['tenant_id' => $this->otherTenant->id, 'path' => '/x']);

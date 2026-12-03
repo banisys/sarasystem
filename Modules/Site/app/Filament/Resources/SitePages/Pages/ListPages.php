@@ -5,6 +5,7 @@ namespace Modules\Site\Filament\Resources\SitePages\Pages;
 use Filament\Actions\CreateAction;
 use Filament\Resources\Pages\ListRecords;
 use Modules\Site\Filament\Resources\SitePages\PageResource;
+use Modules\Site\Models\Page;
 
 class ListPages extends ListRecords
 {
@@ -13,7 +14,8 @@ class ListPages extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
-            CreateAction::make(),
+            CreateAction::make()
+                ->successRedirectUrl(fn (Page $record): string => PageResource::getUrl('edit', ['record' => $record], tenant: $record->tenant)),
         ];
     }
 }

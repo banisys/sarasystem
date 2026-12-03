@@ -10,7 +10,6 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
-use Modules\Site\Filament\Resources\SitePages\Pages\CreatePage;
 use Modules\Site\Filament\Resources\SitePages\Pages\EditPage;
 use Modules\Site\Filament\Resources\SitePages\Pages\ListPages;
 use Modules\Site\Filament\Resources\SitePages\Pages\PageBuilder;
@@ -81,7 +80,6 @@ class PageResource extends Resource
     {
         return [
             'index' => ListPages::route('/'),
-            'create' => CreatePage::route('/create'),
             'edit' => EditPage::route('/{record}/edit'),
             'builder' => PageBuilder::route('/{record}/builder'),
         ];
