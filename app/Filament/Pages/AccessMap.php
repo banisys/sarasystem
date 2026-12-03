@@ -14,6 +14,7 @@ use Filament\Support\Icons\Heroicon;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Url;
+use UnitEnum;
 
 /**
  * Super-admin overview of who holds which role in which tenant, across all
@@ -56,6 +57,8 @@ class AccessMap extends Page implements IndependentOfTenant
     public const int MATRIX_ROWS = 200;
 
     protected string $view = 'filament.pages.access-map';
+
+    protected static string|UnitEnum|null $navigationGroup = 'مدیریت سامانه';
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedShare;
 

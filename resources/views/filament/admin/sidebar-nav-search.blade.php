@@ -458,6 +458,7 @@
             });
 
             input.addEventListener('blur', () => addToHistory(input.value));
+            input.addEventListener('sara-navigation-pins-updated', () => filterNav(input.value));
         }
 
         function getGroupLabels() {

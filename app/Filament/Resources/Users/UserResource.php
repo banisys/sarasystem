@@ -17,6 +17,7 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use UnitEnum;
 
 /**
  * Users of the panel's current tenant. Users are global, so the resource is
@@ -28,6 +29,8 @@ class UserResource extends Resource
     protected static ?string $model = User::class;
 
     protected static bool $isScopedToTenant = false;
+
+    protected static string|UnitEnum|null $navigationGroup = 'مدیریت سامانه';
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedUsers;
 

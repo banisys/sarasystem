@@ -27,6 +27,7 @@ use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
 use Filament\Navigation\NavigationGroup;
+use Filament\Navigation\NavigationItem;
 use Filament\Pages\Dashboard;
 use Filament\Panel;
 use Filament\PanelProvider;
@@ -101,6 +102,7 @@ class AdminPanelProvider extends PanelProvider
             ->renderHook(PanelsRenderHook::SIDEBAR_START, fn (): HtmlString => new HtmlString('<div id="sara-sidebar-filter-panels"></div>'))
             // Search box (with history and collapse-all) at the top of the sidebar menu.
             ->renderHook(PanelsRenderHook::SIDEBAR_NAV_START, fn (): View => view('filament.admin.sidebar-nav-search'))
+            ->renderHook(PanelsRenderHook::SIDEBAR_NAV_START, fn (): View => view('filament.admin.sidebar-nav-pins'))
             // "Back to my account" bar while impersonating a user (ADR 0008).
             ->renderHook(PanelsRenderHook::BODY_START, fn (): View => view('filament.admin.impersonation-banner'))
             ->renderHook(PanelsRenderHook::BODY_START, fn (): View => view('filament.admin.disable-native-validation'))
@@ -184,6 +186,7 @@ class AdminPanelProvider extends PanelProvider
                 'کارکنان' => Heroicon::OutlinedIdentification,
                 'کلاس‌ها' => Heroicon::OutlinedCalendarDays,
                 'مدارک' => Heroicon::OutlinedDocumentText,
+                'مدیریت سامانه' => Heroicon::OutlinedCog6Tooth,
                 'مدرسه' => Heroicon::OutlinedBuildingLibrary,
                 'همکاری با ما' => Heroicon::OutlinedBriefcase,
                 'وب‌سایت' => Heroicon::OutlinedGlobeAlt,
@@ -191,6 +194,12 @@ class AdminPanelProvider extends PanelProvider
                 config('sarasystem.learner_plural_label') => Heroicon::OutlinedUserGroup,
                 default => Heroicon::OutlinedFolder,
             });
+        });
+
+        NavigationItem::configureUsing(function (NavigationItem $item): void {
+            $item->extraAttributes(fn (): array => Filament::getCurrentOrDefaultPanel()?->getId() === 'admin' && filled($item->getGroup())
+                ? ['data-nav-pin-key' => hash('sha256', $item->getKey())]
+                : [], merge: true);
         });
 
         // Collapsed repeater / builder items are only known to the browser;

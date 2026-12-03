@@ -16,6 +16,7 @@ use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
 use Illuminate\Support\Collection;
+use UnitEnum;
 
 /**
  * Super-admin list of the installation's modules (features) with a switch for
@@ -26,6 +27,8 @@ class ManageModules extends Page implements HasTable, IndependentOfTenant
     use InteractsWithTable;
 
     protected string $view = 'filament.pages.manage-modules';
+
+    protected static string|UnitEnum|null $navigationGroup = 'مدیریت سامانه';
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedPuzzlePiece;
 

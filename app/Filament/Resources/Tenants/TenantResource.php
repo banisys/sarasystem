@@ -25,6 +25,7 @@ use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Str;
+use UnitEnum;
 
 /**
  * Installation-level list of tenants; super admin only (TenantPolicy).
@@ -35,6 +36,8 @@ class TenantResource extends Resource implements IndependentOfTenant
     protected static ?string $model = Tenant::class;
 
     protected static bool $isScopedToTenant = false;
+
+    protected static string|UnitEnum|null $navigationGroup = 'مدیریت سامانه';
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedBuildingOffice2;
 

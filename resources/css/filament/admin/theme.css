@@ -12,6 +12,67 @@
 
 @source '../../../../resources/views/components/hierarchy-path-separator.blade.php';
 
+.fi-main-sidebar .fi-sidebar-item:has(> .sara-nav-pin) {
+    position: relative;
+}
+
+.fi-main-sidebar.fi-sidebar-open .fi-sidebar-item:has(> .sara-nav-pin) > .fi-sidebar-item-btn {
+    padding-inline-end: 2.5rem;
+}
+
+.fi-main-sidebar .sara-nav-pin {
+    display: none;
+    position: absolute;
+    inset-block-start: 0.25rem;
+    inset-inline-end: 0.25rem;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 0.375rem;
+    color: var(--color-gray-500);
+    cursor: pointer;
+}
+
+.fi-main-sidebar.fi-sidebar-open .sara-nav-pin {
+    display: flex;
+}
+
+.fi-main-sidebar .sara-nav-pin svg {
+    width: 1rem;
+    height: 1rem;
+    pointer-events: none;
+}
+
+.fi-main-sidebar .sara-nav-pin:hover,
+.fi-main-sidebar .sara-nav-pin:focus-visible {
+    background-color: var(--color-gray-200);
+}
+
+.dark .fi-main-sidebar .sara-nav-pin:hover,
+.dark .fi-main-sidebar .sara-nav-pin:focus-visible {
+    background-color: var(--color-gray-700);
+}
+
+.fi-main-sidebar .sara-nav-pin[aria-pressed='true'] {
+    color: var(--color-primary-600);
+}
+
+.dark .fi-main-sidebar .sara-nav-pin {
+    color: var(--color-gray-400);
+}
+
+.dark .fi-main-sidebar .sara-nav-pin[aria-pressed='true'] {
+    color: var(--color-primary-400);
+}
+
+@media (hover: hover) {
+    .fi-main-sidebar .fi-sidebar-item:not(:hover, :focus-within) > .sara-nav-pin {
+        opacity: 0;
+        pointer-events: none;
+    }
+}
+
 html[dir='ltr'] .fi-hierarchy-path-separator {
     rotate: 180deg;
 }

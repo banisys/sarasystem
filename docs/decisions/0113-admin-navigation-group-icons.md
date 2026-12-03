@@ -14,5 +14,5 @@ The LMS sidebar uses one icon per navigation group and bullets for its links. Sa
 Set icons on named admin navigation groups when Filament creates them. Resolve the learners group from the installation's configured label. Filament renders the group icons and expanded sidebar bullets. The admin theme styles links in collapsed group dropdowns with the same bullet colors.
 
 ## Consequences
-Named groups get a group icon in the collapsed sidebar, with their links in a dropdown. Standalone links keep their own icons. Filament continues to discover and order the links users can access.
+Named groups get a group icon in the collapsed sidebar, with their links in a dropdown. Dashboard and pinned shortcuts use their own icons ([ADR 0179](0179-admin-navigation-pins.md)). Filament continues to discover and order the links users can access.
 Sidebar search filters the expanded tree. Collapsing the sidebar shows the group dropdowns even while a search query is retained.

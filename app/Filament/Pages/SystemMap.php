@@ -7,10 +7,13 @@ use App\Filament\Support\IndependentOfTenant;
 use BackedEnum;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
+use UnitEnum;
 
 class SystemMap extends Page implements IndependentOfTenant
 {
     protected string $view = 'filament.pages.system-map';
+
+    protected static string|UnitEnum|null $navigationGroup = 'مدیریت سامانه';
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedMap;
 
