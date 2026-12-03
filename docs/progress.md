@@ -17,13 +17,14 @@ Defining scope of the redesign: which LMS features to keep, drop and add.
 - Step-by-step tutorial (`Tutorial` module, ADR 0040): five scenarios are built. The next planned scenario is «آموزش سازمانی کارکنان». See [scenario designs](tutorial-scenarios.md) for the remaining work.
 
 ## Next
-- Contracts: approval workflow before issuing, the organization's signature, contracts tab on employee / learner pages; later a finance module for installments and payments that attaches to contracts.
+- Contracts: approval workflow before issuing and the organization's signature. A future finance module can attach installments and payments to contracts.
 - Use customizable forms (ADR 0017) in the next forms (e.g. enrollment contracts). Possible additions: file fields, conditional fields.
 - Workflows: cancel / reassign a running case (super admin or workflow owner; from «همه‌ی پرونده‌ها»), per-step deadlines and reminders, attachments on notes.
 - Use workflows for the next approval flows (leave, contracts).
 - Real SMS provider driver (choose provider: Kavenegar / Ghasedak / …; credentials from the user).
 
 ## Done
+- 2026-12-03 — Removed the existing employee and learner contracts tab from the backlog and updated [ADR 0020](decisions/0020-contracts.md) to reflect it.
 - 2026-12-03 — Stopped importing the full progress log into agent sessions, fixed broken local documentation and Element Plus skill links, and removed the obsolete module Vite decision from the backlog ([ADR 0005](decisions/0005-modules.md)).
 - 2026-12-03 — Added a root README with the product scope, Docker setup, local entry points, and links to the developer documentation.
 - 2026-12-03 — Added Persian page help to «مدرسه → پرونده‌های تحصیلی» covering automatic and manual records, filters, promotion, and PDF report cards ([ADR 0065](decisions/0065-page-help.md)).
