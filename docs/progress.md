@@ -23,6 +23,7 @@ Defining scope of the redesign: which LMS features to keep, drop and add.
 - Decide how modules ship Inertia pages (resolver for `Module::Page` names, module Vite configs via `vite-module-loader.js`).
 
 ## Done
+- 2026-12-03 — Added Persian page help to «مدرسه → پرونده‌های تحصیلی» covering automatic and manual records, filters, promotion, and PDF report cards ([ADR 0065](decisions/0065-page-help.md)).
 - 2026-12-03 — Gave the teaching plan overview separate Filament sections for plan details, ordered topics and following classes. Verified desktop and mobile layouts in Chromium. All 4 overview tests passed.
 - 2026-12-03 — Added a branch filter and more space above the following classes on the teaching plan overview page ([ADR 0071](decisions/0071-teaching-plan-overview.md)). Verified the filter and spacing in Chromium. All 4 overview tests and Pint passed.
 - 2026-12-03 — Changed «نمای طرح» to open a dedicated teaching plan page linked from the list ([ADR 0071](decisions/0071-teaching-plan-overview.md)). Verified the link and direct reload in Chromium. All 5 targeted tests and Pint passed.
