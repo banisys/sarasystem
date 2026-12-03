@@ -11,6 +11,11 @@ class ManageCourseCategories extends ListCategoryTree
 {
     protected static string $resource = CourseCategoryResource::class;
 
+    protected function getHeaderActions(): array
+    {
+        return [$this->createAction()->color('gray')];
+    }
+
     protected function categoryTree(): CourseCategoryTree
     {
         return CourseCategoryTree::current(withCourseCounts: true);
