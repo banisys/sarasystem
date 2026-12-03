@@ -38,27 +38,6 @@
     @if ($overview['topics'] === [])
         <p class="rounded-xl border border-dashed border-gray-300 p-6 text-center text-gray-500 dark:border-white/15 dark:text-gray-400">این طرح هنوز سرفصلی ندارد.</p>
     @else
-        {{-- Session map: one cell per session, grouped and coloured by topic. --}}
-        <section class="space-y-2">
-            <h3 class="font-semibold text-gray-900 dark:text-white">نقشه‌ی جلسه‌ها</h3>
-            <p class="text-xs text-gray-500 dark:text-gray-400">هر خانه یک جلسه است، به ترتیب از جلسه‌ی ۱؛ رنگ هر گروه سرفصل آن جلسه‌هاست.</p>
-            <div class="flex flex-wrap gap-x-3 gap-y-3 rounded-xl border border-gray-200 p-3 dark:border-white/10">
-                @foreach ($overview['topics'] as $index => $topic)
-                    <div class="min-w-0 space-y-1" title="{{ $topic['number'] }}. {{ $topic['title'] }}">
-                        <div class="flex max-w-40 items-center gap-1 text-xs font-medium text-gray-600 dark:text-gray-300">
-                            <span class="shrink-0 rounded px-1 {{ $color($index)['soft'] }}">{{ $topic['number'] }}</span>
-                            <span class="truncate" dir="auto">{{ $topic['title'] }}</span>
-                        </div>
-                        <div class="flex flex-wrap gap-1">
-                            @for ($session = $topic['from']; $session <= $topic['to']; $session++)
-                                <span class="flex size-8 items-center justify-center rounded-md text-xs font-semibold {{ $color($index)['cell'] }}">{{ $session }}</span>
-                            @endfor
-                        </div>
-                    </div>
-                @endforeach
-            </div>
-        </section>
-
         {{-- Topics in order, as a path. --}}
         <section class="space-y-2">
             <h3 class="font-semibold text-gray-900 dark:text-white">سرفصل‌ها به ترتیب</h3>

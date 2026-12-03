@@ -11,9 +11,8 @@ use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
-use Illuminate\Contracts\View\View;
+use Modules\Class\Filament\Resources\TeachingPlans\TeachingPlanResource;
 use Modules\Class\Models\TeachingPlan;
-use Modules\Class\Services\TeachingPlanOverview;
 
 class TeachingPlansTable
 {
@@ -49,11 +48,7 @@ class TeachingPlansTable
                     ->label('نمای طرح')
                     ->icon(Heroicon::OutlinedMap)
                     ->color('gray')
-                    ->modalHeading(fn (TeachingPlan $record): string => "نمای طرح درس «{$record->title}»")
-                    ->modalWidth('6xl')
-                    ->modalContent(fn (TeachingPlan $record): View => view('class::filament.teaching-plan-overview', ['overview' => app(TeachingPlanOverview::class)->of($record)]))
-                    ->modalSubmitAction(false)
-                    ->modalCancelActionLabel('بستن'),
+                    ->url(fn (TeachingPlan $record): string => TeachingPlanResource::getUrl('overview', ['record' => $record])),
                 EditAction::make()
                     ->databaseTransaction()
                     ->modalWidth('4xl'),

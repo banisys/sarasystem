@@ -9,6 +9,7 @@ use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
 use Modules\Class\Filament\Resources\TeachingPlans\Pages\ListTeachingPlans;
+use Modules\Class\Filament\Resources\TeachingPlans\Pages\ViewTeachingPlan;
 use Modules\Class\Filament\Resources\TeachingPlans\Schemas\TeachingPlanForm;
 use Modules\Class\Filament\Resources\TeachingPlans\Tables\TeachingPlansTable;
 use Modules\Class\Models\TeachingPlan;
@@ -55,6 +56,7 @@ class TeachingPlanResource extends Resource
     {
         return [
             'index' => ListTeachingPlans::route('/'),
+            'overview' => ViewTeachingPlan::route('/{record}/overview'),
         ];
     }
 }

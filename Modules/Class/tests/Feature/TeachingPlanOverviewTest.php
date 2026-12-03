@@ -5,11 +5,13 @@ namespace Modules\Class\Tests\Feature;
 use App\Models\Tenant;
 use App\Models\User;
 use Carbon\CarbonImmutable;
+use Filament\Actions\Testing\TestAction;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Modules\Class\Enums\Frequency;
 use Modules\Class\Enums\Weekday;
 use Modules\Class\Filament\Resources\TeachingPlans\Pages\ListTeachingPlans;
+use Modules\Class\Filament\Resources\TeachingPlans\TeachingPlanResource;
 use Modules\Class\Models\ClassRole;
 use Modules\Class\Models\Classroom;
 use Modules\Class\Models\ClassSession;
@@ -82,7 +84,7 @@ class TeachingPlanOverviewTest extends TestCase
         $this->assertSame('رضا کریمی', $classes['هفتم الف']['teachers']);
     }
 
-    public function test_the_row_action_shows_the_plan_in_a_modal(): void
+    public function test_the_row_action_opens_a_dedicated_plan_page(): void
     {
         $user = User::factory()->create();
         $this->makeStaff($user, $this->primary);
@@ -90,11 +92,30 @@ class TeachingPlanOverviewTest extends TestCase
         $this->grantRole($user, $this->primary, 'plan_viewer');
         $this->actingInPanel($user, $this->primary);
 
+        $url = TeachingPlanResource::getUrl('overview', ['record' => $this->plan], tenant: $this->primary);
+
         Livewire::test(ListTeachingPlans::class)
-            ->mountTableAction('overview', $this->plan)
-            ->assertMountedActionModalSee([
-                'نمای طرح درس «ریاضی هفتم»', 'نقشه‌ی جلسه‌ها', 'سرفصل 1', 'جلسه‌های 1 تا 2', 'جلسه‌ی 3',
+            ->assertActionHasUrl(TestAction::make('overview')->table($this->plan), $url);
+
+        $this->get($url)
+            ->assertOk()
+            ->assertSee([
+                'نمای طرح درس «ریاضی هفتم»', 'سرفصل‌ها به ترتیب', 'سرفصل 1', 'جلسه‌های 1 تا 2', 'جلسه‌ی 3',
                 'هفتم الف', 'شعبه غرب', 'پیشرفت:', 'هفتم ب', '3 جلسه کم است',
-            ]);
+            ])
+            ->assertDontSee('نقشه‌ی جلسه‌ها');
+    }
+
+    public function test_the_overview_url_requires_access_to_teaching_plans_in_the_primary_tenant(): void
+    {
+        $user = User::factory()->create();
+        $branch = Tenant::factory()->create();
+        $this->makeStaff($user, $this->primary);
+        $this->makeStaff($user, $branch);
+        $this->roleWithPermissions('plan_viewer', ['ViewAny:TeachingPlan']);
+        $this->grantRole($user, $branch, 'plan_viewer');
+
+        $this->actingAs($user)->get(TeachingPlanResource::getUrl('overview', ['record' => $this->plan], tenant: $this->primary))->assertForbidden();
+        $this->get(TeachingPlanResource::getUrl('overview', ['record' => $this->plan], tenant: $branch))->assertForbidden();
     }
 }
