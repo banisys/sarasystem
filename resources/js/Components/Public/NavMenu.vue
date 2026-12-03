@@ -1,39 +1,208 @@
 <script setup>
-// The site header's links (PublicSite::navigationUsing(), e.g. the tenant's
-// menu, ADR 0012): the top level in a row, submenus open on hover/focus,
-// deeper levels indented inside them. Renders its submenus with itself.
+import { reactive, useId } from 'vue';
+import PanelIcon from '@/Components/PanelIcon.vue';
+
 defineOptions({ name: 'NavMenu' });
 
 defineProps({
     // [{title, url (null = no link), new_tab, children: [...]}]
     items: { type: Array, required: true },
     depth: { type: Number, default: 0 },
+    id: { type: String, default: undefined },
 });
+
+const listId = useId();
+const expanded = reactive(new Set());
+
+function toggle(index) {
+    if (expanded.has(index)) {
+        expanded.delete(index);
+    } else {
+        expanded.add(index);
+    }
+}
+
+function positionSubmenu(event) {
+    const item = event.currentTarget;
+    const submenu = item.querySelector(':scope > .site-submenu');
+    if (!submenu || !submenu.offsetWidth) return;
+
+    item.classList.toggle('opens-opposite', Boolean(item.parentElement.closest('li.opens-opposite')));
+    const overflow = () => {
+        const { left, right } = submenu.getBoundingClientRect();
+        return Math.max(0, 8 - left, right - document.documentElement.clientWidth + 8);
+    };
+    const preferredOverflow = overflow();
+
+    if (preferredOverflow > 0) {
+        item.classList.toggle('opens-opposite');
+        if (overflow() >= preferredOverflow) item.classList.toggle('opens-opposite');
+    }
+}
 </script>
 
 <template>
-    <ul
-        :class="
-            depth === 0
-                ? 'flex flex-wrap items-center gap-1'
-                : depth === 1
-                  ? 'invisible absolute start-0 top-full z-20 min-w-48 rounded-xl bg-white p-2 opacity-0 shadow-lg ring-1 ring-gray-100 transition group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100'
-                  : 'mt-1 space-y-1 border-s-2 border-gray-100 ps-4'
-        "
-    >
-        <li v-for="(item, index) in items" :key="index" :class="depth === 0 ? 'group relative' : ''">
-            <a
-                v-if="item.url"
-                :href="item.url"
-                :target="item.new_tab ? '_blank' : null"
-                :rel="item.new_tab ? 'noopener' : null"
-                class="block rounded-lg px-3 py-2 text-sm text-gray-700 transition hover:bg-brand-50 hover:text-brand-700"
-            >
-                {{ item.title }}
-            </a>
-            <span v-else tabindex="0" class="block cursor-default px-3 py-2 text-sm font-medium text-gray-700">{{ item.title }}</span>
+    <ul :id="id" :class="depth === 0 ? 'p-2 lg:flex lg:flex-wrap lg:items-center lg:gap-0.5 lg:p-0' : 'site-submenu'">
+        <li
+            v-for="(item, index) in items"
+            :key="index"
+            class="site-menu-item"
+            :class="{ 'site-menu-root': depth === 0 }"
+            @mouseenter="positionSubmenu"
+            @focusin="positionSubmenu"
+        >
+            <div class="site-menu-row">
+                <a
+                    v-if="item.url"
+                    :href="item.url"
+                    :target="item.new_tab ? '_blank' : null"
+                    :rel="item.new_tab ? 'noopener' : null"
+                    class="site-menu-label"
+                >
+                    {{ item.title }}
+                    <PanelIcon
+                        v-if="item.children.length"
+                        name="chevron-right"
+                        class="site-menu-arrow hidden lg:block"
+                        :class="{ 'rotate-90': depth === 0 }"
+                    />
+                </a>
+                <span
+                    v-else
+                    class="site-menu-label"
+                    :class="{ 'site-menu-heading': item.children.length }"
+                    :tabindex="item.children.length ? 0 : undefined"
+                >
+                    {{ item.title }}
+                    <PanelIcon
+                        v-if="item.children.length"
+                        name="chevron-right"
+                        class="site-menu-arrow"
+                        :class="{ 'rotate-90': depth === 0 }"
+                    />
+                </span>
 
-            <NavMenu v-if="item.children.length" :items="item.children" :depth="depth + 1" />
+                <button
+                    v-if="item.children.length"
+                    type="button"
+                    class="site-menu-label"
+                    :aria-label="item.url ? `زیرمنوی ${item.title}` : undefined"
+                    :aria-controls="`${listId}-${index}`"
+                    :aria-expanded="expanded.has(index)"
+                    @click="toggle(index)"
+                >
+                    <span v-if="!item.url">{{ item.title }}</span>
+                    <PanelIcon
+                        name="chevron-right"
+                        class="site-menu-arrow"
+                        :class="expanded.has(index) ? '-rotate-90' : 'rotate-90'"
+                    />
+                </button>
+            </div>
+
+            <NavMenu
+                v-if="item.children.length"
+                :id="`${listId}-${index}`"
+                :items="item.children"
+                :depth="depth + 1"
+                :class="{ 'site-submenu-expanded': expanded.has(index) }"
+            />
         </li>
     </ul>
 </template>
+
+<style scoped>
+@reference "../../../css/app.css";
+
+.site-menu-row {
+    @apply flex items-center rounded-lg text-slate-700 transition-colors hover:bg-slate-50 hover:text-brand-700 focus-within:text-brand-700;
+}
+
+.site-menu-label {
+    @apply flex min-h-11 flex-1 items-center justify-between gap-2 rounded-lg px-3 py-2 text-start text-sm font-medium focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-600;
+}
+
+.site-menu-row a + button {
+    @apply flex-none px-3;
+}
+
+.site-menu-arrow {
+    @apply size-3 shrink-0 text-slate-400 transition-transform;
+}
+
+.site-submenu {
+    @apply ms-3 hidden border-s-2 border-slate-100 ps-2;
+}
+
+@media (width < 64rem) {
+    .site-menu-heading {
+        @apply hidden;
+    }
+
+    .site-menu-root + .site-menu-root {
+        @apply border-t border-slate-100;
+    }
+
+    .site-submenu-expanded {
+        @apply block;
+    }
+
+    .site-submenu .site-menu-label {
+        @apply text-[13px] font-normal;
+    }
+}
+
+@media (width >= 64rem) {
+    .site-menu-row > button {
+        @apply hidden;
+    }
+
+    .site-menu-item {
+        @apply relative;
+    }
+
+    .site-menu-label {
+        @apply min-h-0 gap-6 text-[13px] wrap-break-word;
+    }
+
+    .site-menu-root > .site-menu-row > .site-menu-label {
+        @apply min-h-10 gap-1 px-2 py-1 xl:gap-1.5 xl:px-3 xl:text-sm;
+    }
+
+    .site-menu-item:is(:hover, :focus-within) > .site-menu-row {
+        @apply bg-brand-50 text-brand-700;
+    }
+
+    .site-menu-root:is(:hover, :focus-within) > .site-menu-row .site-menu-arrow {
+        @apply -rotate-90 text-brand-600;
+    }
+
+    .site-submenu {
+        @apply invisible absolute top-0 start-full z-50 ms-0 block w-max min-w-52 max-w-72 rounded-xl border-0 bg-white bg-clip-padding p-1.5 opacity-0 ring-1 ring-slate-900/5 shadow-lg;
+    }
+
+    .site-menu-root > .site-submenu {
+        @apply start-0 top-full;
+    }
+
+    .site-submenu .site-menu-arrow {
+        @apply rtl:rotate-180;
+    }
+
+    .opens-opposite > .site-submenu {
+        @apply start-auto end-full;
+    }
+
+    .site-menu-root.opens-opposite > .site-submenu {
+        @apply start-auto end-0;
+    }
+
+    .site-submenu .opens-opposite > .site-menu-row .site-menu-arrow {
+        @apply ltr:rotate-180 rtl:rotate-0;
+    }
+
+    .site-menu-item:is(:hover, :focus-within) > .site-submenu {
+        @apply visible opacity-100;
+    }
+}
+</style>

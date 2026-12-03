@@ -24,6 +24,7 @@ Defining scope of the redesign: which LMS features to keep, drop and add.
 - Real SMS provider driver (choose provider: Kavenegar / Ghasedak / …; credentials from the user).
 
 ## Done
+- 2026-12-03 — Adapted the LMS public navigation to SaraSystem ([ADR 0012](decisions/0012-site-menus.md)). The desktop header has dropdowns and nested flyouts, and the mobile menu uses a scrollable accordion. Verified the three submenu levels at 1024 px and 1440 px, keyboard focus, and the mobile panel at 390 px in Chrome. All 21 targeted tests and the build passed.
 - 2026-12-03 — Applied the neutral button style to «افزودن دسته» on the course categories page.
 - 2026-12-03 — Applied the neutral button style to «افزودن آیتم» in the site menu editor.
 - 2026-12-03 — Matched the Course and Exam category trees to the site menu editor with aligned search, drag-and-drop, and sibling positions in the edit dialog ([ADR 0180](decisions/0180-category-tree-ordering.md)). Preserved the existing order when adding Exam positions. Verified the pages and drag target in Chromium, tested each module independently, and passed all 939 tests and the build.
