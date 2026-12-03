@@ -9,7 +9,6 @@ use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Support\Icons\Heroicon;
-use Modules\Site\Models\MenuItem;
 use Modules\Site\Models\Page;
 
 class HeroBannerWidget extends Widget
@@ -127,23 +126,5 @@ class HeroBannerWidget extends Widget
         return $path === self::imageDirectory($page).'/'.$filename && preg_match('~\A'.self::IMAGE_NAME.'\z~', $filename)
             ? $filename
             : null;
-    }
-
-    private static function safeHref(?string $href): ?string
-    {
-        return preg_match(MenuItem::URL_PATTERN, (string) $href) && ! str_contains((string) $href, '\\') ? $href : null;
-    }
-
-    private static function linkField(): TextInput
-    {
-        return TextInput::make('href')
-            ->label('پیوند')
-            ->helperText('مثال: /about-us یا https://example.com')
-            ->maxLength(2048)
-            ->rule(fn (): \Closure => function (string $attribute, mixed $value, \Closure $fail): void {
-                if (self::safeHref($value) === null) {
-                    $fail('آدرس پیوند معتبر نیست.');
-                }
-            });
     }
 }

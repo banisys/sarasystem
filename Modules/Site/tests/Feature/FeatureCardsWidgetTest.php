@@ -1,0 +1,71 @@
+<?php
+
+namespace Modules\Site\Tests\Feature;
+
+use App\Models\Tenant;
+use App\Models\User;
+use Filament\Actions\Testing\TestAction;
+use Filament\Forms\Components\Builder;
+use Filament\Forms\Components\Repeater;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Inertia\Testing\AssertableInertia;
+use Livewire\Livewire;
+use Modules\Site\Filament\Resources\SitePages\PageResource;
+use Modules\Site\Filament\Resources\SitePages\Pages\PageBuilder;
+use Modules\Site\Models\Page;
+use Tests\Concerns\InteractsWithTenants;
+use Tests\TestCase;
+
+class FeatureCardsWidgetTest extends TestCase
+{
+    use InteractsWithTenants, RefreshDatabase;
+
+    public function test_editor_saves_cards_in_order_and_the_public_page_renders_them(): void
+    {
+        Builder::fake();
+        Repeater::fake();
+        $tenant = Tenant::factory()->create();
+        $tenant->makePrimary();
+        $page = Page::factory()->for($tenant)->create(['path' => '/about-us', 'is_published' => true]);
+        $otherPage = Page::factory()->for(Tenant::factory()->create())->create();
+        $this->roleWithPermissions('site_editor', ['ViewAny:Page', 'View:Page', 'Update:Page']);
+        $editor = User::factory()->create();
+        $this->makeStaff($editor, $tenant);
+        $this->grantRole($editor, $tenant, 'site_editor');
+        $this->actingInPanel($editor, $tenant);
+
+        $this->get(PageResource::getUrl('builder', ['record' => $otherPage], tenant: $tenant))
+            ->assertNotFound();
+
+        $cards = [
+            ['title' => 'شروع یادگیری', 'description' => 'دوره‌ها را ببینید.', 'href' => '/courses', 'icon' => 'academic', 'color' => 'teal'],
+            ['title' => 'منابع', 'description' => 'منابع آموزشی', 'href' => null, 'icon' => 'document', 'color' => 'amber'],
+        ];
+        $form = Livewire::test(PageBuilder::class, ['record' => $page->id])
+            ->mountAction(TestAction::make('add')->schemaComponent('content')->arguments(['block' => 'feature-cards']))
+            ->fillForm([
+                'title' => 'معرفی سایت',
+                'heading' => 'آموزش، رشد و موفقیت',
+                'cards' => [[...$cards[0], 'href' => 'javascript:alert(1)'], $cards[1]],
+            ])
+            ->callMountedAction()
+            ->assertHasActionErrors(['cards.0.href']);
+
+        $form->fillForm(['cards' => $cards])
+            ->callMountedAction()
+            ->assertHasNoActionErrors()
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $this->assertEquals($cards, $page->fresh()->content[0]['data']['cards']);
+        $this->get('/about-us')->assertInertia(fn (AssertableInertia $props) => $props
+            ->component('Site::Page')
+            ->where('widgets', [
+                [
+                    'component' => 'FeatureCards',
+                    'title' => null,
+                    'props' => ['heading' => 'آموزش، رشد و موفقیت', 'cards' => $cards],
+                ],
+            ]));
+    }
+}

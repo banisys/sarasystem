@@ -10,7 +10,7 @@ Defining scope of the redesign: which LMS features to keep, drop and add.
 ## In progress
 - Classes (`Class` module, [ADR 0022](decisions/0022-classes.md)): steps 1–5 done (ADR 0022–0026), plus guardians, absence SMS and homework (ADR 0027–0030).
 - School (`School` module, [ADR 0031](decisions/0031-school-structure.md)): stages, curricula and academic records with promotion are implemented. Admission does not set a grade yet. Possible grading extensions in Class include year-final scores («نوبت» formulas, resits), rankings, and the activity notebook.
-- Page builder (`Site` module, ADR 0010/0011): pages and the widget framework done; widget types: HTML and Hero Banner. More widget types next.
+- Page builder (`Site` module, ADR 0010/0011): pages and the widget framework done; widget types: HTML, Hero Banner and feature cards. More widget types next.
 - Online class platforms ([ADR 0073](decisions/0073-online-class-platforms.md)): link, Adobe Connect and Skyroom (ADR 0076) done. A room per class or per session on Adobe Connect (ADR 0074); one reusable room per class on Skyroom. Next: try both API integrations on real servers; recordings and other drivers.
 
 ## Paused
@@ -24,6 +24,7 @@ Defining scope of the redesign: which LMS features to keep, drop and add.
 - Real SMS provider driver (choose provider: Kavenegar / Ghasedak / …; credentials from the user).
 
 ## Done
+- 2026-12-03 — Added the feature cards widget based on the LMS homepage section below the hero. Its heading, card details, icons, colors and order are editable. Verified the picker and desktop and mobile layouts in Chrome. All 56 targeted tests, Pint and the build passed.
 - 2026-12-03 — Added a widget picker and Hero Banner to the site page builder ([ADR 0181](decisions/0181-hero-banner-widget.md)). Editors can insert the banner between widgets, choose the slider side, and upload and order the slides. Verified the picker on the head-office homepage builder in Chrome, and checked both desktop layouts and mobile stacking with sample props. All 55 targeted tests, Pint and the build passed.
 - 2026-12-03 — Adapted the LMS public navigation to SaraSystem ([ADR 0012](decisions/0012-site-menus.md)). The desktop header has dropdowns and nested flyouts, and the mobile menu uses a scrollable accordion. Verified the three submenu levels at 1024 px and 1440 px, keyboard focus, and the mobile panel at 390 px in Chrome. All 21 targeted tests and the build passed.
 - 2026-12-03 — Applied the neutral button style to «افزودن دسته» on the course categories page.

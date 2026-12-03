@@ -2,12 +2,14 @@
 
 namespace Modules\Site\Widgets;
 
+use Closure;
 use Filament\Forms\Components\Builder\Block;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Component;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\HtmlString;
+use Modules\Site\Models\MenuItem;
 use Modules\Site\Models\Page;
 
 /**
@@ -98,5 +100,23 @@ abstract class Widget
             'type' => static::label(),
             'isVisible' => static::isVisible($data),
         ])->render());
+    }
+
+    protected static function safeHref(?string $href): ?string
+    {
+        return preg_match(MenuItem::URL_PATTERN, (string) $href) && ! str_contains((string) $href, '\\') ? $href : null;
+    }
+
+    protected static function linkField(): TextInput
+    {
+        return TextInput::make('href')
+            ->label('پیوند')
+            ->helperText('مثال: /about-us یا https://example.com')
+            ->maxLength(2048)
+            ->rule(fn (): Closure => function (string $attribute, mixed $value, Closure $fail): void {
+                if (self::safeHref($value) === null) {
+                    $fail('آدرس پیوند معتبر نیست.');
+                }
+            });
     }
 }
