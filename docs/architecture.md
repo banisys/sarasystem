@@ -17,7 +17,7 @@ Full list of packages and the reasoning: [ADR 0001](decisions/0001-tech-stack.md
 | Surface | Who | Built with | URL |
 |---|---|---|---|
 | Admin panel | Head office, school management, staff | Filament | `/cpadmin` (same prefix as LMS) |
-| User panel | Students, parents, teachers, supporters | Inertia + Vue | _(TBD)_ |
+| User panel | Students, parents, teachers, supporters | Inertia + Vue | `/profile/dashboard` |
 | Public site | Visitors (school info, registration, blog) | Inertia + Vue | `/` |
 
 ### Admin panel (Filament)

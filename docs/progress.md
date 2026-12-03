@@ -23,6 +23,7 @@ Defining scope of the redesign: which LMS features to keep, drop and add.
 - Decide how modules ship Inertia pages (resolver for `Module::Page` names, module Vite configs via `vite-module-loader.js`).
 
 ## Done
+- 2026-12-03 — Added a root README with the product scope, Docker setup, local entry points, and links to the developer documentation.
 - 2026-12-03 — Added Persian page help to «مدرسه → پرونده‌های تحصیلی» covering automatic and manual records, filters, promotion, and PDF report cards ([ADR 0065](decisions/0065-page-help.md)).
 - 2026-12-03 — Removed colour from the ordered topic cards and kept it on their number badges.
 - 2026-12-03 — Gave the teaching plan overview separate Filament sections for plan details, ordered topics and following classes. Verified desktop and mobile layouts in Chromium. All 4 overview tests passed.
