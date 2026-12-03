@@ -33,8 +33,9 @@
 </div>
 
 <style>
-    .fi-nav-search {
-        padding-block: 0.5rem;
+    .fi-main-sidebar.fi-sidebar-open .fi-sidebar-nav:has(> .fi-nav-search) {
+        padding-block-start: 1rem;
+        row-gap: 1rem;
     }
 
     .fi-nav-search-row {

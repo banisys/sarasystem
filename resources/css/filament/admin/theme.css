@@ -147,6 +147,14 @@ html:not(.dark) .fi-sidebar {
     box-shadow: 0 4px 8px 0 rgba(0, 0, 0, 0.12), 0 2px 4px -1px rgba(0, 0, 0, 0.1);
 }
 
+.fi-main-sidebar .fi-sidebar-nav-groups {
+    @apply gap-y-4;
+}
+
+.fi-main-sidebar .fi-sidebar-group-items {
+    @apply gap-y-0.5;
+}
+
 /* Match the expanded sidebar's bullets in collapsed group dropdowns. */
 .fi-main-sidebar .fi-sidebar-nav-groups > .fi-sidebar-group > .fi-dropdown .fi-dropdown-list-item {
     & > .fi-icon {

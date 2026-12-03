@@ -28,6 +28,8 @@ Defining scope of the redesign: which LMS features to keep, drop and add.
 - 2026-12-03 — Removed the section cards from the site page creation modal.
 - 2026-12-03 — Moved site page creation into a modal on the page list and removed the standalone create route.
 - 2026-12-03 — Grouped the site page create and edit form into «مشخصات صفحه» and «انتشار».
+- 2026-12-03 — Reduced the gaps between admin navigation groups and between items within each group.
+- 2026-12-03 — Adjusted the vertical spacing around the admin menu search.
 - 2026-12-03 — Removed the existing employee and learner contracts tab from the backlog and updated [ADR 0020](decisions/0020-contracts.md) to reflect it.
 - 2026-12-03 — Stopped importing the full progress log into agent sessions, fixed broken local documentation and Element Plus skill links, and removed the obsolete module Vite decision from the backlog ([ADR 0005](decisions/0005-modules.md)).
 - 2026-12-03 — Added a root README with the product scope, Docker setup, local entry points, and links to the developer documentation.
