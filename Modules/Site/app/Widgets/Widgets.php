@@ -3,6 +3,7 @@
 namespace Modules\Site\Widgets;
 
 use Filament\Forms\Components\Builder\Block;
+use Modules\Site\Models\Page;
 
 /**
  * The widget types a page can use (ADR 0011). Add new types here.
@@ -15,6 +16,7 @@ class Widgets
     public static function all(): array
     {
         return collect([
+            HeroBannerWidget::class,
             HtmlWidget::class,
         ])->mapWithKeys(fn (string $widget): array => [$widget::type() => $widget])->all();
     }
@@ -59,22 +61,21 @@ class Widgets
      * Stored content → what the public page renders. Hidden widgets and
      * unknown types (e.g. of a removed widget) are skipped.
      *
-     * @param  list<array{type?: string, data?: array<string, mixed>}>  $content
      * @return list<array{component: string, title: string|null, props: array<string, mixed>}>
      */
-    public static function render(array $content): array
+    public static function render(Page $page): array
     {
         $widgets = static::all();
 
-        return collect($content)
+        return collect($page->content ?? [])
             ->filter(fn (array $item): bool => isset($widgets[$item['type'] ?? '']) && Widget::isVisible($item['data'] ?? []))
-            ->map(function (array $item) use ($widgets): array {
+            ->map(function (array $item) use ($widgets, $page): array {
                 $data = $item['data'] ?? [];
 
                 return [
                     'component' => $widgets[$item['type']]::component(),
                     'title' => ($data['show_title'] ?? false) && filled($data['title'] ?? null) ? $data['title'] : null,
-                    'props' => $widgets[$item['type']]::props($data),
+                    'props' => $widgets[$item['type']]::props($data, $page),
                 ];
             })
             ->values()

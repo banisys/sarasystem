@@ -9,6 +9,7 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Contracts\Support\Htmlable;
+use Modules\Site\Filament\Forms\WidgetBuilder;
 use Modules\Site\Filament\Resources\SitePages\PageResource;
 use Modules\Site\Widgets\Widget;
 use Modules\Site\Widgets\Widgets;
@@ -37,7 +38,7 @@ class PageBuilder extends EditRecord
             Section::make('ویجت‌های صفحه')
                 ->columnSpanFull()
                 ->schema([
-                    Builder::make('content')
+                    WidgetBuilder::make('content')
                         ->hiddenLabel()
                         ->blocks(Widgets::blocks())
                         ->addActionLabel('افزودن ویجت')
@@ -46,8 +47,7 @@ class PageBuilder extends EditRecord
                         // body, so there is nothing to fold or expand.
                         ->blockPreviews()
                         ->extraAttributes(['class' => '[&_.fi-fo-builder-item-content]:hidden'])
-                        // No «درج» (insert between) button on hover; new widgets go at the end.
-                        ->addBetweenAction(fn (Action $action): Action => $action->hidden())
+                        ->addBetweenAction(fn (Action $action): Action => $action->label('درج ویجت در اینجا'))
                         ->blockNumbers(false)
                         ->extraItemActions([
                             self::toggleVisibilityAction(),

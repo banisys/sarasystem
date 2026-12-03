@@ -5,6 +5,7 @@ namespace Modules\Site\Widgets;
 use Filament\Forms\Components\CodeEditor;
 use Filament\Forms\Components\CodeEditor\Enums\Language;
 use Filament\Support\Icons\Heroicon;
+use Modules\Site\Models\Page;
 use Symfony\Component\HtmlSanitizer\HtmlSanitizer;
 use Symfony\Component\HtmlSanitizer\HtmlSanitizerConfig;
 
@@ -47,7 +48,7 @@ class HtmlWidget extends Widget
         ];
     }
 
-    public static function props(array $data): array
+    public static function props(array $data, Page $page): array
     {
         return ['html' => static::sanitize($data['html'] ?? null)];
     }

@@ -53,6 +53,8 @@ class SiteServiceProvider extends ModuleServiceProvider
     {
         parent::boot();
 
+        $this->loadRoutesFrom(module_path('Site', 'routes/web.php'));
+
         // The screens' permissions for the default roles (ADR 0039).
         app(DefaultRoles::class)->grant([
             DefaultRoles::TENANT_MANAGER => [...DefaultRoles::manage('Menu'), ...DefaultRoles::manage('Page')],

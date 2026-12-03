@@ -26,7 +26,7 @@ class SitePageResolver implements PageResolver
         return Inertia::render('Site::Page', [
             ...PublicSite::layoutProps($tenant),
             'page' => $page->only('title', 'path'),
-            'widgets' => Widgets::render($page->content ?? []),
+            'widgets' => Widgets::render($page),
         ])->toResponse(request());
     }
 }

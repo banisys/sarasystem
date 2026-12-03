@@ -8,6 +8,7 @@ use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Component;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\HtmlString;
+use Modules\Site\Models\Page;
 
 /**
  * One kind of building block for a page's content (ADR 0011). A page stores
@@ -48,7 +49,7 @@ abstract class Widget
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>
      */
-    public static function props(array $data): array
+    public static function props(array $data, Page $page): array
     {
         return $data;
     }
