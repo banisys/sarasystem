@@ -23,7 +23,10 @@ class TenantHomeTest extends TestCase
             // The component depends on the modules (a Site home page or the default one).
             ->assertInertia(fn (AssertableInertia $page) => $page
                 ->where('site.tenant.name', 'ستاد')
-                ->where('site.otherTenants', [['name' => 'شعبه غرب', 'url' => url('/west')]]));
+                ->where('site.footer.tenants', [
+                    ['name' => 'ستاد', 'url' => url('/')],
+                    ['name' => 'شعبه غرب', 'url' => url('/west')],
+                ]));
     }
 
     public function test_each_tenant_has_a_home_page_at_its_slug(): void

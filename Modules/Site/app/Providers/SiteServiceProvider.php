@@ -10,6 +10,7 @@ use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Str;
 use Modules\Site\Filament\Actions\ChooseTenantMenuAction;
 use Modules\Site\Models\Page;
+use Modules\Site\Models\SiteFooterSettings;
 use Modules\Site\Models\TenantMenu;
 use Modules\Site\PublicSite\SitePageResolver;
 use Nwidart\Modules\Support\ModuleServiceProvider;
@@ -88,6 +89,7 @@ class SiteServiceProvider extends ModuleServiceProvider
         // tenants list (ADR 0012).
         TenantResource::addRecordActionsUsing('site-menu', fn (): array => [ChooseTenantMenuAction::make()]);
         PublicSite::navigationUsing('site-menu', fn (Tenant $tenant): array => TenantMenu::menuOf($tenant)?->publicItems() ?? []);
+        PublicSite::footerUsing(SiteFooterSettings::current(...));
     }
 
     /**

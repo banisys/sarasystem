@@ -24,6 +24,7 @@ Defining scope of the redesign: which LMS features to keep, drop and add.
 - Real SMS provider driver (choose provider: Kavenegar / Ghasedak / …; credentials from the user).
 
 ## Done
+- 2026-12-04 — Added one editable public-site footer for all branches under «وب‌سایت → پاورقی سایت» ([ADR 0186](decisions/0186-shared-site-footer.md)). Super admins can publish colors, responsive layout, ordered content and links, and visibility. Checked the editor and shared default footer in the browser. All 947 tests, 32 checks with Site disabled, Pint, and the frontend build passed.
 - 2026-12-04 — Matched the FAQ heading size to the feature cards heading and removed the three colored dots. Verified the homepage in Chrome at mobile, tablet and desktop widths. The frontend build passed.
 - 2026-12-04 — Added the five parent FAQ questions and answers from the legacy LMS homepage to the local head-office homepage. Verified the published content in Chrome.
 - 2026-12-04 — Added a reusable FAQ widget with the single-column accordion from the legacy homepage and editable questions and answers ([ADR 0185](decisions/0185-faq-widget.md)). All 50 Site tests, Pint, and the frontend build passed.

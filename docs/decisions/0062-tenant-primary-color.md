@@ -19,7 +19,7 @@ An organization's tenants can address different audiences, e.g. a girls' institu
 - The top strip and the site mark use the tenant colour, so pages without buttons still show it.
 
 ## Consequences
-- Anything rendered inside `PublicLayout` follows the tenant by using `brand-*` instead of `violet-*`. A new shared or public component must do the same.
+- Tenant-branded components inside `PublicLayout` use `brand-*`. The shared footer uses the colors configured for the organization ([ADR 0186](0186-shared-site-footer.md)).
 - The admin panel, the user panel and the login page keep their colours: they are not a tenant's site.
 - HTML written into a Site widget keeps its own colours.
 - Use a dark brand shade or the normal text colour for links on light backgrounds.

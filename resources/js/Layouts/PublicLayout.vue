@@ -3,6 +3,7 @@ import { Link, usePage } from '@inertiajs/vue3';
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import PanelIcon from '@/Components/PanelIcon.vue';
 import NavMenu from '@/Components/Public/NavMenu.vue';
+import SiteFooter from '@/Components/Public/SiteFooter.vue';
 import TutorialBar from '@/Components/TutorialBar.vue';
 import UiButton from '@/Components/Ui/UiButton.vue';
 
@@ -95,20 +96,6 @@ const brandStyle = computed(() => {
             <slot />
         </main>
 
-        <footer class="border-t border-ui-line bg-white">
-            <div class="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-6 text-sm text-ui-muted sm:px-8">
-                <nav v-if="site.otherTenants.length" :aria-label="`سایر ${page.props.tenant.label}‌ها`">
-                    <p class="mb-2 font-semibold text-ui-ink">سایر {{ page.props.tenant.label }}‌ها</p>
-                    <ul class="flex flex-wrap gap-x-4 gap-y-2">
-                        <li v-for="other in site.otherTenants" :key="other.url">
-                            <Link :href="other.url" class="inline-flex min-h-9 items-center underline-offset-4 hover:underline">
-                                {{ other.name }}
-                            </Link>
-                        </li>
-                    </ul>
-                </nav>
-                <p>{{ site.tenant.name }} · {{ page.props.appName }}</p>
-            </div>
-        </footer>
+        <SiteFooter v-if="site.footer.settings.enabled" :footer="site.footer" />
     </div>
 </template>

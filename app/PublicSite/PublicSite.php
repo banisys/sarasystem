@@ -14,6 +14,8 @@ class PublicSite
 {
     public const RESOLVER_TAG = 'public-site.page-resolvers';
 
+    private const FOOTER_SETTINGS = 'public-site.footer-settings';
+
     /**
      * @var array<string, Closure(Tenant): list<array<string, mixed>>>
      */
@@ -30,6 +32,12 @@ class PublicSite
     public static function navigationUsing(string $name, Closure $callback): void
     {
         static::$navigationProviders[$name] = $callback;
+    }
+
+    /** @param Closure(): array<string, mixed> $callback */
+    public static function footerUsing(Closure $callback): void
+    {
+        app()->bind(self::FOOTER_SETTINGS, $callback);
     }
 
     /**
@@ -70,11 +78,11 @@ class PublicSite
     }
 
     /**
-     * Props for the static header and footer (PublicLayout.vue).
+     * Props for the public header and shared footer (PublicLayout.vue).
      *
      * Under "site", because the shared "tenant" prop is the logged-in user's tenant.
      *
-     * @return array{site: array{tenant: array{name: string, url: string, color: array{primary: string, contrast: string}|null}, navigation: list<array<string, mixed>>, otherTenants: list<array{name: string, url: string}>}}
+     * @return array{site: array{tenant: array{name: string, url: string, color: array{primary: string, contrast: string}|null}, navigation: list<array<string, mixed>>, footer: array{settings: array<string, mixed>, tenant_label: string, tenants: list<array{name: string, url: string}>}}}
      */
     public static function layoutProps(?Tenant $tenant): array
     {
@@ -85,9 +93,27 @@ class PublicSite
                 'color' => $tenant?->primary_color === null ? null : ['primary' => $tenant->primary_color, 'contrast' => $tenant->primaryColorContrast()],
             ],
             'navigation' => $tenant === null ? [] : collect(static::$navigationProviders)->flatMap(fn (Closure $callback): array => $callback($tenant))->values()->all(),
-            'otherTenants' => app(HiddenRecords::class)->exclude(Tenant::query()->active()->when($tenant, fn ($query) => $query->whereKeyNot($tenant->getKey())))->orderByDesc('is_primary')->orderBy('name')->get()
-                ->map(fn (Tenant $other): array => ['name' => $other->name, 'url' => self::url($other)])
-                ->all(),
+            'footer' => self::footer(),
         ]];
+    }
+
+    /** @return array{settings: array<string, mixed>, tenant_label: string, tenants: list<array{name: string, url: string}>} */
+    private static function footer(): array
+    {
+        $settings = app()->bound(self::FOOTER_SETTINGS)
+            ? app(self::FOOTER_SETTINGS)
+            : ['enabled' => true, 'show_tenants' => true, 'bottom_text' => config('app.name')];
+
+        $tenants = $settings['enabled'] && $settings['show_tenants']
+            ? app(HiddenRecords::class)->exclude(Tenant::query()->active())->orderByDesc('is_primary')->orderBy('name')->orderBy('id')->get()
+                ->map(fn (Tenant $tenant): array => ['name' => $tenant->name, 'url' => self::url($tenant)])
+                ->all()
+            : [];
+
+        return [
+            'settings' => $settings,
+            'tenant_label' => config('sarasystem.tenant_plural_label'),
+            'tenants' => count($tenants) > 1 ? $tenants : [],
+        ];
     }
 }

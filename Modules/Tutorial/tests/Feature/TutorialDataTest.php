@@ -118,7 +118,7 @@ class TutorialDataTest extends TestCase
         $this->get(route('preregister.create'))->assertInertia(fn (AssertableInertia $page) => $page
             ->where('programs', fn ($programs): bool => collect($programs)->pluck('id')->all() === [$real->id])
             ->where('options.tenants', fn ($tenants): bool => ! collect($tenants)->pluck('id')->contains($branch->id))
-            ->where('site.otherTenants', fn ($tenants): bool => ! collect($tenants)->pluck('name')->contains($branch->name)));
+            ->where('site.footer.tenants', fn ($tenants): bool => ! collect($tenants)->pluck('name')->contains($branch->name)));
 
         $this->actingAs($this->owner)->withSession([TutorialMode::SESSION_KEY => $run->id]);
 
