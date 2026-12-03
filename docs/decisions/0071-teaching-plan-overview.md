@@ -13,9 +13,9 @@ The user asked for an action on «طرح‌های درس» that shows a whole te
 
 ## Decision
 - Row action «نمای طرح» opens the dedicated resource page at `teaching-plans/{record}/overview`. It uses the same primary-tenant and list permission checks as the teaching plan index. Its view is `class::filament.teaching-plan-overview`, and its data comes from [TeachingPlanOverview](../../Modules/Class/app/Services/TeachingPlanOverview.php).
-- **Facts:** subject, number of topics and sessions, classes following it, active or not, description.
+- **«مشخصات طرح درس»:** subject, number of topics and sessions, classes following it, active or not, description.
 - **«سرفصل‌ها به ترتیب»:** a numbered and coloured path of the topics, each with its session count, the sessions it takes («جلسه‌های 1 تا 2») and its description.
-- **«کلاس‌هایی که از این طرح پیروی می‌کنند»:** every class of every tenant with a schedule following the plan (plans are the organization's, ADR 0025). Each shows its tenant, teachers and progress («پیشرفت: X از Y سرفصل», as on a class's «برنامه»), and a bar with a segment per topic, sized by its sessions and coloured when covered. It also shows the schedules' sessions that aren't cancelled and how many were held, with a warning when they are fewer than the plan needs.
+- **«کلاس‌هایی که از این طرح پیروی می‌کنند»:** every class of every tenant with a schedule following the plan (plans are the organization's, ADR 0025). Each shows its tenant, teachers and progress («پیشرفت: X از Y سرفصل», as on a class's «برنامه»), and a bar with a segment per topic, sized by its sessions and coloured when covered. It also shows the schedules' sessions that aren't cancelled and how many were held, with a warning when they are fewer than the plan needs. The branch filter defaults to all branches and lists the branches represented in these classes.
 - Anyone who can see the list can open it; it changes nothing.
 
 ## Consequences

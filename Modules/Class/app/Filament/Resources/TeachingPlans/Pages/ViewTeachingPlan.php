@@ -17,6 +17,8 @@ class ViewTeachingPlan extends Page
 
     protected static ?string $breadcrumb = 'نمای طرح';
 
+    public string $classTenantFilter = '';
+
     public function mount(int|string $record): void
     {
         $this->authorizeAccess();
@@ -35,9 +37,19 @@ class ViewTeachingPlan extends Page
 
     public function content(Schema $schema): Schema
     {
+        $overview = app(TeachingPlanOverview::class)->of($this->getRecord());
+        $classTenants = array_filter(array_column($overview['classes'], 'tenant', 'tenant_id'));
+        $classes = $this->classTenantFilter === ''
+            ? $overview['classes']
+            : array_filter($overview['classes'], fn (array $class): bool => (string) $class['tenant_id'] === $this->classTenantFilter);
+
         return $schema->components([
             View::make('class::filament.teaching-plan-overview')
-                ->viewData(['overview' => app(TeachingPlanOverview::class)->of($this->getRecord())]),
+                ->viewData([
+                    'overview' => $overview,
+                    'classTenants' => $classTenants,
+                    'classes' => $classes,
+                ]),
         ]);
     }
 

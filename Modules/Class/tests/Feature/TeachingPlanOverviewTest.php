@@ -11,6 +11,7 @@ use Livewire\Livewire;
 use Modules\Class\Enums\Frequency;
 use Modules\Class\Enums\Weekday;
 use Modules\Class\Filament\Resources\TeachingPlans\Pages\ListTeachingPlans;
+use Modules\Class\Filament\Resources\TeachingPlans\Pages\ViewTeachingPlan;
 use Modules\Class\Filament\Resources\TeachingPlans\TeachingPlanResource;
 use Modules\Class\Models\ClassRole;
 use Modules\Class\Models\Classroom;
@@ -104,6 +105,24 @@ class TeachingPlanOverviewTest extends TestCase
                 'هفتم الف', 'شعبه غرب', 'پیشرفت:', 'هفتم ب', '3 جلسه کم است',
             ])
             ->assertDontSee('نقشه‌ی جلسه‌ها');
+    }
+
+    public function test_the_branch_filter_only_changes_the_visible_following_classes(): void
+    {
+        $this->actingInPanel(User::factory()->superAdmin()->create(), $this->primary);
+        $west = Tenant::query()->where('name', 'شعبه غرب')->sole();
+        $east = Tenant::query()->where('name', 'شعبه شرق')->sole();
+
+        Livewire::test(ViewTeachingPlan::class, ['record' => $this->plan->getRouteKey()])
+            ->assertSee(['همهٔ شعبه‌ها', 'هفتم الف', 'هفتم ب'])
+            ->set('classTenantFilter', (string) $west->id)
+            ->assertSee(['هفتم الف', 'سرفصل 1'])
+            ->assertDontSee('هفتم ب')
+            ->set('classTenantFilter', (string) $east->id)
+            ->assertSee('هفتم ب')
+            ->assertDontSee('هفتم الف')
+            ->set('classTenantFilter', '')
+            ->assertSee(['هفتم الف', 'هفتم ب']);
     }
 
     public function test_the_overview_url_requires_access_to_teaching_plans_in_the_primary_tenant(): void

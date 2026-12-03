@@ -24,7 +24,7 @@ class TeachingPlanOverview
      *     plan: array{title: string, subject: ?string, description: ?string, is_active: bool},
      *     totals: array{topics: int, sessions: int, classes: int},
      *     topics: list<array{id: int, number: int, title: string, description: ?string, sessions: int, from: int, to: int}>,
-     *     classes: list<array{title: string, tenant: ?string, teachers: string, covered_ids: list<int>, covered: int, sessions: int, held: int}>,
+     *     classes: list<array{title: string, tenant_id: int, tenant: ?string, teachers: string, covered_ids: list<int>, covered: int, sessions: int, held: int}>,
      * }
      */
     public function of(TeachingPlan $plan): array
@@ -66,7 +66,7 @@ class TeachingPlanOverview
      * The classes whose schedules follow the plan, in any tenant.
      *
      * @param  list<int>  $topicIds
-     * @return list<array{title: string, tenant: ?string, teachers: string, covered_ids: list<int>, covered: int, sessions: int, held: int}>
+     * @return list<array{title: string, tenant_id: int, tenant: ?string, teachers: string, covered_ids: list<int>, covered: int, sessions: int, held: int}>
      */
     private function classes(TeachingPlan $plan, array $topicIds): array
     {
@@ -86,6 +86,7 @@ class TeachingPlanOverview
 
             return [
                 'title' => $classroom->title,
+                'tenant_id' => $classroom->tenant_id,
                 'tenant' => $classroom->tenant?->name,
                 'teachers' => $classSchedules->flatMap(fn (ClassSchedule $schedule): Collection => $schedule->teachers)
                     ->unique('id')->map(fn (User $teacher): string => $teacher->name)->join('، '),

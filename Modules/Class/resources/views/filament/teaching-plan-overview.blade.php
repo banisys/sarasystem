@@ -17,30 +17,29 @@
 @endphp
 
 <div class="space-y-6 text-sm">
-    {{-- Facts --}}
-    <div class="space-y-3">
-        <div class="flex flex-wrap gap-2">
-            <span class="rounded-lg bg-gray-100 px-3 py-1.5 text-gray-700 dark:bg-white/10 dark:text-gray-200">درس: <strong>{{ $plan['subject'] ?? 'همه' }}</strong></span>
-            <span class="rounded-lg bg-gray-100 px-3 py-1.5 text-gray-700 dark:bg-white/10 dark:text-gray-200"><strong>{{ $totals['topics'] }}</strong> سرفصل</span>
-            <span class="rounded-lg bg-gray-100 px-3 py-1.5 text-gray-700 dark:bg-white/10 dark:text-gray-200"><strong>{{ $totals['sessions'] }}</strong> جلسه</span>
-            <span class="rounded-lg bg-gray-100 px-3 py-1.5 text-gray-700 dark:bg-white/10 dark:text-gray-200"><strong>{{ $totals['classes'] }}</strong> کلاس پیرو</span>
-            <span @class([
-                'rounded-lg px-3 py-1.5',
-                'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300' => $plan['is_active'],
-                'bg-gray-100 text-gray-500 dark:bg-white/10 dark:text-gray-400' => ! $plan['is_active'],
-            ])>{{ $plan['is_active'] ? 'فعال' : 'غیرفعال' }}</span>
+    <x-filament::section heading="مشخصات طرح درس" heading-tag="h2">
+        <div class="space-y-3">
+            <div class="flex flex-wrap gap-2">
+                <span class="rounded-lg bg-gray-100 px-3 py-1.5 text-gray-700 dark:bg-white/10 dark:text-gray-200">درس: <strong>{{ $plan['subject'] ?? 'همه' }}</strong></span>
+                <span class="rounded-lg bg-gray-100 px-3 py-1.5 text-gray-700 dark:bg-white/10 dark:text-gray-200"><strong>{{ $totals['topics'] }}</strong> سرفصل</span>
+                <span class="rounded-lg bg-gray-100 px-3 py-1.5 text-gray-700 dark:bg-white/10 dark:text-gray-200"><strong>{{ $totals['sessions'] }}</strong> جلسه</span>
+                <span class="rounded-lg bg-gray-100 px-3 py-1.5 text-gray-700 dark:bg-white/10 dark:text-gray-200"><strong>{{ $totals['classes'] }}</strong> کلاس پیرو</span>
+                <span @class([
+                    'rounded-lg px-3 py-1.5',
+                    'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300' => $plan['is_active'],
+                    'bg-gray-100 text-gray-500 dark:bg-white/10 dark:text-gray-400' => ! $plan['is_active'],
+                ])>{{ $plan['is_active'] ? 'فعال' : 'غیرفعال' }}</span>
+            </div>
+            @if (filled($plan['description']))
+                <p class="whitespace-pre-line text-gray-600 dark:text-gray-300">{{ $plan['description'] }}</p>
+            @endif
         </div>
-        @if (filled($plan['description']))
-            <p class="whitespace-pre-line text-gray-600 dark:text-gray-300">{{ $plan['description'] }}</p>
-        @endif
-    </div>
+    </x-filament::section>
 
-    @if ($overview['topics'] === [])
-        <p class="rounded-xl border border-dashed border-gray-300 p-6 text-center text-gray-500 dark:border-white/15 dark:text-gray-400">این طرح هنوز سرفصلی ندارد.</p>
-    @else
-        {{-- Topics in order, as a path. --}}
-        <section class="space-y-2">
-            <h3 class="font-semibold text-gray-900 dark:text-white">سرفصل‌ها به ترتیب</h3>
+    <x-filament::section heading="سرفصل‌ها به ترتیب" heading-tag="h2">
+        @if ($overview['topics'] === [])
+            <p class="rounded-xl border border-dashed border-gray-300 p-6 text-center text-gray-500 dark:border-white/15 dark:text-gray-400">این طرح هنوز سرفصلی ندارد.</p>
+        @else
             <ol class="relative space-y-3 border-s-2 border-gray-200 ps-6 dark:border-white/10">
                 @foreach ($overview['topics'] as $index => $topic)
                     <li class="relative">
@@ -60,52 +59,67 @@
                     </li>
                 @endforeach
             </ol>
-        </section>
-    @endif
+        @endif
+    </x-filament::section>
 
-    {{-- Classes following the plan, each with the topics it covered. --}}
-    <section class="space-y-2">
-        <h3 class="font-semibold text-gray-900 dark:text-white">کلاس‌هایی که از این طرح پیروی می‌کنند</h3>
-        @forelse ($overview['classes'] as $class)
-            <div class="space-y-2 rounded-xl border border-gray-200 p-3 dark:border-white/10">
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                    <div class="flex flex-wrap items-center gap-2">
-                        <span class="font-semibold text-gray-900 dark:text-white">{{ $class['title'] }}</span>
-                        @if ($class['tenant'])
-                            <span class="rounded-full bg-gray-100 px-2 py-0.5 text-xs text-gray-600 dark:bg-white/10 dark:text-gray-300">{{ $class['tenant'] }}</span>
+    <x-filament::section heading="کلاس‌هایی که از این طرح پیروی می‌کنند" heading-tag="h2" class="mt-10">
+        @if ($classTenants !== [])
+            <x-slot name="afterHeader">
+                <x-filament::input.wrapper class="w-full sm:w-56">
+                    <x-filament::input.select wire:model.live="classTenantFilter" aria-label="فیلتر کلاس‌ها بر اساس شعبه">
+                        <option value="">همهٔ شعبه‌ها</option>
+                        @foreach ($classTenants as $tenantId => $tenantName)
+                            <option value="{{ $tenantId }}">{{ $tenantName }}</option>
+                        @endforeach
+                    </x-filament::input.select>
+                </x-filament::input.wrapper>
+            </x-slot>
+        @endif
+
+        <div class="space-y-2">
+            @forelse ($classes as $class)
+                <div class="space-y-2 rounded-xl border border-gray-200 p-3 dark:border-white/10">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="font-semibold text-gray-900 dark:text-white">{{ $class['title'] }}</span>
+                            @if ($class['tenant'])
+                                <span class="rounded-full bg-gray-100 px-2 py-0.5 text-xs text-gray-600 dark:bg-white/10 dark:text-gray-300">{{ $class['tenant'] }}</span>
+                            @endif
+                        </div>
+                        <span class="text-xs text-gray-600 dark:text-gray-300">پیشرفت: <strong>{{ $class['covered'] }}</strong> از {{ $totals['topics'] }} سرفصل</span>
+                    </div>
+
+                    @if ($overview['topics'] !== [])
+                        <div class="flex h-3 gap-0.5 overflow-hidden rounded-full" role="img" aria-label="پیشرفت {{ $class['title'] }}">
+                            @foreach ($overview['topics'] as $index => $topic)
+                                <span
+                                    style="flex-grow: {{ $topic['sessions'] }}"
+                                    title="{{ $topic['number'] }}. {{ $topic['title'] }}{{ in_array($topic['id'], $class['covered_ids'], true) ? ' (تمام شده)' : '' }}"
+                                    @class([
+                                        'basis-0',
+                                        $color($index)['dot'] => in_array($topic['id'], $class['covered_ids'], true),
+                                        'bg-gray-200 dark:bg-white/10' => ! in_array($topic['id'], $class['covered_ids'], true),
+                                    ])
+                                ></span>
+                            @endforeach
+                        </div>
+                    @endif
+
+                    <div class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-600 dark:text-gray-400">
+                        @if (filled($class['teachers']))
+                            <span>مدرس: {{ $class['teachers'] }}</span>
+                        @endif
+                        <span>جلسه‌های برنامه: {{ $class['sessions'] }} (برگزارشده {{ $class['held'] }})</span>
+                        @if ($class['sessions'] < $totals['sessions'])
+                            <span class="text-amber-700 dark:text-amber-400">طرح {{ $totals['sessions'] }} جلسه می‌خواهد؛ {{ $totals['sessions'] - $class['sessions'] }} جلسه کم است.</span>
                         @endif
                     </div>
-                    <span class="text-xs text-gray-600 dark:text-gray-300">پیشرفت: <strong>{{ $class['covered'] }}</strong> از {{ $totals['topics'] }} سرفصل</span>
                 </div>
-
-                @if ($overview['topics'] !== [])
-                    <div class="flex h-3 gap-0.5 overflow-hidden rounded-full" role="img" aria-label="پیشرفت {{ $class['title'] }}">
-                        @foreach ($overview['topics'] as $index => $topic)
-                            <span
-                                style="flex-grow: {{ $topic['sessions'] }}"
-                                title="{{ $topic['number'] }}. {{ $topic['title'] }}{{ in_array($topic['id'], $class['covered_ids'], true) ? ' (تمام شده)' : '' }}"
-                                @class([
-                                    'basis-0',
-                                    $color($index)['dot'] => in_array($topic['id'], $class['covered_ids'], true),
-                                    'bg-gray-200 dark:bg-white/10' => ! in_array($topic['id'], $class['covered_ids'], true),
-                                ])
-                            ></span>
-                        @endforeach
-                    </div>
-                @endif
-
-                <div class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-600 dark:text-gray-400">
-                    @if (filled($class['teachers']))
-                        <span>مدرس: {{ $class['teachers'] }}</span>
-                    @endif
-                    <span>جلسه‌های برنامه: {{ $class['sessions'] }} (برگزارشده {{ $class['held'] }})</span>
-                    @if ($class['sessions'] < $totals['sessions'])
-                        <span class="text-amber-700 dark:text-amber-400">طرح {{ $totals['sessions'] }} جلسه می‌خواهد؛ {{ $totals['sessions'] - $class['sessions'] }} جلسه کم است.</span>
-                    @endif
-                </div>
-            </div>
-        @empty
-            <p class="text-gray-500 dark:text-gray-400">هنوز برنامه‌ی هیچ کلاسی از این طرح پیروی نمی‌کند.</p>
-        @endforelse
-    </section>
+            @empty
+                <p class="text-gray-500 dark:text-gray-400">
+                    {{ $overview['classes'] === [] ? 'هنوز برنامه‌ی هیچ کلاسی از این طرح پیروی نمی‌کند.' : 'در شعبهٔ انتخاب‌شده کلاسی از این طرح پیروی نمی‌کند.' }}
+                </p>
+            @endforelse
+        </div>
+    </x-filament::section>
 </div>

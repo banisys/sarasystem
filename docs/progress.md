@@ -23,6 +23,8 @@ Defining scope of the redesign: which LMS features to keep, drop and add.
 - Decide how modules ship Inertia pages (resolver for `Module::Page` names, module Vite configs via `vite-module-loader.js`).
 
 ## Done
+- 2026-12-03 — Gave the teaching plan overview separate Filament sections for plan details, ordered topics and following classes. Verified desktop and mobile layouts in Chromium. All 4 overview tests passed.
+- 2026-12-03 — Added a branch filter and more space above the following classes on the teaching plan overview page ([ADR 0071](decisions/0071-teaching-plan-overview.md)). Verified the filter and spacing in Chromium. All 4 overview tests and Pint passed.
 - 2026-12-03 — Changed «نمای طرح» to open a dedicated teaching plan page linked from the list ([ADR 0071](decisions/0071-teaching-plan-overview.md)). Verified the link and direct reload in Chromium. All 5 targeted tests and Pint passed.
 - 2026-12-03 — Removed the session map from the teaching plan overview modal. The ordered topics still show their session ranges.
 - 2026-12-03 — Limited official teaching plan subjects to the selected grade and major, or to the grade’s common subjects when it has no majors ([ADR 0178](decisions/0178-official-curriculum-in-teaching-plans.md)). All 15 school structure tests and Pint passed.
