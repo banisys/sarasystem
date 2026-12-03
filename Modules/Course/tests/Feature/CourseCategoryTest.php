@@ -41,7 +41,6 @@ class CourseCategoryTest extends TestCase
             'title' => 'آشنایی با سازمان',
             'alias' => 'آشنایی-با-سازمان',
             'short_description' => 'دوره‌های آغاز به کار',
-            'position' => 7,
             'is_active' => false,
         ];
 
@@ -49,7 +48,7 @@ class CourseCategoryTest extends TestCase
 
         Livewire::test(ManageCourseCategories::class)
             ->mountAction('create', ['parent' => $root->id])
-            ->assertActionDataSet(['parent_id' => $root->id, 'position' => 0, 'is_active' => true])
+            ->assertActionDataSet(['parent_id' => $root->id, 'is_active' => true])
             ->setActionData($data + ['parent_id' => $root->id])
             ->callMountedAction()->assertHasNoActionErrors();
 
@@ -67,7 +66,7 @@ class CourseCategoryTest extends TestCase
             ->set('search', $record->alias)
             ->assertSee($root->title)->assertSee($record->title)->assertSee('غیرفعال')
             ->mountAction('edit', ['category' => $record->id])
-            ->assertActionDataSet($data)
+            ->assertActionDataSet($data + ['display_position' => 1])
             ->assertDontSee('اطلاعات تکمیلی')
             ->setActionData(['parent_id' => null, 'is_active' => true])
             ->callMountedAction()->assertHasNoActionErrors();
@@ -78,6 +77,29 @@ class CourseCategoryTest extends TestCase
         $this->assertSame('fa', $record->locale);
         $this->assertSame('courses.onboarding', $record->translation_key);
         $this->assertSame('blue', $record->metadata->badge->color);
+    }
+
+    public function test_drag_and_edit_dialog_set_the_same_sibling_order(): void
+    {
+        $parent = CourseCategory::factory()->create(['title' => 'آموزش']);
+        $first = CourseCategory::factory()->for($parent, 'parent')->create(['position' => 4]);
+        $second = CourseCategory::factory()->for($parent, 'parent')->create(['position' => 8]);
+
+        $page = Livewire::test(ManageCourseCategories::class)
+            ->call('moveCategory', (string) $second->id, (string) $parent->id, [(string) $second->id, (string) $first->id]);
+
+        $this->assertSame([$second->id, $first->id], $parent->children()->orderBy('position')->pluck('id')->all());
+
+        $page->set('search', $first->title)
+            ->assertDontSeeHtml('x-sortable-group="category-items"')
+            ->call('moveCategory', $first->id, $parent->id, [$first->id, $second->id])
+            ->mountAction('edit', ['category' => $first->id])
+            ->assertActionDataSet(['display_position' => 2])
+            ->setActionData(['display_position' => 1])
+            ->callMountedAction()
+            ->assertHasNoActionErrors();
+
+        $this->assertSame([$first->id, $second->id], $parent->children()->orderBy('position')->pluck('id')->all());
     }
 
     public function test_forged_parents_and_duplicate_aliases_are_rejected(): void

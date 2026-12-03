@@ -14,16 +14,13 @@ trait HasCategoryParent
         }
 
         return $this->getConnection()->transaction(function () use ($options): bool {
-            $connection = $this->getConnection();
             $tree = $this->newModelQuery();
 
             // Serialize moves within a tree so concurrent parent changes cannot form a cycle.
+            $this->lockCategoryTree();
+
             if ($this->categoryTreeIsTenantScoped()) {
-                $tenantId = $this->tenant_id ?? Tenant::current()?->id;
-                $connection->table('tenants')->where('id', $tenantId)->lock('for no key update')->first();
-                $tree->where('tenant_id', $tenantId);
-            } else {
-                $connection->select('select pg_advisory_xact_lock(hashtext(?))', [$this->getTable()]);
+                $tree->where('tenant_id', $this->tenant_id ?? Tenant::current()?->id);
             }
 
             $parents = $tree->pluck('parent_id', 'id')->all();
@@ -43,6 +40,19 @@ trait HasCategoryParent
 
             return parent::save($options);
         });
+    }
+
+    /** Acquire the tree lock inside a transaction before reading or writing its order. */
+    public function lockCategoryTree(): void
+    {
+        $connection = $this->getConnection();
+
+        if ($this->categoryTreeIsTenantScoped()) {
+            $tenantId = $this->tenant_id ?? Tenant::current()?->id;
+            $connection->table('tenants')->where('id', $tenantId)->lock('for no key update')->first();
+        } else {
+            $connection->select('select pg_advisory_xact_lock(hashtext(?))', [$this->getTable()]);
+        }
     }
 
     protected function categoryTreeIsTenantScoped(): bool

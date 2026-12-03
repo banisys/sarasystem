@@ -24,6 +24,7 @@ Defining scope of the redesign: which LMS features to keep, drop and add.
 - Real SMS provider driver (choose provider: Kavenegar / Ghasedak / …; credentials from the user).
 
 ## Done
+- 2026-12-03 — Matched the Course and Exam category trees to the site menu editor with aligned search, drag-and-drop, and sibling positions in the edit dialog ([ADR 0180](decisions/0180-category-tree-ordering.md)). Preserved the existing order when adding Exam positions. Verified the pages and drag target in Chromium, tested each module independently, and passed all 939 tests and the build.
 - 2026-12-03 — Removed the rename action from the site menu items header, widened the search above the tree and added numeric sibling positions alongside drag-and-drop. Verified the layout and input in Chromium. All 17 menu tests and the build passed.
 - 2026-12-03 — Matched the site menu editor to the course category layout with branch cards, connectors and search by title or destination. Verified desktop and mobile layouts, search, editing and drag targets in Chromium. All 15 menu tests and the build passed.
 - 2026-12-03 — Placed the page builder’s widget list and add control in the «ویجت‌های صفحه» section.

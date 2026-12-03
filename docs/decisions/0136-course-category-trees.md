@@ -22,4 +22,4 @@ Course editors use the tree to assign a primary category and further categories 
 
 ## Consequences
 
-Neither module requires the other to manage categories. The legacy drag control maps to numeric display position and the parent picker. The categories and their metadata are managed independently in each branch.
+Neither module requires the other to manage categories. [ADR 0180](0180-category-tree-ordering.md) adds drag-and-drop to the shared tree and defines the edit dialog's display position. [ADR 0145](0145-global-course-module.md) governs course category ownership.

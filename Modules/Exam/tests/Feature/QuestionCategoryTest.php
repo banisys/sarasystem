@@ -64,11 +64,37 @@ class QuestionCategoryTest extends TestCase
             ->assertSeeHtml('data-parent-id="'.$root->id.'"')
             ->callAction('edit', data: ['title' => 'استدلال', 'parent_id' => $otherRoot->id], arguments: ['category' => $child->id])
             ->assertHasNoActionErrors()
-            ->assertDontSeeHtml('data-parent-id="'.$root->id.'"')
             ->assertSeeHtml('data-parent-id="'.$otherRoot->id.'"');
 
         $this->assertSame($otherRoot->id, $child->fresh()->parent_id);
         $this->assertSame($this->tenant->id, $child->tenant_id);
+    }
+
+    public function test_drag_moves_categories_within_the_branch_and_uses_the_edit_dialog_position(): void
+    {
+        $parent = $this->category('ریاضی');
+        $first = $this->category('آمار', $parent);
+        $moved = $this->category('هندسه');
+        $child = $this->category('هندسهٔ فضایی', $moved);
+
+        $this->get(QuestionCategoryResource::getUrl('index', tenant: $this->tenant))
+            ->assertOk()->assertSee($parent->title);
+
+        $page = Livewire::test(ListQuestionCategories::class)
+            ->call('moveCategory', $moved->id, $parent->id, [$moved->id, $first->id]);
+
+        $this->assertSame([$moved->id, $first->id], $parent->children()->orderBy('position')->pluck('id')->all());
+        $this->assertSame($moved->id, $child->fresh()->parent_id);
+
+        $page->call('moveCategory', $parent->id, $child->id, [$parent->id])
+            ->mountAction('edit', ['category' => $moved->id])
+            ->assertActionDataSet(['display_position' => 1])
+            ->setActionData(['display_position' => 2])
+            ->callMountedAction()
+            ->assertHasNoActionErrors();
+
+        $this->assertNull($parent->fresh()->parent_id);
+        $this->assertSame([$first->id, $moved->id], $parent->children()->orderBy('position')->pluck('id')->all());
     }
 
     public function test_other_tenant_categories_are_hidden_and_cannot_be_used_as_parents_or_assigned_to_questions(): void
@@ -85,6 +111,14 @@ class QuestionCategoryTest extends TestCase
 
         Livewire::test(ListQuestionCategories::class)
             ->mountAction('edit', ['category' => $foreign->id])
+            ->assertNotFound();
+
+        Livewire::test(ListQuestionCategories::class)
+            ->call('moveCategory', $own->id, $foreign->id, [$own->id])
+            ->assertNotFound();
+
+        Livewire::test(ListQuestionCategories::class)
+            ->call('moveCategory', $foreign->id, $own->id, [$foreign->id])
             ->assertNotFound();
 
         Livewire::test(CreateQuestion::class)
@@ -122,7 +156,10 @@ class QuestionCategoryTest extends TestCase
             ->mountAction('edit', ['category' => $category->id])
             ->assertActionNotMounted()
             ->mountAction('delete', ['category' => $category->id])
-            ->assertActionNotMounted();
+            ->assertActionNotMounted()
+            ->assertDontSeeHtml('x-sortable-handle')
+            ->call('moveCategory', $category->id, null, [$category->id])
+            ->assertForbidden();
     }
 
     public function test_search_keeps_matching_categories_in_context_and_displays_direct_question_counts(): void

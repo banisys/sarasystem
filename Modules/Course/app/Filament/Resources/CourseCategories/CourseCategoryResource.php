@@ -55,7 +55,6 @@ class CourseCategoryResource extends Resource implements IndependentOfTenant
                     ?? ($record === null ? null : Str::slug($record->title, language: null))),
             TreeSelect::make('parent_id')->label('دستهٔ والد')->placeholder('بدون والد')
                 ->nodes(fn (?CourseCategory $record): array => CourseCategoryTree::current()->nodes($record?->id)),
-            TextInput::make('position')->label('ترتیب نمایش')->integer()->minValue(0)->maxValue(2147483647)->default(0)->required(),
             Textarea::make('short_description')->label('توضیح کوتاه')->rows(4)->maxLength(10000)->columnSpanFull(),
             Toggle::make('is_active')->label('فعال')->default(true)
                 ->helperText('دستهٔ غیرفعال و زیرشاخه‌های آن در فیلتر فهرست عمومی دوره‌ها نمایش داده نمی‌شوند.'),

@@ -10,7 +10,8 @@ class QuestionCategoryTree extends CategoryTree
 {
     public static function current(bool $withQuestionCounts = false): self
     {
-        $query = QuestionCategory::query()->select(['id', 'parent_id', 'title'])->orderBy('title')->orderBy('id');
+        $query = QuestionCategory::query()->select(['id', 'parent_id', 'title'])
+            ->orderBy('position')->orderBy('title')->orderBy('id');
 
         return new self($query->when($withQuestionCounts, fn ($query) => $query->withCount('questions'))->get());
     }
