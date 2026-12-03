@@ -29,7 +29,7 @@ The legacy LMS has a `parent` role and parents' data in the User module; this is
 - **Class module:**
   - `/profile/academic-calendar?for={ward}` and the session pages with `for` show a ward's calendar, sessions, content, homework, materials and the ward's own attendance, read only. A guardian never gets the attendance or content forms through a ward.
   - The side menu gets «تقویم آموزشی {نام}» for each ward in the tenant who is in a class.
-- **Demo:** [GuardianDemoSeeder](../../Modules/Student/database/seeders/GuardianDemoSeeder.php) (in `module:seed Student`) gives the demo students learner rows and links each demo parent to the student with the same last name; principals get the learners permissions.
+- **Demo:** `GuardianDemoSeeder` originally added learner rows and linked demo parents to learners with the same last name. It was removed with the demo seeders on 2026-10-31.
 
 ## Consequences
 - Any module can now ask «who are this user's guardians?» (e.g. absence SMS through `SmsSender` to links with `receives_sms`, or a parent signing a minor's contract).

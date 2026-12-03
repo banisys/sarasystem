@@ -160,10 +160,10 @@ Quick reference to all Element Plus components organized by category.
 
 | Skill | Description |
 |-------|-------------|
-| [element-plus-components](./element-plus-components/SKILL.md) | Detailed component index with navigation |
-| [element-plus-quickstart](./element-plus-quickstart/SKILL.md) | Installation and configuration |
-| [element-plus-theming](./element-plus-theming/SKILL.md) | Theme customization |
-| [element-plus-i18n](./element-plus-i18n/SKILL.md) | Internationalization |
+| [element-plus-components](../element-plus-components/SKILL.md) | Detailed component index with navigation |
+| [element-plus-quickstart](../element-plus-quickstart/SKILL.md) | Installation and configuration |
+| [element-plus-theming](../element-plus-theming/SKILL.md) | Theme customization |
+| [element-plus-i18n](../element-plus-i18n/SKILL.md) | Internationalization |
 
 ---
 

@@ -206,6 +206,6 @@ Element Plus provides a Text component for styled text display:
 
 | Resource | Description |
 |----------|-------------|
-| [Text Component](./components/el-text/SKILL.md) | Text component documentation |
-| [Color Design](./element-plus-design-color/SKILL.md) | Text color variables |
-| [Border Design](./element-plus-design-border/SKILL.md) | Related design specifications |
+| [Text Component](../components/el-text/SKILL.md) | Text component documentation |
+| [Color Design](../element-plus-design-color/SKILL.md) | Text color variables |
+| [Border Design](../element-plus-design-border/SKILL.md) | Related design specifications |

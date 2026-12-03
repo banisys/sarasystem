@@ -9,7 +9,7 @@ This file is loaded into every agent session. Keep it short; details live in `do
 | File | Read it when |
 |---|---|
 | @docs/overview.md | Always — goals, scope, users |
-| @docs/progress.md | Always — current state, what's next, known issues |
+| [docs/progress.md](docs/progress.md) | Always — read the status and next steps at the top, then the recent entries and known issues relevant to your task |
 | [docs/architecture.md](docs/architecture.md) | Touching structure, modules, data flow, infra |
 | [docs/conventions.md](docs/conventions.md) | Writing code — style, naming, commands, testing |
 | [docs/glossary.md](docs/glossary.md) | Meeting a domain term you don't know |
