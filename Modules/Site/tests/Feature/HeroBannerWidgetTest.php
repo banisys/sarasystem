@@ -48,6 +48,7 @@ class HeroBannerWidgetTest extends TestCase
                 'title' => 'بنر صفحه',
                 'heading' => 'به سایت خوش آمدید',
                 'slider_side' => 'right',
+                'padding_left' => '36',
                 'description' => 'متن معرفی',
                 'slides' => [
                     ['image' => [UploadedFile::fake()->image('first.png')], 'alt' => 'تصویر یک'],
@@ -62,18 +63,21 @@ class HeroBannerWidgetTest extends TestCase
         $content = $page->refresh()->content;
         $this->assertSame(['html', 'hero-banner', 'html'], array_column($content, 'type'));
         $this->assertSame('right', $content[1]['data']['slider_side']);
+        $this->assertSame(36, $content[1]['data']['padding_left']);
         $this->assertSame(['تصویر یک', 'تصویر دو'], array_column($content[1]['data']['slides'], 'alt'));
         Storage::disk('local')->assertExists(array_column($content[1]['data']['slides'], 'image'));
 
         Livewire::test(PageBuilder::class, ['record' => $page->id])
             ->callAction(TestAction::make('edit')->schemaComponent('content')->arguments(['item' => '1']), [
                 'description' => 'متن ویرایش‌شده',
+                'padding_right' => '72',
             ])
             ->assertHasNoActionErrors()
             ->call('save')
             ->assertHasNoFormErrors();
 
         $content[1]['data']['description'] = 'متن ویرایش‌شده';
+        $content[1]['data']['padding_right'] = 72;
         $this->assertSame($content, $page->refresh()->content);
     }
 

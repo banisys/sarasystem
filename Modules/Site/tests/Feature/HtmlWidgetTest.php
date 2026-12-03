@@ -62,8 +62,8 @@ class HtmlWidgetTest extends TestCase
             ->assertInertia(fn (AssertableInertia $page) => $page
                 ->component('Site::Page')
                 ->where('widgets', [
-                    ['component' => 'Html', 'title' => 'معرفی', 'props' => ['html' => '<p>اول</p>']],
-                    ['component' => 'Html', 'title' => null, 'props' => ['html' => '<p>دوم</p>']],
+                    ['component' => 'Html', 'title' => 'معرفی', 'paddingLeft' => 0, 'paddingRight' => 0, 'props' => ['html' => '<p>اول</p>']],
+                    ['component' => 'Html', 'title' => null, 'paddingLeft' => 0, 'paddingRight' => 0, 'props' => ['html' => '<p>دوم</p>']],
                 ]));
     }
 
@@ -94,14 +94,15 @@ class HtmlWidgetTest extends TestCase
         Livewire::test(PageBuilder::class, ['record' => $page->getRouteKey()])
             ->callAction(
                 TestAction::make('add')->schemaComponent('content')->arguments(['block' => 'html']),
-                ['title' => 'خوش‌آمد', 'show_title' => true, 'is_visible' => true, 'html' => '<p onclick="x()">خوش آمدید</p>'],
+                ['title' => 'خوش‌آمد', 'show_title' => true, 'is_visible' => true, 'padding_left' => '48', 'html' => '<p onclick="x()">خوش آمدید</p>'],
             )
             ->assertHasNoActionErrors()
             ->call('save')
             ->assertHasNoFormErrors();
 
         $this->assertEquals([['type' => 'html', 'data' => [
-            'title' => 'خوش‌آمد', 'show_title' => true, 'is_visible' => true, 'html' => '<p>خوش آمدید</p>',
+            'title' => 'خوش‌آمد', 'show_title' => true, 'is_visible' => true,
+            'padding_left' => 48, 'padding_right' => 0, 'html' => '<p>خوش آمدید</p>',
         ]]], $page->fresh()->content);
     }
 
@@ -181,7 +182,7 @@ class HtmlWidgetTest extends TestCase
             ->assertHasNoFormErrors();
 
         $this->assertEquals(
-            ['title' => 'HTML', 'show_title' => false, 'is_visible' => true, 'html' => '<p>قدیمی</p>'],
+            ['title' => 'HTML', 'show_title' => false, 'is_visible' => true, 'padding_left' => 0, 'padding_right' => 0, 'html' => '<p>قدیمی</p>'],
             $page->fresh()->content[0]['data'],
         );
     }

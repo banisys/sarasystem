@@ -51,6 +51,8 @@ class Widgets
                     'show_title' => false,
                     'is_visible' => true,
                     ...array_filter($item['data'] ?? [], fn (mixed $value): bool => $value !== null),
+                    'padding_left' => Widget::paddingInPixels($item['data']['padding_left'] ?? null),
+                    'padding_right' => Widget::paddingInPixels($item['data']['padding_right'] ?? null),
                 ];
             }
 
@@ -62,7 +64,7 @@ class Widgets
      * Stored content → what the public page renders. Hidden widgets and
      * unknown types (e.g. of a removed widget) are skipped.
      *
-     * @return list<array{component: string, title: string|null, props: array<string, mixed>}>
+     * @return list<array{component: string, title: string|null, paddingLeft: int, paddingRight: int, props: array<string, mixed>}>
      */
     public static function render(Page $page): array
     {
@@ -76,6 +78,8 @@ class Widgets
                 return [
                     'component' => $widgets[$item['type']]::component(),
                     'title' => ($data['show_title'] ?? false) && filled($data['title'] ?? null) ? $data['title'] : null,
+                    'paddingLeft' => Widget::paddingInPixels($data['padding_left'] ?? null),
+                    'paddingRight' => Widget::paddingInPixels($data['padding_right'] ?? null),
                     'props' => $widgets[$item['type']]::props($data, $page),
                 ];
             })

@@ -5,7 +5,7 @@ import PublicLayout from '@/Layouts/PublicLayout.vue';
 
 const props = defineProps({
     page: { type: Object, required: true },
-    // [{component, title, props}] in page order, visible ones only; see Modules\Site\Widgets\Widgets::render().
+    // Visible widgets in page order from Modules\Site\Widgets\Widgets::render().
     widgets: { type: Array, required: true },
 });
 
@@ -23,16 +23,21 @@ const components = Object.fromEntries(
 <template>
     <Head :title="page.title" />
 
-    <PublicLayout>
-        <article :class="startsWithHero ? 'py-4 sm:py-8' : 'ui-surface px-5 py-7 sm:px-10 sm:py-10'">
-            <h1 :class="startsWithHero ? 'sr-only' : 'text-3xl font-extrabold text-ui-ink sm:text-4xl'">{{ page.title }}</h1>
+    <PublicLayout full-width>
+        <article>
+            <h1 :class="startsWithHero ? 'sr-only' : 'text-3xl font-extrabold wrap-break-word text-ui-ink sm:text-4xl'">{{ page.title }}</h1>
 
-            <div v-if="widgets.length" class="space-y-8" :class="{ 'mt-8': !startsWithHero }">
-                <section v-for="(widget, index) in widgets" :key="index">
-                    <h2 v-if="widget.title" class="mb-3 text-xl font-bold text-ui-ink">{{ widget.title }}</h2>
-                    <component :is="components[widget.component]" v-bind="widget.props" />
-                </section>
-            </div>
+            <section
+                v-for="(widget, index) in widgets"
+                :key="index"
+                :style="{
+                    paddingLeft: `min(${widget.paddingLeft}px, 25%)`,
+                    paddingRight: `min(${widget.paddingRight}px, 25%)`,
+                }"
+            >
+                <h2 v-if="widget.title" class="mb-3 text-xl font-bold wrap-break-word text-ui-ink">{{ widget.title }}</h2>
+                <component :is="components[widget.component]" v-bind="widget.props" />
+            </section>
         </article>
     </PublicLayout>
 </template>

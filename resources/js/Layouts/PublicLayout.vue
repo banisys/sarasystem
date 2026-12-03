@@ -6,6 +6,10 @@ import NavMenu from '@/Components/Public/NavMenu.vue';
 import TutorialBar from '@/Components/TutorialBar.vue';
 import UiButton from '@/Components/Ui/UiButton.vue';
 
+defineProps({
+    fullWidth: { type: Boolean, default: false },
+});
+
 const page = usePage();
 const site = computed(() => page.props.site);
 const user = computed(() => page.props.auth.user);
@@ -83,7 +87,10 @@ const brandStyle = computed(() => {
             </div>
         </header>
 
-        <main class="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-8 sm:py-12">
+        <main
+            class="w-full flex-1"
+            :class="fullWidth ? '' : 'mx-auto max-w-6xl px-4 py-8 sm:px-8 sm:py-12'"
+        >
             <slot />
         </main>
 

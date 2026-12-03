@@ -46,12 +46,14 @@ class FeatureCardsWidgetTest extends TestCase
             ->fillForm([
                 'title' => 'معرفی سایت',
                 'heading' => 'آموزش، رشد و موفقیت',
+                'padding_left' => -1,
+                'padding_right' => '12.5',
                 'cards' => [[...$cards[0], 'href' => 'javascript:alert(1)'], $cards[1]],
             ])
             ->callMountedAction()
-            ->assertHasActionErrors(['cards.0.href']);
+            ->assertHasActionErrors(['cards.0.href', 'padding_left' => 'min', 'padding_right' => 'integer']);
 
-        $form->fillForm(['cards' => $cards])
+        $form->fillForm(['cards' => $cards, 'padding_left' => '24', 'padding_right' => '64'])
             ->callMountedAction()
             ->assertHasNoActionErrors()
             ->call('save')
@@ -64,6 +66,8 @@ class FeatureCardsWidgetTest extends TestCase
                 [
                     'component' => 'FeatureCards',
                     'title' => null,
+                    'paddingLeft' => 24,
+                    'paddingRight' => 64,
                     'props' => ['heading' => 'آموزش، رشد و موفقیت', 'cards' => $cards],
                 ],
             ]));

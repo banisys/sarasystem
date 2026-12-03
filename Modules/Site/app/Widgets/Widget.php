@@ -7,6 +7,7 @@ use Filament\Forms\Components\Builder\Block;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Component;
+use Filament\Schemas\Components\Fieldset;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\HtmlString;
 use Modules\Site\Models\MenuItem;
@@ -16,7 +17,7 @@ use Modules\Site\Models\Page;
  * One kind of building block for a page's content (ADR 0011). A page stores
  * its widgets in order as [{type, data}, ...]; each type has a form (the
  * admin side) and a Vue component Widgets/{Component}.vue (the public side).
- * Every widget also has a title, "show title" and "visible" (common fields).
+ * Common settings cover the title, visibility and horizontal padding.
  */
 abstract class Widget
 {
@@ -73,11 +74,34 @@ abstract class Widget
                 Toggle::make('is_visible')
                     ->label('نمایش در سایت')
                     ->default(true),
+                Fieldset::make('فاصله از لبه‌های صفحه')
+                    ->schema([
+                        self::paddingField('padding_right', 'فاصله از راست'),
+                        self::paddingField('padding_left', 'فاصله از چپ'),
+                    ]),
                 ...static::schema(),
             ])
             // Filament edits blocks in a modal only when they have a preview;
             // the page builder hides it (headers only).
             ->preview('site::filament.widget-preview');
+    }
+
+    private static function paddingField(string $name, string $label): TextInput
+    {
+        return TextInput::make($name)
+            ->label($label)
+            ->integer()
+            ->minValue(0)
+            ->default(0)
+            ->suffix('پیکسل')
+            ->dehydrateStateUsing(self::paddingInPixels(...));
+    }
+
+    public static function paddingInPixels(mixed $state): int
+    {
+        return filter_var($state, FILTER_VALIDATE_INT, [
+            'options' => ['min_range' => 0],
+        ]) ?: 0;
     }
 
     /**

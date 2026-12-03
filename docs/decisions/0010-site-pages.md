@@ -19,6 +19,7 @@ Each tenant needs public pages at addresses it chooses, e.g. `/about-us`. A page
 - **Paths:** `/` or `/seg/seg` with lowercase Latin letters, digits and hyphens; normalized on save (`About-Us/` → `/about-us`). The first segment must not be an app route (`Tenant::routeSlugs()`) or **any** tenant's slug, for every tenant, because any tenant may become primary and serve its pages from the root. In the other direction, the module reserves the first segments of all page paths as tenant slugs (`Tenant::reserveSlugsUsing()`).
 - **Tenant field:** options are the user's panel tenants where they hold `Create:Page` (permissions are per tenant); fixed after creation. The list shows the current tenant's pages only (`BelongsToTenant` scope; Filament's own tenant scoping is off because it would force new pages into the current tenant). After saving, the editor opens in the page’s tenant.
 - **Page form:** «ایجاد صفحه» opens a modal from the page list. The modal displays the shared form fields directly. The edit page groups them into «مشخصات صفحه» and «انتشار».
+- Published Site pages use the full public content width. Editors control left and right spacing in each widget's settings. See [ADR 0182](0182-full-width-site-pages.md).
 
 ## Consequences
 - Unpublished pages can't be previewed yet.
