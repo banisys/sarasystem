@@ -23,6 +23,9 @@ Defining scope of the redesign: which LMS features to keep, drop and add.
 - Decide how modules ship Inertia pages (resolver for `Module::Page` names, module Vite configs via `vite-module-loader.js`).
 
 ## Done
+- 2026-12-03 — Limited official teaching plan subjects to the selected grade and major, or to the grade’s common subjects when it has no majors ([ADR 0178](decisions/0178-official-curriculum-in-teaching-plans.md)). All 15 school structure tests and Pint passed.
+- 2026-12-03 — Renamed the official curriculum toggle in the teaching plan form to «درس رسمی مدارس».
+- 2026-12-03 — Moved subjects and teaching plans into the «درس و طرح درس» admin navigation group.
 - 2026-12-03 — Grouped the remaining standalone admin destinations under «مدیریت سامانه» and added account-specific browser shortcuts below Dashboard ([ADR 0179](decisions/0179-admin-navigation-pins.md)). Verified mouse, keyboard and touch controls in Chromium, including reload, sidebar search and branch switching. All 930 tests, Pint and the frontend build passed.
 - 2026-12-02 — Added major selection to official teaching plans for grades with majors. The subject list shows common and selected-major subjects, and the selected major is restored on edit ([ADR 0178](decisions/0178-official-curriculum-in-teaching-plans.md)). Applied the local migration and checked grade 10 in Chromium. All 929 tests and Pint passed. With School disabled, all 11 teaching plan and class content tests passed.
 - 2026-12-02 — Added «برنامهٔ درسی رسمی» to teaching plans, with dependent stage, grade and subject selection and a stored grade assignment ([ADR 0178](decisions/0178-official-curriculum-in-teaching-plans.md)). Applied the local migration and verified the grade 10 subject list in Chromium. All 929 tests and Pint passed. With School disabled, all 11 teaching plan and class content tests passed.

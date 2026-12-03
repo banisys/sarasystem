@@ -23,7 +23,7 @@ class SchoolTeachingPlanCurriculum implements TeachingPlanCurriculum
 
         return [
             Toggle::make('uses_official_curriculum')
-                ->label('برنامهٔ درسی رسمی')
+                ->label('درس رسمی مدارس')
                 ->inline(false)
                 ->live()
                 ->dehydrated(false)
@@ -112,7 +112,9 @@ class SchoolTeachingPlanCurriculum implements TeachingPlanCurriculum
             return [];
         }
 
-        return array_intersect_key(Subject::options($including), array_fill_keys($grade->curricula()->forMajor($majorId)->pluck('subject_id')->all(), true));
+        $subjectIds = $grade->curricula()->where('major_id', $majorId)->pluck('subject_id')->all();
+
+        return array_intersect_key(Subject::options($including), array_fill_keys($subjectIds, true));
     }
 
     private function selectedGrade(Get $get): ?Grade

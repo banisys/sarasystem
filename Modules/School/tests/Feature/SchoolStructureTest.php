@@ -361,7 +361,7 @@ class SchoolStructureTest extends TestCase
         $this->get(ClassroomResource::getUrl('sessions', ['record' => $classroom], tenant: $this->primary))->assertNotFound();
     }
 
-    public function test_official_teaching_plans_offer_major_subjects_and_restore_the_assignment_on_edit(): void
+    public function test_official_teaching_plans_offer_only_the_selected_grade_and_major_subjects(): void
     {
         $math = Subject::factory()->for($this->primary)->create(['title' => 'هندسه', 'sort' => 1]);
         $common = Subject::factory()->for($this->primary)->create(['title' => 'فارسی', 'sort' => 2]);
@@ -390,12 +390,13 @@ class SchoolStructureTest extends TestCase
             ->callMountedAction()
             ->assertHasActionErrors(['school_major_id' => 'required'])
             ->fillForm(['school_major_id' => $this->math->id])
-            ->assertFormFieldExists('subject_id', fn (Select $field): bool => $field->getOptions() === [$math->id => 'هندسه', $common->id => 'فارسی'])
+            ->assertFormFieldExists('subject_id', fn (Select $field): bool => $field->getOptions() === [$math->id => 'هندسه'])
             ->fillForm(['subject_id' => $biology->id, 'topics' => [['title' => 'مقدمات', 'sessions' => 1]]])
             ->callMountedAction()
             ->assertHasActionErrors(['subject_id' => 'in']);
 
         $this->assertDatabaseMissing(TeachingPlan::class, ['title' => 'هندسه دهم']);
+        $page->fillForm(['subject_id' => $common->id])->callMountedAction()->assertHasActionErrors(['subject_id' => 'in']);
         $page->fillForm(['subject_id' => $math->id])->callMountedAction()->assertHasNoActionErrors();
         $plan = TeachingPlan::query()->where('title', 'هندسه دهم')->sole();
         $this->assertSame($math->id, $plan->subject_id);
@@ -411,7 +412,7 @@ class SchoolStructureTest extends TestCase
             ])
             ->fillForm(['school_major_id' => $science->id])
             ->assertSchemaStateSet(['subject_id' => null])
-            ->assertFormFieldExists('subject_id', fn (Select $field): bool => $field->getOptions() === [$common->id => 'فارسی', $biology->id => 'زیست‌شناسی'])
+            ->assertFormFieldExists('subject_id', fn (Select $field): bool => $field->getOptions() === [$biology->id => 'زیست‌شناسی'])
             ->fillForm(['school_stage_id' => $this->seventh->stage_id])
             ->assertSchemaStateSet(['school_grade_id' => null, 'school_major_id' => null, 'subject_id' => null])
             ->fillForm(['school_grade_id' => $this->seventh->id])

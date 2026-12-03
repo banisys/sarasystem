@@ -185,6 +185,7 @@ class AdminPanelProvider extends PanelProvider
                 'کارتابل' => Heroicon::OutlinedInboxStack,
                 'کارکنان' => Heroicon::OutlinedIdentification,
                 'کلاس‌ها' => Heroicon::OutlinedCalendarDays,
+                'درس و طرح درس' => Heroicon::OutlinedBookOpen,
                 'مدارک' => Heroicon::OutlinedDocumentText,
                 'مدیریت سامانه' => Heroicon::OutlinedCog6Tooth,
                 'مدرسه' => Heroicon::OutlinedBuildingLibrary,

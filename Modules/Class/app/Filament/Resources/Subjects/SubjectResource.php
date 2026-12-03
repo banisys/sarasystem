@@ -30,7 +30,7 @@ class SubjectResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedBookOpen;
 
-    protected static string|UnitEnum|null $navigationGroup = 'کلاس‌ها';
+    protected static string|UnitEnum|null $navigationGroup = 'درس و طرح درس';
 
     protected static ?int $navigationSort = 5;
 
