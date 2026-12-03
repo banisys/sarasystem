@@ -12,7 +12,7 @@ use Modules\Site\Models\Page;
 
 class MenuItemForm
 {
-    public static function configure(Schema $schema): Schema
+    public static function configure(Schema $schema, bool $withPosition = false): Schema
     {
         return $schema
             ->components([
@@ -53,6 +53,14 @@ class MenuItemForm
                     ->label('نمایش در سایت')
                     ->helperText('اگر خاموش باشد، زیرمنوی این آیتم هم نمایش داده نمی‌شود.')
                     ->default(true),
+                ...($withPosition ? [
+                    TextInput::make('position')
+                        ->label('ترتیب نمایش')
+                        ->helperText('عدد ۱ آیتم را به ابتدای همین سطح می‌برد.')
+                        ->integer()
+                        ->minValue(1)
+                        ->required(),
+                ] : []),
             ])
             ->columns(1);
     }

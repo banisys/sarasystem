@@ -28,4 +28,4 @@ The user asked to port the LMS menu section (`/cpadmin/core/menu`, `Modules/Core
 - Whoever can edit a head-office menu changes the header of every tenant that uses it.
 - Adding icons or images to items later means new columns (or a jsonb `attributes`) plus widget props.
 - Drag-and-drop calls `moveItem()` once per drop. That updates the moved item's parent and the order of its new list.
-- The «اولویت قرارگیری» field moves an item to a one-based position among siblings. A value beyond the last sibling moves it to the end. Search results display and update positions in the full sibling list. Numeric changes and drag-and-drop use the same stored order.
+- The edit dialog's «ترتیب نمایش» field moves an item to a one-based position among siblings when the form is saved. A value beyond the last sibling moves it to the end. The dialog uses the full sibling list even when the tree is filtered. Numeric changes and drag-and-drop use the same stored order.

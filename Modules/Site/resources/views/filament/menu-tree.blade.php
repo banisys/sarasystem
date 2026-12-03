@@ -1,4 +1,4 @@
-<div class="flex flex-col gap-4 pt-4">
+<div class="flex flex-col gap-3 ps-4 pt-4 sm:ps-6">
     <div class="w-full">
         <x-filament::input.wrapper>
             <x-filament::input

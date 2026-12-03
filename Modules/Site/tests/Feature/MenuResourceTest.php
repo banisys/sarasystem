@@ -205,21 +205,28 @@ class MenuResourceTest extends TestCase
         )->create();
         $this->actingInPanel($this->editor, $this->tenant);
 
+        $editLast = TestAction::make('editItem')->arguments(['item' => $last->id]);
+        $editFirst = TestAction::make('editItem')->arguments(['item' => $first->id]);
         $page = Livewire::test(MenuItems::class, ['record' => $menu->getRouteKey()])
             ->set('search', 'دبیرستان')
-            ->assertSeeHtml('wire:key="menu-item-position-'.$last->id.'-3"')
-            ->call('setItemPosition', $last->id, '1')
-            ->assertHasNoErrors()
-            ->assertSeeHtml('wire:key="menu-item-position-'.$last->id.'-1"');
+            ->assertDontSee('ترتیب نمایش')
+            ->mountAction($editLast)
+            ->assertActionDataSet(['position' => 3])
+            ->fillForm(['position' => '1', 'title' => 'دبیرستان جدید'])
+            ->callMountedAction()
+            ->assertHasNoActionErrors();
 
         $this->assertSame([$last->id, $first->id, $second->id], $menu->itemTree()->sole()->children->modelKeys());
         $this->assertSame(8, $parent->fresh()->sort);
+        $this->assertSame('دبیرستان جدید', $last->fresh()->title);
 
         $page->set('search', '')
             ->call('moveItem', $first->id, $parent->id, [$first->id, $last->id, $second->id])
-            ->assertSeeHtml('wire:key="menu-item-position-'.$first->id.'-1"')
-            ->call('setItemPosition', $first->id, '99')
-            ->assertSeeHtml('wire:key="menu-item-position-'.$first->id.'-3"');
+            ->mountAction($editFirst)
+            ->assertActionDataSet(['position' => 1])
+            ->fillForm(['position' => '99'])
+            ->callMountedAction()
+            ->assertHasNoActionErrors();
 
         $this->assertSame([$last->id, $second->id, $first->id], $menu->itemTree()->sole()->children->modelKeys());
     }
@@ -233,18 +240,19 @@ class MenuResourceTest extends TestCase
         $this->actingInPanel($this->editor, $this->tenant);
 
         Livewire::test(MenuItems::class, ['record' => $menu->getRouteKey()])
-            ->call('setItemPosition', $item->id, '1.5')
-            ->assertHasErrors("itemPositions.{$item->id}");
+            ->callAction(TestAction::make('editItem')->arguments(['item' => $item->id]), ['position' => '1.5', 'title' => 'ذخیره نشود'])
+            ->assertHasActionErrors(['position']);
 
         foreach ([$otherItem, $foreignItem] as $unavailableItem) {
             Livewire::test(MenuItems::class, ['record' => $menu->getRouteKey()])
-                ->call('setItemPosition', $unavailableItem->id, '1')
+                ->mountAction(TestAction::make('editItem')->arguments(['item' => $unavailableItem->id]))
                 ->assertNotFound();
 
             $this->assertDatabaseHas('site_menu_items', ['id' => $unavailableItem->id, 'sort' => 5]);
         }
 
         $this->assertDatabaseHas('site_menu_items', ['id' => $item->id, 'sort' => 5]);
+        $this->assertSame($item->title, $item->fresh()->title);
     }
 
     public function test_items_of_another_menu_or_tenant_cannot_be_moved_or_changed(): void
@@ -285,13 +293,12 @@ class MenuResourceTest extends TestCase
 
         Livewire::test(MenuItems::class, ['record' => $menu->getRouteKey()])
             ->assertActionHidden('addItem')
-            ->assertDontSee('اولویت قرارگیری')
+            ->assertDontSee('ترتیب نمایش')
             ->call('moveItem', $b->id, $a->id, [$b->id])
             ->assertForbidden();
 
         Livewire::test(MenuItems::class, ['record' => $menu->getRouteKey()])
-            ->call('setItemPosition', $b->id, '1')
-            ->assertForbidden();
+            ->assertActionHidden(TestAction::make('editItem')->arguments(['item' => $b->id]));
 
         $this->assertNull($b->fresh()->parent_id);
         $this->assertSame(1, $b->fresh()->sort);

@@ -9,7 +9,6 @@
     data-parent-id="{{ $parentId }}"
     @class([
         'flex flex-col gap-6',
-        'pt-4 ps-4 sm:pt-6 sm:ps-6' => $parentId === null,
         'ms-1 sm:ms-2' => $parentId !== null,
         '-mb-4 min-h-4' => $canReorder && $items->isEmpty(),
     ])
@@ -75,39 +74,9 @@
 
                 @php($target = $item->targetLabel())
 
-                <div class="flex min-w-0 items-start justify-between gap-x-3 sm:max-w-1/2 sm:justify-end">
-                    <span class="min-w-0 truncate text-xs leading-8 text-gray-500 dark:text-gray-400" title="{{ $target }}">
-                        <bdi>{{ $target }}</bdi>
-                    </span>
-
-                    @if ($canEdit)
-                        @php($positionField = "itemPositions.{$item->id}")
-
-                        <div class="relative z-10 w-24 shrink-0" wire:key="menu-item-position-{{ $item->id }}-{{ $positions[$item->id] }}">
-                            <label for="menu-item-position-{{ $item->id }}" class="block text-xs text-gray-500 dark:text-gray-400">
-                                اولویت قرارگیری
-                            </label>
-                            <x-filament::input.wrapper :valid="! $errors->has($positionField)">
-                                <x-filament::input
-                                    id="menu-item-position-{{ $item->id }}"
-                                    type="number"
-                                    min="1"
-                                    step="1"
-                                    value="{{ $positions[$item->id] }}"
-                                    aria-label="اولویت قرارگیری {{ $item->title }}"
-                                    aria-invalid="{{ $errors->has($positionField) ? 'true' : 'false' }}"
-                                    x-on:change="$wire.setItemPosition({{ $item->id }}, $el.value).then(position => { if (position !== null) $el.value = position })"
-                                    x-on:keydown.enter.prevent="$el.blur()"
-                                    wire:loading.attr="disabled"
-                                    wire:target="setItemPosition, moveItem"
-                                />
-                            </x-filament::input.wrapper>
-                            @error($positionField)
-                                <p class="mt-1 text-xs text-danger-600 dark:text-danger-400" role="alert">{{ $message }}</p>
-                            @enderror
-                        </div>
-                    @endif
-                </div>
+                <span class="min-w-0 truncate text-xs leading-5 text-gray-500 sm:max-w-2/5 sm:shrink-0 sm:leading-8 dark:text-gray-400" title="{{ $target }}">
+                    <bdi>{{ $target }}</bdi>
+                </span>
             </div>
 
             @if ($item->children->isNotEmpty() || $canReorder)
