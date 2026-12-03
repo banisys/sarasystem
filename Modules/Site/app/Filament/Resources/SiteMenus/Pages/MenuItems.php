@@ -9,7 +9,9 @@ use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Contracts\Support\Htmlable;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
+use Livewire\Attributes\Url;
 use Modules\Site\Filament\Resources\SiteMenus\MenuResource;
 use Modules\Site\Filament\Resources\SiteMenus\Schemas\MenuItemForm;
 use Modules\Site\Models\Menu;
@@ -22,6 +24,9 @@ use Modules\Site\Models\MenuItem;
 class MenuItems extends ViewRecord
 {
     protected static string $resource = MenuResource::class;
+
+    #[Url]
+    public string $search = '';
 
     public function getTitle(): string|Htmlable
     {
@@ -37,10 +42,18 @@ class MenuItems extends ViewRecord
     {
         return $schema->components([
             View::make('site::filament.menu-tree')
-                ->viewData(fn (): array => [
-                    'items' => $this->menu()->itemTree(),
-                    'canEdit' => $this->canEditItems(),
-                ]),
+                ->viewData(function (): array {
+                    $items = $this->menu()->itemTree();
+                    $search = trim($this->search);
+                    $canEdit = $this->canEditItems();
+
+                    return [
+                        'items' => $search === '' ? $items : $this->filterItems($items, $search),
+                        'isSearching' => $search !== '',
+                        'canEdit' => $canEdit,
+                        'canReorder' => $canEdit && $search === '',
+                    ];
+                }),
         ]);
     }
 
@@ -118,6 +131,10 @@ class MenuItems extends ViewRecord
     {
         abort_unless($this->canEditItems(), 403);
 
+        if (trim($this->search) !== '') {
+            return;
+        }
+
         $item = $this->findItem($itemId);
         $parent = filled($parentId) ? $this->findItem($parentId) : null;
 
@@ -136,6 +153,26 @@ class MenuItems extends ViewRecord
             foreach (array_values($orderedIds) as $sort => $id) {
                 $this->menu()->items()->whereKey($id)->where('parent_id', $parent?->id)->update(['sort' => $sort]);
             }
+        });
+    }
+
+    /**
+     * Keep a matching item's full branch and show the ancestors of deeper matches.
+     *
+     * @param  Collection<int, MenuItem>  $items
+     * @return Collection<int, MenuItem>
+     */
+    private function filterItems(Collection $items, string $search): Collection
+    {
+        return $items->filter(function (MenuItem $item) use ($search): bool {
+            if (mb_stripos($item->title, $search) !== false || mb_stripos($item->targetLabel(), $search) !== false) {
+                return true;
+            }
+
+            $children = $this->filterItems($item->children, $search);
+            $item->setRelation('children', $children);
+
+            return $children->isNotEmpty();
         });
     }
 

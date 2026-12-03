@@ -1,10 +1,29 @@
-{{-- A menu's item tree (MenuItems page, ADR 0012). Lists are SortableJS lists in one group, so items can move between levels. --}}
-<div class="fi-section rounded-xl bg-white p-4 shadow-sm ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10">
-    @include('site::filament.menu-tree-list', ['items' => $items, 'parentId' => null, 'canEdit' => $canEdit])
+<div class="flex flex-col gap-4">
+    <div class="max-w-sm">
+        <x-filament::input.wrapper>
+            <x-filament::input
+                type="search"
+                wire:model.live.debounce.300ms="search"
+                aria-label="جست‌وجوی آیتم‌های منو"
+                placeholder="جست‌وجوی آیتم‌های منو"
+            />
+        </x-filament::input.wrapper>
+    </div>
 
-    @if ($items->isEmpty())
-        <p class="text-sm text-gray-500 dark:text-gray-400">هنوز آیتمی ندارد؛ با «افزودن آیتم» شروع کنید.</p>
-    @elseif ($canEdit)
-        <p class="mt-3 text-xs text-gray-500 dark:text-gray-400">برای جابه‌جایی، آیتم را از دستگیره‌اش بکشید؛ می‌توانید آن را زیر آیتم دیگری هم ببرید.</p>
-    @endif
+    {{-- Reinitialize the sortable lists when entering or leaving filtered results. --}}
+    <div wire:key="menu-tree-{{ $canReorder ? 'sortable' : 'static' }}">
+        @if ($items->isNotEmpty())
+            @include('site::filament.menu-tree-list', ['parentId' => null])
+        @else
+            <p class="text-sm text-gray-500 dark:text-gray-400">
+                @if ($isSearching)
+                    آیتمی مطابق جست‌وجو پیدا نشد.
+                @elseif ($canEdit)
+                    هنوز آیتمی وجود ندارد. با «افزودن آیتم» شروع کنید.
+                @else
+                    هنوز آیتمی وجود ندارد.
+                @endif
+            </p>
+        @endif
+    </div>
 </div>

@@ -151,6 +151,49 @@ class MenuResourceTest extends TestCase
         $this->assertNull($a->fresh()->parent_id);
     }
 
+    public function test_search_shows_matching_branches_and_ancestors(): void
+    {
+        $menu = Menu::factory()->for($this->tenant)->create();
+        $schools = MenuItem::factory()->for($menu)->create(['title' => 'مدارس']);
+        MenuItem::factory()->childOf($schools)->create(['title' => 'دبستان']);
+        MenuItem::factory()->childOf($schools)->create(['title' => 'دبیرستان']);
+        MenuItem::factory()->for($menu)->create(['title' => 'ارتباط با ما', 'link_type' => 'url', 'url' => '/contact']);
+        $this->actingInPanel($this->editor, $this->tenant);
+
+        Livewire::test(MenuItems::class, ['record' => $menu->getRouteKey()])
+            ->set('search', 'دبستان')
+            ->assertSee(['مدارس', 'دبستان'])
+            ->assertDontSee('دبیرستان')
+            ->assertDontSee('ارتباط با ما')
+            ->set('search', 'مدارس')
+            ->assertSee(['دبستان', 'دبیرستان'])
+            ->set('search', '/contact')
+            ->assertSee('ارتباط با ما')
+            ->assertDontSee('مدارس')
+            ->set('search', 'نام ناموجود')
+            ->assertSee('آیتمی مطابق جست‌وجو پیدا نشد.');
+    }
+
+    public function test_filtered_results_cannot_be_reordered(): void
+    {
+        $menu = Menu::factory()->for($this->tenant)->create();
+        [$first, $second] = MenuItem::factory()->for($menu)->count(2)->sequence(
+            ['title' => 'مدارس', 'sort' => 0],
+            ['title' => 'دوره‌ها', 'sort' => 1],
+        )->create();
+        $this->actingInPanel($this->editor, $this->tenant);
+
+        Livewire::test(MenuItems::class, ['record' => $menu->getRouteKey()])
+            ->set('search', 'دوره')
+            ->assertDontSeeHtml('x-sortable-group="menu-items"')
+            ->call('moveItem', $second->id, null, [$second->id])
+            ->set('search', '')
+            ->assertSeeHtml('x-sortable-group="menu-items"');
+
+        $this->assertSame([$first->id, $second->id], $menu->itemTree()->pluck('id')->all());
+        $this->assertSame(1, $second->fresh()->sort);
+    }
+
     public function test_items_of_another_menu_or_tenant_cannot_be_moved_or_changed(): void
     {
         $menu = Menu::factory()->for($this->tenant)->create();

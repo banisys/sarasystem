@@ -24,6 +24,7 @@ Defining scope of the redesign: which LMS features to keep, drop and add.
 - Real SMS provider driver (choose provider: Kavenegar / Ghasedak / …; credentials from the user).
 
 ## Done
+- 2026-12-03 — Matched the site menu editor to the course category layout with branch cards, connectors and search by title or destination. Verified desktop and mobile layouts, search, editing and drag targets in Chromium. All 15 menu tests and the build passed.
 - 2026-12-03 — Placed the page builder’s widget list and add control in the «ویجت‌های صفحه» section.
 - 2026-12-03 — Removed the section cards from the site page creation modal.
 - 2026-12-03 — Moved site page creation into a modal on the page list and removed the standalone create route.
@@ -847,7 +848,7 @@ Defining scope of the redesign: which LMS features to keep, drop and add.
 - Session exams (ADR 0079): time windows are copied on assignment and must be edited separately after a session moves; shared bank changes affect future starts; cancelling/deleting a session or disabling its host blocks participant access but retains exam data; no automatic School score transfer or notifications.
 - Exams: a stale submit can close a later attempt; bank shortages or overlaps can reduce the question count; grading uses live settings; answer keys can appear before an allowed retake. See the [Exam gap report](exam-gap-review.md). Questions are plain text (no images/formulas); abandoned attempts are closed lazily (no scheduler yet); global admin answer review needs `Update:ExamAttempt`; session staff can review/grade their own session exams through ADR 0079; the participant pages are covered by tests but not checked in a browser yet. Legacy `schl_exam_*` activity scores and balances are outside the online Exam port; there is no automatic transfer to School's score books.
 - Site pages: no preview of unpublished pages; Latin-only paths.
-- Site menus: one menu per tenant, header only (no footer menu); drag-and-drop in the item tree is covered by tests of `moveItem()` but not checked in a browser yet.
+- Site menus: one header menu per tenant, with no footer menu.
 - Adding a top-level route (e.g. `/news`) hides an existing tenant whose slug is the same; `Tenant::reservedSlugs()` only blocks new slugs.
 - Impersonation has no per-action audit trail; actions are recorded as the impersonated user (only start/end are logged).
 - User identity (name, email, password) is global. Since ADR 0003 a manager can only edit users who are not "bigger" than them anywhere, but a manager can still change, for example, the password of a teacher who also teaches in another branch. Decide later whether password resets should go through the user (email/SMS reset) instead.
