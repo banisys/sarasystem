@@ -71,7 +71,6 @@ class FeatureCardsWidgetTest extends TestCase
         $form->fillForm(['padding_percentage' => '12.5'])
             ->callMountedAction()
             ->assertHasNoActionErrors()
-            ->call('save')
             ->assertHasNoFormErrors();
 
         $this->assertEquals($cards, $page->fresh()->content[0]['data']['cards']);

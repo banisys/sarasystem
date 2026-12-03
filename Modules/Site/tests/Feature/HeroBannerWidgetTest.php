@@ -44,6 +44,10 @@ class HeroBannerWidgetTest extends TestCase
             ->call('mountAction', 'chooseWidget', ['afterItem' => '0'], ['schemaComponent' => 'form.content', 'recordKey' => (string) $page->id])
             ->assertSet('mountedActions.0.name', 'chooseWidget')
             ->call('replaceMountedAction', 'addBetween', ['block' => 'hero-banner', 'afterItem' => '0'], ['schemaComponent' => 'form.content'])
+            ->assertMountedActionModalSee('محتوا')
+            ->assertMountedActionModalSee('اسلایدر')
+            ->assertMountedActionModalSee('نمایش')
+            ->assertMountedActionModalSee('فاصله‌ها')
             ->fillForm([
                 'title' => 'بنر صفحه',
                 'heading' => 'به سایت خوش آمدید',
@@ -57,7 +61,6 @@ class HeroBannerWidgetTest extends TestCase
             ])
             ->callMountedAction()
             ->assertHasNoActionErrors()
-            ->call('save')
             ->assertHasNoFormErrors();
 
         $content = $page->refresh()->content;
@@ -73,7 +76,6 @@ class HeroBannerWidgetTest extends TestCase
                 'padding_percentage' => '5.5',
             ])
             ->assertHasNoActionErrors()
-            ->call('save')
             ->assertHasNoFormErrors();
 
         $content[1]['data']['description'] = 'متن ویرایش‌شده';

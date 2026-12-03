@@ -7,6 +7,8 @@ use Filament\Forms\Components\Builder\Block;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Component;
+use Filament\Schemas\Components\Tabs;
+use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\HtmlString;
 use Modules\Site\Models\MenuItem;
@@ -37,11 +39,17 @@ abstract class Widget
     abstract public static function component(): string;
 
     /**
-     * The widget's own fields, after the common ones.
+     * The widget's fields in the content tab.
      *
      * @return array<Component>
      */
     abstract public static function schema(): array;
+
+    /** @return array<Tab> */
+    protected static function additionalTabs(): array
+    {
+        return [];
+    }
 
     public static function icon(): Heroicon
     {
@@ -67,23 +75,33 @@ abstract class Widget
             ->label(fn (?array $state): string|HtmlString => $state === null ? static::label() : static::itemLabel($state))
             ->icon(static::icon())
             ->schema([
-                TextInput::make('title')
-                    ->label('عنوان')
-                    ->required()
-                    ->maxLength(255),
-                Toggle::make('show_title')
-                    ->label('نمایش عنوان در سایت')
-                    ->default(false),
-                Toggle::make('is_visible')
-                    ->label('نمایش در سایت')
-                    ->default(true),
-                self::paddingField('padding_percentage', 'فاصله از لبه‌های صفحه')
-                    ->helperText('درصدی از عرض صفحه برای هر طرف'),
-                self::paddingField('padding_top_percentage', 'فاصله از بالا')
-                    ->helperText('درصدی از عرض صفحه'),
-                self::paddingField('padding_bottom_percentage', 'فاصله از پایین')
-                    ->helperText('درصدی از عرض صفحه'),
-                ...static::schema(),
+                Tabs::make('widget-settings')
+                    ->tabs([
+                        Tab::make('محتوا')->schema([
+                            TextInput::make('title')
+                                ->label('عنوان ویجت')
+                                ->required()
+                                ->maxLength(255),
+                            ...static::schema(),
+                        ]),
+                        ...static::additionalTabs(),
+                        Tab::make('نمایش')->schema([
+                            Toggle::make('show_title')
+                                ->label('نمایش عنوان در سایت')
+                                ->default(false),
+                            Toggle::make('is_visible')
+                                ->label('نمایش در سایت')
+                                ->default(true),
+                        ]),
+                        Tab::make('فاصله‌ها')->schema([
+                            self::paddingField('padding_percentage', 'فاصله از لبه‌های صفحه')
+                                ->helperText('درصدی از عرض صفحه برای هر طرف'),
+                            self::paddingField('padding_top_percentage', 'فاصله از بالا')
+                                ->helperText('درصدی از عرض صفحه'),
+                            self::paddingField('padding_bottom_percentage', 'فاصله از پایین')
+                                ->helperText('درصدی از عرض صفحه'),
+                        ]),
+                    ]),
             ])
             // Filament edits blocks in a modal only when they have a preview;
             // the page builder hides it (headers only).

@@ -8,6 +8,7 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
+use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Support\Icons\Heroicon;
 use Modules\Site\Models\Page;
 
@@ -38,11 +39,6 @@ class HeroBannerWidget extends Widget
     public static function schema(): array
     {
         return [
-            Select::make('slider_side')
-                ->label('سمت اسلایدر در دسکتاپ')
-                ->options(['left' => 'چپ', 'right' => 'راست'])
-                ->default('left')
-                ->required(),
             TextInput::make('eyebrow')->label('برچسب بالای عنوان')->maxLength(100),
             TextInput::make('heading')->label('عنوان بنر')->required()->maxLength(180),
             Textarea::make('description')->label('توضیحات بنر')->rows(3)->maxLength(1500),
@@ -56,6 +52,17 @@ class HeroBannerWidget extends Widget
                 ->defaultItems(0)
                 ->maxItems(2)
                 ->addActionLabel('افزودن دکمه'),
+        ];
+    }
+
+    protected static function additionalTabs(): array
+    {
+        return [Tab::make('اسلایدر')->schema([
+            Select::make('slider_side')
+                ->label('سمت اسلایدر در دسکتاپ')
+                ->options(['left' => 'چپ', 'right' => 'راست'])
+                ->default('left')
+                ->required(),
             Toggle::make('autoplay')->label('پخش خودکار اسلایدها')->default(true),
             Repeater::make('slides')
                 ->label('تصاویر اسلایدر')
@@ -80,7 +87,7 @@ class HeroBannerWidget extends Widget
                 ->collapsible()
                 ->itemLabel(fn (array $state): ?string => $state['alt'] ?? null)
                 ->addActionLabel('افزودن تصویر'),
-        ];
+        ])];
     }
 
     public static function props(array $data, Page $page): array

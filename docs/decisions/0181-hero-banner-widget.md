@@ -14,7 +14,7 @@ Site editors need to choose a widget before configuring it, place it in the page
 
 ## Decision
 
-- [WidgetBuilder](../../Modules/Site/app/Filament/Forms/WidgetBuilder.php) opens «افزودن ویجت» with a grid of available widget types. Selecting one opens its configuration. The same picker works at the end of the list and at its insert-between controls. Editors can drag a widget to the first position and must save the page to publish their changes.
+- [WidgetBuilder](../../Modules/Site/app/Filament/Forms/WidgetBuilder.php) opens «افزودن ویجت» with a grid of available widget types. Selecting one opens its configuration. The same picker works at the end of the list and at its insert-between controls. Adding a widget or dragging it to another position saves the change immediately. See [ADR 0184](0184-tabbed-widget-settings.md).
 - [Hero Banner](../../Modules/Site/app/Widgets/HeroBannerWidget.php) stores its text, left/right placement, optional call-to-action links and ordered slides in the existing widget JSON. Each slide has an uploaded image, optional alternative text and optional link. The [public component](../../Modules/Site/resources/js/Widgets/HeroBanner.vue) stacks text above the image on mobile. When the banner is first, the page title stays in the heading outline and browser title, and the banner is the first visible content.
 - Uploads live on private storage under `site/hero-banners/{page}`. The [image route](../../Modules/Site/app/Http/Controllers/HeroBannerImageController.php) serves a file only when a visible widget on the published owning page refers to it and the tenant is active. The editor uses Filament's signed previews.
 
