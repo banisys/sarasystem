@@ -29,7 +29,7 @@ Full list of packages and the reasoning: [ADR 0001](decisions/0001-tech-stack.md
 - Provider: [app/Providers/Filament/AdminPanelProvider.php](../app/Providers/Filament/AdminPanelProvider.php). The panel id is `admin`, the path is `cpadmin`, the brand comes from `APP_NAME` and the primary color is Violet.
 - **Look and feel** (ported from LMS):
   - Font **Shabnam** (Light), self-hosted in `resources/fonts`, set with `->font('Shabnam', provider: LocalFontProvider::class)`.
-  - Custom theme [resources/css/filament/admin/theme.css](../resources/css/filament/admin/theme.css) (`->viteTheme()`): topography watermark, white sidebar, toolbar spacing, neutral glass buttons above tables, a compact gap below list headers, and the sidebar filter panel. List heading create buttons use a plus icon with their label.
+  - Custom theme [resources/css/filament/admin/theme.css](../resources/css/filament/admin/theme.css) (`->viteTheme()`): topography watermark, white sidebar, toolbar spacing, neutral glass buttons above tables, a shared 16 px gap below page headers, and the sidebar filter panel. List heading create buttons use a plus icon with their label.
   - Frosted-glass dark mode in [glass.css](../resources/css/filament/admin/glass.css), switched on by one `@import` line. Windowed dialogs, input fields and buttons use smaller corner radii in dark mode.
   - Admin resource lists fill the table container and wrap long cell content at a shared width limit ([ADR 0158](decisions/0158-admin-list-column-width.md)).
   - Colors violet / rose / emerald / amber, initials avatar ([InitialsAvatarProvider](../app/Filament/Support/InitialsAvatarProvider.php)), SPA mode, fully collapsible desktop sidebar, no global search in the top bar (the sidebar menu search replaces it).

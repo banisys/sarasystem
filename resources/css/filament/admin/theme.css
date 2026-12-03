@@ -178,13 +178,8 @@ html:not(.dark) .fi-sidebar {
     margin-bottom: 4rem;
 }
 
-.fi-resource-list-records-page > .fi-page-header-main-ctn,
-.fi-page-header-main-ctn:has(> .fi-page-main > .fi-page-content .fi-ta) {
+.fi-page-header-main-ctn {
     @apply gap-y-4;
-}
-
-.fi-page-header-main-ctn:has(> .fi-header #class-calendar-header-actions) {
-    @apply gap-y-1;
 }
 
 /* Neutral glass for page and table header actions, including dropdown triggers. */
