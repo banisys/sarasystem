@@ -18,6 +18,7 @@ class Widgets
         return collect([
             HeroBannerWidget::class,
             FeatureCardsWidget::class,
+            FaqWidget::class,
             HtmlWidget::class,
         ])->mapWithKeys(fn (string $widget): array => [$widget::type() => $widget])->all();
     }

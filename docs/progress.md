@@ -10,7 +10,7 @@ Defining scope of the redesign: which LMS features to keep, drop and add.
 ## In progress
 - Classes (`Class` module, [ADR 0022](decisions/0022-classes.md)): steps 1–5 done (ADR 0022–0026), plus guardians, absence SMS and homework (ADR 0027–0030).
 - School (`School` module, [ADR 0031](decisions/0031-school-structure.md)): stages, curricula and academic records with promotion are implemented. Admission does not set a grade yet. Possible grading extensions in Class include year-final scores («نوبت» formulas, resits), rankings, and the activity notebook.
-- Page builder (`Site` module, ADR 0010/0011): pages and the widget framework done; widget types: HTML, Hero Banner and feature cards. More widget types next.
+- Page builder (`Site` module, ADR 0010/0011): pages and the widget framework done; widget types: HTML, Hero Banner, feature cards and FAQ. More widget types next.
 - Online class platforms ([ADR 0073](decisions/0073-online-class-platforms.md)): link, Adobe Connect and Skyroom (ADR 0076) done. A room per class or per session on Adobe Connect (ADR 0074); one reusable room per class on Skyroom. Next: try both API integrations on real servers; recordings and other drivers.
 
 ## Paused
@@ -24,6 +24,7 @@ Defining scope of the redesign: which LMS features to keep, drop and add.
 - Real SMS provider driver (choose provider: Kavenegar / Ghasedak / …; credentials from the user).
 
 ## Done
+- 2026-12-04 — Added a reusable FAQ widget with the single-column accordion from the legacy homepage and editable questions and answers ([ADR 0185](decisions/0185-faq-widget.md)). All 50 Site tests, Pint, and the frontend build passed.
 - 2026-12-04 — Grouped Site widget settings in tabs and saved widget and list actions immediately from the builder ([ADR 0184](decisions/0184-tabbed-widget-settings.md)). Added a confirmation for deletion and protected newer edits from stale browser tabs. Verified desktop and mobile dialogs in Chrome. All 49 Site tests, 8 checks with Site disabled, Pint, and the frontend build passed.
 - 2026-12-04 — Added independent top and bottom padding to every Site widget, each as a percentage of page width ([ADR 0183](decisions/0183-percentage-widget-spacing.md)). Verified the editor and rendering in Chrome at desktop and mobile widths. All 48 Site tests, Pint, and the frontend build passed.
 - 2026-12-04 — Replaced separate pixel gaps with one percentage applied equally to both sides of each Site widget. Previously saved pixel values convert automatically ([ADR 0183](decisions/0183-percentage-widget-spacing.md)). Verified the editor and desktop and mobile layouts in Chrome. All 48 Site tests, Pint, and the frontend build passed.

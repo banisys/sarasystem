@@ -21,6 +21,8 @@ A site page's content (ADR 0010) is built from widgets placed in order. The firs
 
 - **Feature cards** ([FeatureCardsWidget](../../Modules/Site/app/Widgets/FeatureCardsWidget.php), [FeatureCards.vue](../../Modules/Site/resources/js/Widgets/FeatureCards.vue)): a centered heading above reorderable cards with plain text, an icon, a color and an optional link. The picker starts with three card slots matching the layout below the LMS hero. Cards stack on phones and form two or three columns as space permits.
 
+- **FAQ** supports an editable heading and ordered question and answer pairs in a single-column accordion ([ADR 0185](0185-faq-widget.md)).
+
 ## Consequences
 - Custom Builder item actions must re-render the builder like Filament's own ones (`callAfterStateUpdated()` + `partiallyRender()`): in the browser Filament sends back only the parts marked for re-rendering, while Livewire tests always render the whole page, so a missing call only shows in the browser.
 - Adding a widget = one PHP class + one Vue component + a line in `Widgets::all()`.
