@@ -30,7 +30,11 @@ const components = Object.fromEntries(
             <section
                 v-for="(widget, index) in widgets"
                 :key="index"
-                :style="{ paddingInline: `${widget.paddingPercentage}%` }"
+                :style="{
+                    paddingInline: `${widget.paddingPercentage}%`,
+                    paddingTop: `${widget.paddingTopPercentage}%`,
+                    paddingBottom: `${widget.paddingBottomPercentage}%`,
+                }"
             >
                 <h2 v-if="widget.title" class="mb-3 text-xl font-bold wrap-break-word text-ui-ink">{{ widget.title }}</h2>
                 <component :is="components[widget.component]" v-bind="widget.props" />

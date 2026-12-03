@@ -62,8 +62,8 @@ class HtmlWidgetTest extends TestCase
             ->assertInertia(fn (AssertableInertia $page) => $page
                 ->component('Site::Page')
                 ->where('widgets', [
-                    ['component' => 'Html', 'title' => 'معرفی', 'paddingPercentage' => 7.5, 'props' => ['html' => '<p>اول</p>']],
-                    ['component' => 'Html', 'title' => null, 'paddingPercentage' => 0, 'props' => ['html' => '<p>دوم</p>']],
+                    ['component' => 'Html', 'title' => 'معرفی', 'paddingPercentage' => 7.5, 'paddingTopPercentage' => 0, 'paddingBottomPercentage' => 0, 'props' => ['html' => '<p>اول</p>']],
+                    ['component' => 'Html', 'title' => null, 'paddingPercentage' => 0, 'paddingTopPercentage' => 0, 'paddingBottomPercentage' => 0, 'props' => ['html' => '<p>دوم</p>']],
                 ]));
     }
 
@@ -102,7 +102,7 @@ class HtmlWidgetTest extends TestCase
 
         $this->assertEquals([['type' => 'html', 'data' => [
             'title' => 'خوش‌آمد', 'show_title' => true, 'is_visible' => true,
-            'padding_percentage' => 4.5, 'html' => '<p>خوش آمدید</p>',
+            'padding_percentage' => 4.5, 'padding_top_percentage' => 0, 'padding_bottom_percentage' => 0, 'html' => '<p>خوش آمدید</p>',
         ]]], $page->fresh()->content);
     }
 
@@ -182,8 +182,8 @@ class HtmlWidgetTest extends TestCase
             ->assertHasNoFormErrors();
 
         $this->assertEquals([
-            ['title' => 'HTML', 'show_title' => false, 'is_visible' => true, 'padding_percentage' => 0, 'html' => '<p>قدیمی</p>'],
-            ['title' => 'HTML', 'show_title' => false, 'is_visible' => true, 'padding_percentage' => 7.5, 'html' => '<p>دومی</p>'],
+            ['title' => 'HTML', 'show_title' => false, 'is_visible' => true, 'padding_percentage' => 0, 'padding_top_percentage' => 0, 'padding_bottom_percentage' => 0, 'html' => '<p>قدیمی</p>'],
+            ['title' => 'HTML', 'show_title' => false, 'is_visible' => true, 'padding_percentage' => 7.5, 'padding_top_percentage' => 0, 'padding_bottom_percentage' => 0, 'html' => '<p>دومی</p>'],
         ], array_column($page->fresh()->content, 'data'));
     }
 }

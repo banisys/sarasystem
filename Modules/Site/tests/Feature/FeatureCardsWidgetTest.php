@@ -47,12 +47,24 @@ class FeatureCardsWidgetTest extends TestCase
                 'title' => 'معرفی سایت',
                 'heading' => 'آموزش، رشد و موفقیت',
                 'padding_percentage' => -1,
+                'padding_top_percentage' => -0.5,
+                'padding_bottom_percentage' => 25.5,
                 'cards' => [[...$cards[0], 'href' => 'javascript:alert(1)'], $cards[1]],
             ])
             ->callMountedAction()
-            ->assertHasActionErrors(['cards.0.href', 'padding_percentage' => 'min']);
+            ->assertHasActionErrors([
+                'cards.0.href',
+                'padding_percentage' => 'min',
+                'padding_top_percentage' => 'min',
+                'padding_bottom_percentage' => 'max',
+            ]);
 
-        $form->fillForm(['cards' => $cards, 'padding_percentage' => '25.5'])
+        $form->fillForm([
+            'cards' => $cards,
+            'padding_percentage' => '25.5',
+            'padding_top_percentage' => '2.5',
+            'padding_bottom_percentage' => '5.5',
+        ])
             ->callMountedAction()
             ->assertHasActionErrors(['padding_percentage' => 'max']);
 
@@ -70,6 +82,8 @@ class FeatureCardsWidgetTest extends TestCase
                     'component' => 'FeatureCards',
                     'title' => null,
                     'paddingPercentage' => 12.5,
+                    'paddingTopPercentage' => 2.5,
+                    'paddingBottomPercentage' => 5.5,
                     'props' => ['heading' => 'آموزش، رشد و موفقیت', 'cards' => $cards],
                 ],
             ]));

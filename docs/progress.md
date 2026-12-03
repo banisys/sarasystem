@@ -24,6 +24,7 @@ Defining scope of the redesign: which LMS features to keep, drop and add.
 - Real SMS provider driver (choose provider: Kavenegar / Ghasedak / …; credentials from the user).
 
 ## Done
+- 2026-12-04 — Added independent top and bottom padding to every Site widget, each as a percentage of page width ([ADR 0183](decisions/0183-percentage-widget-spacing.md)). Verified the editor and rendering in Chrome at desktop and mobile widths. All 48 Site tests, Pint, and the frontend build passed.
 - 2026-12-04 — Replaced separate pixel gaps with one percentage applied equally to both sides of each Site widget. Previously saved pixel values convert automatically ([ADR 0183](decisions/0183-percentage-widget-spacing.md)). Verified the editor and desktop and mobile layouts in Chrome. All 48 Site tests, Pint, and the frontend build passed.
 - 2026-12-04 — Made published Site builder pages full width and added independent left and right spacing to every widget. Existing widgets default to zero, and new widget types inherit the settings ([ADR 0182](decisions/0182-full-width-site-pages.md)). Verified desktop and mobile layouts in Chrome. All 942 tests, 41 checks with Site disabled, Pint, and the frontend build passed.
 - 2026-12-03 — Added the feature cards widget based on the LMS homepage section below the hero. Its heading, card details, icons, colors and order are editable. Verified the picker and desktop and mobile layouts in Chrome. All 56 targeted tests, Pint and the build passed.

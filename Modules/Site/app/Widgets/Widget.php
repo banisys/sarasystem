@@ -16,7 +16,7 @@ use Modules\Site\Models\Page;
  * One kind of building block for a page's content (ADR 0011). A page stores
  * its widgets in order as [{type, data}, ...]; each type has a form (the
  * admin side) and a Vue component Widgets/{Component}.vue (the public side).
- * Common settings cover the title, visibility and horizontal padding.
+ * Common settings cover the title, visibility and padding.
  */
 abstract class Widget
 {
@@ -77,15 +77,12 @@ abstract class Widget
                 Toggle::make('is_visible')
                     ->label('نمایش در سایت')
                     ->default(true),
-                TextInput::make('padding_percentage')
-                    ->label('فاصله از لبه‌های صفحه')
-                    ->numeric()
-                    ->minValue(0)
-                    ->maxValue(self::MAX_PADDING_PERCENTAGE)
-                    ->default(0)
-                    ->suffix('٪')
-                    ->helperText('درصدی از عرض صفحه برای هر طرف')
-                    ->dehydrateStateUsing(self::validatedPaddingPercentage(...)),
+                self::paddingField('padding_percentage', 'فاصله از لبه‌های صفحه')
+                    ->helperText('درصدی از عرض صفحه برای هر طرف'),
+                self::paddingField('padding_top_percentage', 'فاصله از بالا')
+                    ->helperText('درصدی از عرض صفحه'),
+                self::paddingField('padding_bottom_percentage', 'فاصله از پایین')
+                    ->helperText('درصدی از عرض صفحه'),
                 ...static::schema(),
             ])
             // Filament edits blocks in a modal only when they have a preview;
@@ -109,7 +106,19 @@ abstract class Widget
         return round(($left + $right) / 2 / self::LEGACY_REFERENCE_WIDTH * 100, 2);
     }
 
-    private static function validatedPaddingPercentage(mixed $state): float
+    private static function paddingField(string $name, string $label): TextInput
+    {
+        return TextInput::make($name)
+            ->label($label)
+            ->numeric()
+            ->minValue(0)
+            ->maxValue(self::MAX_PADDING_PERCENTAGE)
+            ->default(0)
+            ->suffix('٪')
+            ->dehydrateStateUsing(self::validatedPaddingPercentage(...));
+    }
+
+    public static function validatedPaddingPercentage(mixed $state): float
     {
         return filter_var($state, FILTER_VALIDATE_FLOAT, [
             'options' => ['min_range' => 0, 'max_range' => self::MAX_PADDING_PERCENTAGE],

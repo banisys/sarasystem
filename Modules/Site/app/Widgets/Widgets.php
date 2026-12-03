@@ -53,6 +53,8 @@ class Widgets
                     'is_visible' => true,
                     ...array_filter($data, fn (mixed $value): bool => $value !== null),
                     'padding_percentage' => Widget::paddingPercentage($data),
+                    'padding_top_percentage' => Widget::validatedPaddingPercentage($data['padding_top_percentage'] ?? null),
+                    'padding_bottom_percentage' => Widget::validatedPaddingPercentage($data['padding_bottom_percentage'] ?? null),
                 ];
                 unset($item['data']['padding_left'], $item['data']['padding_right']);
             }
@@ -65,7 +67,7 @@ class Widgets
      * Stored content → what the public page renders. Hidden widgets and
      * unknown types (e.g. of a removed widget) are skipped.
      *
-     * @return list<array{component: string, title: string|null, paddingPercentage: float, props: array<string, mixed>}>
+     * @return list<array{component: string, title: string|null, paddingPercentage: float, paddingTopPercentage: float, paddingBottomPercentage: float, props: array<string, mixed>}>
      */
     public static function render(Page $page): array
     {
@@ -80,6 +82,8 @@ class Widgets
                     'component' => $widgets[$item['type']]::component(),
                     'title' => ($data['show_title'] ?? false) && filled($data['title'] ?? null) ? $data['title'] : null,
                     'paddingPercentage' => Widget::paddingPercentage($data),
+                    'paddingTopPercentage' => Widget::validatedPaddingPercentage($data['padding_top_percentage'] ?? null),
+                    'paddingBottomPercentage' => Widget::validatedPaddingPercentage($data['padding_bottom_percentage'] ?? null),
                     'props' => $widgets[$item['type']]::props($data, $page),
                 ];
             })
