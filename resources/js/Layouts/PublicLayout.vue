@@ -7,6 +7,7 @@ import TutorialBar from '@/Components/TutorialBar.vue';
 import UiButton from '@/Components/Ui/UiButton.vue';
 
 defineProps({
+    wide: { type: Boolean, default: false },
     fullWidth: { type: Boolean, default: false },
 });
 
@@ -89,7 +90,7 @@ const brandStyle = computed(() => {
 
         <main
             class="w-full flex-1"
-            :class="fullWidth ? '' : 'mx-auto max-w-6xl px-4 py-8 sm:px-8 sm:py-12'"
+            :class="fullWidth ? '' : ['mx-auto px-4 py-8 sm:px-8 sm:py-12', wide ? 'max-w-[88rem]' : 'max-w-6xl']"
         >
             <slot />
         </main>

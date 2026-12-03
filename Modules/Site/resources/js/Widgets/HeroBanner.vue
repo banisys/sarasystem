@@ -13,7 +13,7 @@ const props = defineProps({
 });
 
 const activeIndex = ref(0);
-const playing = ref(false);
+const autoplayEnabled = ref(false);
 const pointerInside = ref(false);
 const focusInside = ref(false);
 const currentSlide = computed(() => props.slides[activeIndex.value]);
@@ -28,17 +28,17 @@ function stopTimer() {
 }
 
 onMounted(() => {
-    playing.value = props.autoplay && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    autoplayEnabled.value = props.autoplay && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 });
 
 watch(() => props.slides, () => {
     activeIndex.value = 0;
 });
 
-watch([playing, pointerInside, focusInside, () => props.slides.length], () => {
+watch([autoplayEnabled, pointerInside, focusInside, () => props.slides.length], () => {
     stopTimer();
 
-    if (playing.value && !pointerInside.value && !focusInside.value && props.slides.length > 1) {
+    if (autoplayEnabled.value && !pointerInside.value && !focusInside.value && props.slides.length > 1) {
         timer = window.setInterval(() => goTo(activeIndex.value + 1), 5500);
     }
 });
@@ -52,7 +52,7 @@ onUnmounted(stopTimer);
             <p v-if="eyebrow" class="mb-4 inline-flex rounded-full bg-brand-50 px-4 py-1.5 text-sm font-bold text-brand-700">
                 {{ eyebrow }}
             </p>
-            <h2 class="text-3xl leading-tight font-extrabold wrap-break-word text-ui-ink sm:text-4xl lg:text-5xl">
+            <h2 class="text-xl leading-tight font-extrabold wrap-break-word text-ui-ink sm:text-2xl lg:text-3xl">
                 {{ heading }}
             </h2>
             <p v-if="description" class="mt-4 max-w-prose leading-loose whitespace-pre-line text-ui-muted">
@@ -118,9 +118,6 @@ onUnmounted(stopTimer);
                 </div>
                 <button type="button" class="grid size-9 place-items-center rounded-full text-ui-muted hover:bg-brand-50 hover:text-brand-700" aria-label="اسلاید بعدی" @click="goTo(activeIndex + 1)">
                     <PanelIcon name="chevron-right" class="size-4 rtl:rotate-180" />
-                </button>
-                <button v-if="autoplay" type="button" class="min-h-9 rounded-full px-2 text-xs text-ui-muted hover:bg-brand-50 hover:text-brand-700" @click="playing = !playing">
-                    {{ playing ? 'توقف' : 'پخش' }}
                 </button>
             </div>
         </div>

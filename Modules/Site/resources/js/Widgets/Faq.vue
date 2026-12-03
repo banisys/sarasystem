@@ -12,12 +12,7 @@ const groupName = useId();
 
 <template>
     <div v-if="items.length" class="mx-auto max-w-4xl py-10 sm:py-14">
-        <h2 class="text-center text-xl font-extrabold wrap-break-word text-ui-ink sm:text-2xl lg:text-3xl">{{ heading }}</h2>
-        <div class="mt-3 flex justify-center gap-1.5" aria-hidden="true">
-            <span class="size-2 rounded-full bg-brand-600"></span>
-            <span class="size-2 rounded-full bg-amber-400"></span>
-            <span class="size-2 rounded-full bg-emerald-500"></span>
-        </div>
+        <h2 class="text-center text-lg leading-snug font-extrabold wrap-break-word text-ui-ink sm:text-xl lg:text-2xl">{{ heading }}</h2>
 
         <div class="mt-8 grid gap-3">
             <details

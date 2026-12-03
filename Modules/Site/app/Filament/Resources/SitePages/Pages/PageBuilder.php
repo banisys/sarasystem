@@ -56,7 +56,7 @@ class PageBuilder extends EditRecord
                         // list shows each widget's header (title, actions) and no
                         // body, so there is nothing to fold or expand.
                         ->blockPreviews()
-                        ->extraAttributes(['class' => '[&_.fi-fo-builder-item-content]:hidden'])
+                        ->extraAttributes(['class' => '[&_.fi-fo-builder-item-content]:hidden [&_.fi-fo-builder-item]:rounded-md'])
                         ->addBetweenAction(fn (Action $action): Action => self::saveAfter($action->label('درج ویجت در اینجا')))
                         ->editAction(fn (Action $action): Action => self::saveAfter($action->modalSubmitActionLabel('ذخیره تغییرات')))
                         ->deleteAction(fn (Action $action): Action => self::saveAfter($action->requiresConfirmation()))
