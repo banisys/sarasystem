@@ -174,7 +174,7 @@ class MenuResourceTest extends TestCase
             ->assertSee('آیتمی مطابق جست‌وجو پیدا نشد.');
     }
 
-    public function test_filtered_results_cannot_be_reordered(): void
+    public function test_filtered_results_cannot_be_reordered_by_dragging(): void
     {
         $menu = Menu::factory()->for($this->tenant)->create();
         [$first, $second] = MenuItem::factory()->for($menu)->count(2)->sequence(
@@ -192,6 +192,59 @@ class MenuResourceTest extends TestCase
 
         $this->assertSame([$first->id, $second->id], $menu->itemTree()->pluck('id')->all());
         $this->assertSame(1, $second->fresh()->sort);
+    }
+
+    public function test_position_input_moves_an_item_among_all_its_siblings_even_during_search(): void
+    {
+        $menu = Menu::factory()->for($this->tenant)->create();
+        $parent = MenuItem::factory()->for($menu)->create(['sort' => 8]);
+        [$first, $second, $last] = MenuItem::factory()->childOf($parent)->count(3)->sequence(
+            ['sort' => 3],
+            ['sort' => 3],
+            ['title' => 'دبیرستان', 'sort' => 11],
+        )->create();
+        $this->actingInPanel($this->editor, $this->tenant);
+
+        $page = Livewire::test(MenuItems::class, ['record' => $menu->getRouteKey()])
+            ->set('search', 'دبیرستان')
+            ->assertSeeHtml('wire:key="menu-item-position-'.$last->id.'-3"')
+            ->call('setItemPosition', $last->id, '1')
+            ->assertHasNoErrors()
+            ->assertSeeHtml('wire:key="menu-item-position-'.$last->id.'-1"');
+
+        $this->assertSame([$last->id, $first->id, $second->id], $menu->itemTree()->sole()->children->modelKeys());
+        $this->assertSame(8, $parent->fresh()->sort);
+
+        $page->set('search', '')
+            ->call('moveItem', $first->id, $parent->id, [$first->id, $last->id, $second->id])
+            ->assertSeeHtml('wire:key="menu-item-position-'.$first->id.'-1"')
+            ->call('setItemPosition', $first->id, '99')
+            ->assertSeeHtml('wire:key="menu-item-position-'.$first->id.'-3"');
+
+        $this->assertSame([$last->id, $second->id, $first->id], $menu->itemTree()->sole()->children->modelKeys());
+    }
+
+    public function test_position_input_rejects_invalid_values_and_items_of_other_menus(): void
+    {
+        $menu = Menu::factory()->for($this->tenant)->create();
+        $item = MenuItem::factory()->for($menu)->create(['sort' => 5]);
+        $otherItem = MenuItem::factory()->for(Menu::factory()->for($this->tenant))->create(['sort' => 5]);
+        $foreignItem = MenuItem::factory()->for(Menu::factory()->for($this->otherTenant))->create(['sort' => 5]);
+        $this->actingInPanel($this->editor, $this->tenant);
+
+        Livewire::test(MenuItems::class, ['record' => $menu->getRouteKey()])
+            ->call('setItemPosition', $item->id, '1.5')
+            ->assertHasErrors("itemPositions.{$item->id}");
+
+        foreach ([$otherItem, $foreignItem] as $unavailableItem) {
+            Livewire::test(MenuItems::class, ['record' => $menu->getRouteKey()])
+                ->call('setItemPosition', $unavailableItem->id, '1')
+                ->assertNotFound();
+
+            $this->assertDatabaseHas('site_menu_items', ['id' => $unavailableItem->id, 'sort' => 5]);
+        }
+
+        $this->assertDatabaseHas('site_menu_items', ['id' => $item->id, 'sort' => 5]);
     }
 
     public function test_items_of_another_menu_or_tenant_cannot_be_moved_or_changed(): void
@@ -232,10 +285,16 @@ class MenuResourceTest extends TestCase
 
         Livewire::test(MenuItems::class, ['record' => $menu->getRouteKey()])
             ->assertActionHidden('addItem')
+            ->assertDontSee('اولویت قرارگیری')
             ->call('moveItem', $b->id, $a->id, [$b->id])
             ->assertForbidden();
 
+        Livewire::test(MenuItems::class, ['record' => $menu->getRouteKey()])
+            ->call('setItemPosition', $b->id, '1')
+            ->assertForbidden();
+
         $this->assertNull($b->fresh()->parent_id);
+        $this->assertSame(1, $b->fresh()->sort);
     }
 
     public function test_staff_without_menu_permissions_cannot_open_the_list(): void

@@ -24,6 +24,7 @@ Defining scope of the redesign: which LMS features to keep, drop and add.
 - Real SMS provider driver (choose provider: Kavenegar / Ghasedak / …; credentials from the user).
 
 ## Done
+- 2026-12-03 — Removed the rename action from the site menu items header, widened the search above the tree and added numeric sibling positions alongside drag-and-drop. Verified the layout and input in Chromium. All 17 menu tests and the build passed.
 - 2026-12-03 — Matched the site menu editor to the course category layout with branch cards, connectors and search by title or destination. Verified desktop and mobile layouts, search, editing and drag targets in Chromium. All 15 menu tests and the build passed.
 - 2026-12-03 — Placed the page builder’s widget list and add control in the «ویجت‌های صفحه» section.
 - 2026-12-03 — Removed the section cards from the site page creation modal.

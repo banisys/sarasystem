@@ -1,5 +1,5 @@
-<div class="flex flex-col gap-4">
-    <div class="max-w-sm">
+<div class="flex flex-col gap-4 pt-4">
+    <div class="w-full">
         <x-filament::input.wrapper>
             <x-filament::input
                 type="search"

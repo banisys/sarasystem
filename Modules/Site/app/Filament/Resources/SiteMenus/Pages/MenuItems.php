@@ -2,8 +2,8 @@
 
 namespace Modules\Site\Filament\Resources\SiteMenus\Pages;
 
+use Closure;
 use Filament\Actions\Action;
-use Filament\Actions\EditAction;
 use Filament\Resources\Pages\ViewRecord;
 use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
@@ -48,6 +48,7 @@ class MenuItems extends ViewRecord
                     $canEdit = $this->canEditItems();
 
                     return [
+                        'positions' => $canEdit ? $this->itemPositions($items) : [],
                         'items' => $search === '' ? $items : $this->filterItems($items, $search),
                         'isSearching' => $search !== '',
                         'canEdit' => $canEdit,
@@ -59,13 +60,7 @@ class MenuItems extends ViewRecord
 
     protected function getHeaderActions(): array
     {
-        return [
-            $this->addItemAction(),
-            EditAction::make()
-                ->label('ویرایش منو')
-                ->color('gray')
-                ->schema(fn (Schema $schema): Schema => MenuResource::form($schema)),
-        ];
+        return [$this->addItemAction()];
     }
 
     /**
@@ -78,8 +73,8 @@ class MenuItems extends ViewRecord
             ->icon(Heroicon::OutlinedPlus)
             ->visible(fn (): bool => $this->canEditItems())
             ->schema(fn (Schema $schema): Schema => MenuItemForm::configure($schema))
-            ->action(function (array $data, array $arguments): void {
-                $parent = isset($arguments['parent']) ? $this->findItem($arguments['parent']) : null;
+            ->action(fn (array $data, array $arguments) => $this->updateItems(function () use ($data, $arguments): void {
+                $parent = isset($arguments['parent']) ? $this->itemOrFail($arguments['parent']) : null;
 
                 $this->menu()->items()->create([
                     ...MenuItemForm::prepareData($data),
@@ -87,7 +82,7 @@ class MenuItems extends ViewRecord
                     'parent_id' => $parent?->id,
                     'sort' => ($this->menu()->items()->where('parent_id', $parent?->id)->max('sort') ?? -1) + 1,
                 ]);
-            });
+            }));
     }
 
     /**
@@ -117,7 +112,37 @@ class MenuItems extends ViewRecord
             ->modalHeading(fn (MenuItem $record): string => "حذف «{$record->title}»")
             ->modalDescription('زیرمنوی این آیتم هم حذف می‌شود.')
             ->record(fn (array $arguments): MenuItem => $this->itemOrFail($arguments['item'] ?? null))
-            ->action(fn (MenuItem $record) => $record->delete());
+            ->action(fn (MenuItem $record) => $this->updateItems(fn () => $record->delete()));
+    }
+
+    public function setItemPosition(int|string $itemId, mixed $position): ?int
+    {
+        abort_unless($this->canEditItems(), 403);
+
+        return $this->updateItems(function () use ($itemId, $position): ?int {
+            $item = $this->itemOrFail($itemId);
+            $field = "itemPositions.{$item->id}";
+            $position = is_int($position) || is_string($position)
+                ? filter_var($position, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]])
+                : false;
+
+            if ($position === false) {
+                $this->addError($field, 'اولویت قرارگیری باید عددی صحیح و حداقل ۱ باشد.');
+
+                return null;
+            }
+
+            $this->resetErrorBag($field);
+            $orderedIds = $this->menu()->items()->where('parent_id', $item->parent_id)
+                ->orderBy('sort')->orderBy('id')->pluck('id')->all();
+            $position = min($position, count($orderedIds));
+
+            array_splice($orderedIds, array_search($item->id, $orderedIds, true), 1);
+            array_splice($orderedIds, $position - 1, 0, [$item->id]);
+            $this->saveItemOrder($item->parent_id, $orderedIds);
+
+            return $position;
+        });
     }
 
     /**
@@ -135,25 +160,63 @@ class MenuItems extends ViewRecord
             return;
         }
 
-        $item = $this->findItem($itemId);
-        $parent = filled($parentId) ? $this->findItem($parentId) : null;
+        $this->updateItems(function () use ($itemId, $parentId, $orderedIds): void {
+            $item = $this->findItem($itemId);
+            $parent = filled($parentId) ? $this->findItem($parentId) : null;
 
-        if ($item === null || (filled($parentId) && $parent === null)) {
-            return;
-        }
-
-        // Not under itself or its own submenu.
-        if ($parent && ($parent->id === $item->id || in_array($parent->id, $item->descendantIds(), true))) {
-            return;
-        }
-
-        DB::transaction(function () use ($item, $parent, $orderedIds): void {
-            $item->update(['parent_id' => $parent?->id]);
-
-            foreach (array_values($orderedIds) as $sort => $id) {
-                $this->menu()->items()->whereKey($id)->where('parent_id', $parent?->id)->update(['sort' => $sort]);
+            if ($item === null || (filled($parentId) && $parent === null)) {
+                return;
             }
+
+            if ($parent && ($parent->id === $item->id || in_array($parent->id, $item->descendantIds(), true))) {
+                return;
+            }
+
+            $item->update(['parent_id' => $parent?->id]);
+            $this->saveItemOrder($parent?->id, $orderedIds);
         });
+    }
+
+    /** @param list<int|string> $orderedIds */
+    private function saveItemOrder(?int $parentId, array $orderedIds): void
+    {
+        foreach (array_values($orderedIds) as $sort => $id) {
+            $this->menu()->items()->whereKey($id)->where('parent_id', $parentId)
+                ->where('sort', '!=', $sort)->update(['sort' => $sort]);
+        }
+    }
+
+    /**
+     * Serialize changes to the menu's sibling lists.
+     *
+     * @template TResult
+     *
+     * @param  Closure(): TResult  $update
+     * @return TResult
+     */
+    private function updateItems(Closure $update): mixed
+    {
+        return DB::transaction(function () use ($update): mixed {
+            Menu::query()->lockForUpdate()->findOrFail($this->menu()->id);
+
+            return $update();
+        });
+    }
+
+    /**
+     * @param  Collection<int, MenuItem>  $items
+     * @return array<int, int>
+     */
+    private function itemPositions(Collection $items): array
+    {
+        $positions = [];
+
+        foreach ($items->values() as $index => $item) {
+            $positions[$item->id] = $index + 1;
+            $positions += $this->itemPositions($item->children);
+        }
+
+        return $positions;
     }
 
     /**
