@@ -24,6 +24,7 @@ Defining scope of the redesign: which LMS features to keep, drop and add.
 - Real SMS provider driver (choose provider: Kavenegar / Ghasedak / …; credentials from the user).
 
 ## Done
+- 2026-12-04 — Lightened the pink palette’s filled buttons and used white icons in the header’s pink badges.
 - 2026-12-04 — Applied the pink button contrast to the public hero, header and careers form. Verified the hero and header labels in the browser.
 - 2026-12-04 — Set filled primary buttons in the pink palette to white text on darker pink.
 - 2026-12-04 — Moved the tenant palette choices into a responsive radio grid. Verified the appearance tab and unobstructed save actions in the browser.

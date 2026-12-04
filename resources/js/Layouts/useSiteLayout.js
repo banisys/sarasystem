@@ -16,10 +16,11 @@ export function useSiteLayout() {
             '--brand-contrast': color.contrast,
             '--brand-hover-mix': color.contrast === '#ffffff' ? '#000' : '#fff',
             ...(pink ? {
-                '--brand-button-fill': 'var(--brand-shade-700)',
+                '--brand-button-fill': 'var(--brand-shade-600)',
                 '--brand-button-text': '#fff',
-                '--brand-button-hover': 'var(--brand-shade-800)',
-                '--brand-button-active': 'var(--brand-shade-900)',
+                '--brand-button-icon-fill': 'var(--brand)',
+                '--brand-button-hover': 'var(--brand-shade-700)',
+                '--brand-button-active': 'var(--brand-shade-800)',
             } : {}),
             ...Object.fromEntries(Object.entries(site.value.tenant.palette ?? {})
                 .map(([shade, value]) => [`--brand-shade-${shade}`, value])),

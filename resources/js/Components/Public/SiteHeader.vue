@@ -45,7 +45,7 @@ watch(() => page.url, () => {
                     height="40"
                     class="size-10 shrink-0 rounded-ui object-contain"
                 >
-                <span v-else class="grid size-10 shrink-0 place-items-center rounded-ui bg-brand-600 text-brand-contrast panel-dark:bg-(--profile-nav-accent) panel-dark:text-ui-canvas">
+                <span v-else class="grid size-10 shrink-0 place-items-center rounded-ui bg-brand-button text-brand-button-text panel-dark:bg-[var(--brand-button-fill,var(--profile-nav-accent))] panel-dark:text-[color:var(--brand-button-text,var(--color-ui-canvas))]">
                     <PanelIcon name="book" class="size-5" />
                 </span>
                 <span class="min-w-0 wrap-break-word">{{ site.tenant.display_name }}</span>
@@ -75,7 +75,7 @@ watch(() => page.url, () => {
                 :href="user ? route('dashboard') : route('login')"
                 class="ui-button min-h-10 gap-2 rounded-full border-brand-200 bg-[var(--brand-button-fill,var(--color-brand-50))] ps-1.5 pe-3 text-xs whitespace-nowrap text-[color:var(--brand-button-text,var(--color-ui-ink))] shadow-xs hover:border-brand-300 hover:bg-[var(--brand-button-hover,var(--color-brand-100))] focus-visible:outline-brand-600 sm:pe-4 sm:text-sm panel-dark:border-(--profile-nav-line) panel-dark:bg-[var(--brand-button-fill,var(--profile-nav-fill))] panel-dark:text-[color:var(--brand-button-text,var(--profile-nav-ink))] panel-dark:hover:border-(--profile-nav-accent) panel-dark:hover:bg-[var(--brand-button-hover,var(--profile-nav-line))] panel-dark:focus-visible:outline-(--profile-nav-accent)"
             >
-                <span class="grid size-7 shrink-0 place-items-center rounded-full bg-brand-600 text-brand-contrast panel-dark:bg-(--profile-nav-accent) panel-dark:text-(--profile-nav-surface)">
+                <span class="grid size-7 shrink-0 place-items-center rounded-full bg-brand-600 text-brand-button-text panel-dark:bg-[var(--brand-button-icon-fill,var(--profile-nav-accent))] panel-dark:text-[color:var(--brand-button-text,var(--profile-nav-surface))]">
                     <PanelIcon :name="user ? 'squares' : 'login'" class="size-5 stroke-2" :class="{ 'rtl:-scale-x-100': !user }" />
                 </span>
                 {{ user ? 'پنل کاربری' : 'ورود' }}
