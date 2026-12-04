@@ -1,101 +1,21 @@
 <script setup>
-import { Link, usePage } from '@inertiajs/vue3';
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
-import PanelIcon from '@/Components/PanelIcon.vue';
-import NavMenu from '@/Components/Public/NavMenu.vue';
+import SiteHeader from '@/Components/Public/SiteHeader.vue';
 import SiteFooter from '@/Components/Public/SiteFooter.vue';
 import TutorialBar from '@/Components/TutorialBar.vue';
-import UiButton from '@/Components/Ui/UiButton.vue';
+import { useSiteLayout } from './useSiteLayout.js';
 
 defineProps({
     wide: { type: Boolean, default: false },
     fullWidth: { type: Boolean, default: false },
 });
 
-const page = usePage();
-const site = computed(() => page.props.site);
-const user = computed(() => page.props.auth.user);
-const menuRow = ref(null);
-const menuToggle = ref(null);
-const menuOpen = ref(false);
-
-function closeMenu(event) {
-    if (!menuRow.value?.contains(event.target)) menuOpen.value = false;
-}
-
-function closeMenuWithEscape(event) {
-    if (!menuOpen.value || !menuToggle.value?.offsetWidth) return;
-
-    event.stopPropagation();
-    menuOpen.value = false;
-    menuToggle.value.focus();
-}
-
-onMounted(() => document.addEventListener('click', closeMenu));
-onUnmounted(() => document.removeEventListener('click', closeMenu));
-watch(() => page.url, () => {
-    menuOpen.value = false;
-});
-
-const brandStyle = computed(() => {
-    const color = site.value.tenant.color;
-    if (!color) return null;
-
-    return {
-        '--brand': color.primary,
-        '--brand-contrast': color.contrast,
-        '--brand-hover-mix': color.contrast === '#ffffff' ? '#000' : '#fff',
-    };
-});
+const { site, brandStyle } = useSiteLayout();
 </script>
 
 <template>
     <div class="flex min-h-screen flex-col bg-ui-paper text-ui-ink" :class="{ 'site-brand': brandStyle }" :style="brandStyle">
         <TutorialBar />
-        <header class="overflow-x-clip border-b border-slate-200/70 bg-white shadow-sm">
-            <div class="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-2.5 sm:px-8">
-                <Link :href="site.tenant.url" class="flex min-w-0 items-center gap-3 rounded-ui font-bold">
-                    <img
-                        v-if="site.tenant.logo_url"
-                        :src="site.tenant.logo_url"
-                        alt=""
-                        width="40"
-                        height="40"
-                        class="size-10 shrink-0 rounded-ui object-contain"
-                    >
-                    <span v-else class="grid size-10 shrink-0 place-items-center rounded-ui bg-brand-600 text-brand-contrast">
-                        <PanelIcon name="book" class="size-5" />
-                    </span>
-                    <span class="min-w-0 wrap-break-word">{{ site.tenant.display_name }}</span>
-                </Link>
-                <UiButton :href="user ? route('dashboard') : route('login')" variant="outline-brand">
-                    {{ user ? 'پنل کاربری' : 'ورود' }}
-                </UiButton>
-            </div>
-            <div v-if="site.navigation.length" ref="menuRow" class="relative border-t border-slate-100" @keydown.esc="closeMenuWithEscape">
-                <div class="mx-auto flex max-w-7xl justify-end px-4 py-1 sm:px-8 lg:justify-center lg:px-4 lg:py-2 xl:px-8">
-                    <button
-                        ref="menuToggle"
-                        type="button"
-                        class="grid size-10 place-items-center rounded-lg text-slate-700 hover:bg-slate-50 hover:text-brand-700 lg:hidden"
-                        aria-label="منوی سایت"
-                        aria-controls="public-site-navigation"
-                        :aria-expanded="menuOpen"
-                        @click="menuOpen = !menuOpen"
-                    >
-                        <PanelIcon :name="menuOpen ? 'close' : 'menu'" class="size-5" />
-                    </button>
-                    <nav
-                        id="public-site-navigation"
-                        aria-label="منوی سایت"
-                        class="absolute inset-x-4 top-full z-50 mt-2 max-h-[60dvh] overflow-y-auto overscroll-contain rounded-xl bg-white shadow-lg ring-1 ring-slate-900/5 lg:static lg:mt-0 lg:block lg:max-h-none lg:overflow-visible lg:rounded-none lg:shadow-none lg:ring-0"
-                        :class="{ hidden: !menuOpen }"
-                    >
-                        <NavMenu :key="site.tenant.url" :items="site.navigation" />
-                    </nav>
-                </div>
-            </div>
-        </header>
+        <SiteHeader :site="site" />
 
         <main
             class="w-full flex-1"
@@ -104,6 +24,6 @@ const brandStyle = computed(() => {
             <slot />
         </main>
 
-        <SiteFooter v-if="site.footer.settings.enabled" :footer="site.footer" />
+        <SiteFooter :footer="site.footer" />
     </div>
 </template>

@@ -19,4 +19,4 @@ Use `ElContainer`, `ElHeader`, `ElAside` and `ElMain` in [AppLayout.vue](../../r
 
 ## Consequences
 
-The layout change applies to every page using the shared user-panel layout. Page content, route handling and panel navigation behavior follow their existing conventions.
+The layout change applies to every page using the shared user-panel layout. The shared public header and footer frame the standalone panel pages ([ADR 0189](0189-user-panel-site-header-footer.md)). Page content, route handling and panel navigation behavior follow their existing conventions.

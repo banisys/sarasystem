@@ -36,6 +36,9 @@ class ProfileTest extends TestCase
         $this->actingAs($this->user)->get('/profile')->assertOk()
             ->assertInertia(fn (AssertableInertia $page) => $page
                 ->component('Profile/Edit')
+                ->where('site.tenant.display_name', config('app.name'))
+                ->where('site.tenant.url', route('home'))
+                ->where('site.footer.settings.bottom_text', config('app.name'))
                 ->where('profile.mobile', '09121234567')
                 ->where('currentPasswordRequired', true));
     }

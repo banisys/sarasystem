@@ -29,7 +29,7 @@ const linkClass = 'inline-flex min-h-9 items-center rounded-sm text-(--footer-li
 
 <template>
     <footer
-        v-if="sections.length || footer.tenants.length || settings.bottom_text"
+        v-if="settings.enabled && (sections.length || footer.tenants.length || settings.bottom_text)"
         class="bg-white text-sm text-ui-muted"
         :class="{ 'border-t border-ui-line': settings.show_border !== false }"
         :style="style"

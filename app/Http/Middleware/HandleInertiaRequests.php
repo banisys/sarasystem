@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Auth\Impersonation;
 use App\Models\Tenant;
+use App\PublicSite\PublicSite;
 use App\UserPanel\UserPanel;
 use Closure;
 use Filament\Facades\Filament;
@@ -69,6 +70,7 @@ class HandleInertiaRequests extends Middleware
             'navigation' => fn (): array => $this->withinPanelTenant($request, fn (?Tenant $tenant): array => UserPanel::navigation($request->user(), $tenant)),
             'panelHome' => fn (): ?string => $this->withinPanelTenant($request, fn (?Tenant $tenant): ?string => UserPanel::home($request->user(), $tenant)),
             ...($isUserPanel ? [
+                'site' => fn (): array => PublicSite::layoutProps(Tenant::primary())['site'],
                 'navigationSubtitle' => fn (): ?string => $this->withinPanelTenant($request, fn (?Tenant $tenant): ?string => UserPanel::navigationSubtitle($request->user(), $tenant)),
             ] : []),
             ...($isUserPanel ? [] : [

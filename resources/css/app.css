@@ -35,7 +35,7 @@
     --color-brand-action-hover: var(--color-brand-700);
 }
 
-/* PublicLayout.vue sets --brand and --brand-contrast on this element from the
+/* useSiteLayout provides --brand and --brand-contrast on this element from the
    tenant's primary colour; 600 is the colour itself. */
 .site-brand {
     --color-brand-50: color-mix(in oklab, var(--brand) 8%, white);

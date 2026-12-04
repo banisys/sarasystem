@@ -12,6 +12,7 @@ use Livewire\Livewire;
 use Modules\Site\Models\Menu;
 use Modules\Site\Models\MenuItem;
 use Modules\Site\Models\Page;
+use Modules\Site\Models\SiteFooterSettings;
 use Modules\Site\Models\TenantMenu;
 use Tests\Concerns\InteractsWithTenants;
 use Tests\TestCase;
@@ -100,5 +101,28 @@ class TenantMenuTest extends TestCase
         $menu->delete();
 
         $this->assertNull(TenantMenu::menuOf($this->branch));
+    }
+
+    public function test_the_user_panel_uses_the_home_page_header_and_footer_in_another_branch(): void
+    {
+        $this->headOffice->update(['display_name' => 'نام نمایشی ستاد']);
+        $menu = Menu::factory()->for($this->headOffice)->create();
+        MenuItem::factory()->for($menu)->create(['title' => 'پیوند خانه', 'url' => '/']);
+        TenantMenu::assign($this->headOffice, $menu->id);
+        SiteFooterSettings::query()->create([
+            'id' => SiteFooterSettings::SINGLETON_ID,
+            'configuration' => ['bottom_text' => 'متن پاورقی مشترک'],
+        ]);
+        $user = User::factory()->create();
+        $this->makeStaff($user, $this->branch);
+
+        $homeSite = $this->get('/')->assertOk()->inertiaProps('site');
+        $this->assertSame('پیوند خانه', $homeSite['navigation'][0]['title']);
+        $this->assertSame('متن پاورقی مشترک', $homeSite['footer']['settings']['bottom_text']);
+
+        $this->actingAs($user)->get('/profile')->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->where('tenant.current.slug', $this->branch->slug)
+                ->where('site', $homeSite));
     }
 }
