@@ -14,6 +14,20 @@ class WebTenantSelectionTest extends TestCase
 {
     use InteractsWithTenants, RefreshDatabase;
 
+    public function test_a_guest_opening_a_branch_dashboard_is_sent_to_login(): void
+    {
+        $this->get('/profile/north/dashboard')->assertRedirectToRoute('login');
+    }
+
+    public function test_an_inactive_branch_url_returns_not_found_for_a_member(): void
+    {
+        $tenant = Tenant::factory()->inactive()->create(['slug' => 'north']);
+        $user = User::factory()->create();
+        $this->grantRole($user, $tenant, 'teacher');
+
+        $this->actingAs($user)->get('/profile/north/dashboard')->assertNotFound();
+    }
+
     public function test_a_user_with_one_tenant_gets_it_automatically(): void
     {
         $tenant = Tenant::factory()->create();

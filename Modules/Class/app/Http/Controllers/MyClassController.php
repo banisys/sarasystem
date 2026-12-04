@@ -6,6 +6,7 @@ use App\Guardians\Guardians;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Rules\JalaliDate;
+use App\UserPanel\UserPanel;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -50,9 +51,13 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
  */
 class MyClassController extends Controller
 {
-    public function index(Request $request, MyClasses $myClasses): Response
+    public function index(Request $request, MyClasses $myClasses): Response|RedirectResponse
     {
         $query = $request->query();
+        if ($request->routeIs('my-classes.index')) {
+            return redirect(UserPanel::branchUrl('my-classes.index', Tenant::current(), $query));
+        }
+
         $view = in_array($query['view'] ?? null, MyClasses::VIEWS, true) ? $query['view'] : 'month';
         $date = rescue(fn () => CarbonImmutable::parse((string) $request->query('date', today()->toDateString()))->startOfDay(), today()->toImmutable(), report: false);
         $classroomId = filter_var($query['classroom'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) ?: null;

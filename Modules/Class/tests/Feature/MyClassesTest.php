@@ -88,7 +88,7 @@ class MyClassesTest extends TestCase
 
         $this->travelTo(CarbonImmutable::parse('2026-10-31 08:30'));
 
-        $this->as($this->student, route('my-classes.index', ['view' => 'week', 'date' => '2026-11-01']))->assertInertia(fn (AssertableInertia $page) => $page
+        $this->as($this->student, $this->calendarUrl(['view' => 'week', 'date' => '2026-11-01']))->assertInertia(fn (AssertableInertia $page) => $page
             ->component('Class::Index')
             ->where('calendar.view', 'week')
             ->has('calendar.days', 7)
@@ -117,7 +117,7 @@ class MyClassesTest extends TestCase
     {
         $this->travelTo(CarbonImmutable::parse('2026-10-31 10:00'));
 
-        $this->as($this->student, route('my-classes.index', ['view' => 'day', 'date' => '2026-10-31']))->assertInertia(fn (AssertableInertia $page) => $page
+        $this->as($this->student, $this->calendarUrl(['view' => 'day', 'date' => '2026-10-31']))->assertInertia(fn (AssertableInertia $page) => $page
             ->where('calendar.days.0.sessions.0.tone', 'pending')
             ->where('calendar.days.0.sessions.0.tone_label', 'گذشته، ثبت‌نشده'));
     }
@@ -137,7 +137,7 @@ class MyClassesTest extends TestCase
             'ends_at' => '2026-10-31 13:00',
         ])->teachers()->attach($this->teacher);
 
-        $this->as($this->teacher, '/profile/academic-calendar')->assertInertia(fn (AssertableInertia $page) => $page
+        $this->as($this->teacher, $this->calendarUrl())->assertInertia(fn (AssertableInertia $page) => $page
             ->where('calendar.view', 'month')
             ->where('calendar.days.0.date', '2026-10-23')
             ->has('calendar.days.8.sessions', 2)
@@ -173,7 +173,7 @@ class MyClassesTest extends TestCase
         ClassSession::factory()->for(Classroom::factory()->for($this->west))->for($unrelated)->create();
         ClassSession::factory()->for(Classroom::factory()->for($this->primary))->for($elsewhere)->taughtBy($this->student)->create();
 
-        $url = route('my-classes.index', [
+        $url = $this->calendarUrl([
             'view' => 'month', 'date' => '2026-10-28', 'classroom' => $this->classroom->id, 'subject' => $math->id, 'mode' => 'online',
         ]);
 
@@ -206,7 +206,7 @@ class MyClassesTest extends TestCase
             'starts_at' => '2026-10-31 10:00', 'ends_at' => '2026-10-31 11:00',
         ]);
 
-        $url = route('my-classes.index', ['view' => 'day', 'date' => '2026-10-31', 'classroom' => $otherClass->id]);
+        $url = $this->calendarUrl(['view' => 'day', 'date' => '2026-10-31', 'classroom' => $otherClass->id]);
 
         $this->as($this->student, $url)->assertInertia(fn (AssertableInertia $page) => $page
             ->has('classes', 1)
@@ -223,7 +223,7 @@ class MyClassesTest extends TestCase
             'starts_at' => '2026-10-31 10:00', 'ends_at' => '2026-10-31 11:00',
         ]);
 
-        $url = route('my-classes.index', ['view' => 'day', 'date' => '2026-10-31', 'classroom' => $otherClass->id]);
+        $url = $this->calendarUrl(['view' => 'day', 'date' => '2026-10-31', 'classroom' => $otherClass->id]);
 
         $this->as($this->student, $url)->assertInertia(fn (AssertableInertia $page) => $page
             ->has('classes', 1)
@@ -236,7 +236,7 @@ class MyClassesTest extends TestCase
     public function test_clearing_the_subject_filter_keeps_sessions_without_a_subject(): void
     {
         $session = $this->sessionOn('2026-10-31');
-        $url = route('my-classes.index', ['view' => 'day', 'date' => '2026-10-31', 'mode' => 'online']);
+        $url = $this->calendarUrl(['view' => 'day', 'date' => '2026-10-31', 'mode' => 'online']);
 
         $this->as($this->student, $url)->assertInertia(fn (AssertableInertia $page) => $page
             ->where('calendar.filters.subject', null)
@@ -254,7 +254,7 @@ class MyClassesTest extends TestCase
             'ends_at' => '2026-10-31 11:00',
         ]);
 
-        $this->as($this->teacher, route('my-classes.index', ['view' => 'day', 'date' => '2026-10-31']))->assertInertia(fn (AssertableInertia $page) => $page
+        $this->as($this->teacher, $this->calendarUrl(['view' => 'day', 'date' => '2026-10-31']))->assertInertia(fn (AssertableInertia $page) => $page
             ->has('calendar.days.0.sessions', 1)
             ->where('calendar.days.0.sessions.0.id', $assigned->id));
     }
@@ -271,7 +271,7 @@ class MyClassesTest extends TestCase
             'ends_at' => '2026-11-03 11:00',
         ]);
 
-        $this->as($this->student, route('my-classes.index', ['view' => 'week', 'date' => '2026-11-02']))->assertInertia(fn (AssertableInertia $page) => $page
+        $this->as($this->student, $this->calendarUrl(['view' => 'week', 'date' => '2026-11-02']))->assertInertia(fn (AssertableInertia $page) => $page
             ->where('calendar.days.0.sessions', [])
             ->has('calendar.days.2.sessions', 1)
             ->where('calendar.days.2.sessions.0.id', $duringMembership->id)
@@ -286,7 +286,7 @@ class MyClassesTest extends TestCase
             'starts_at' => '2026-10-31 10:00',
             'ends_at' => '2026-10-31 11:00',
         ]);
-        $url = route('my-classes.index', ['view' => 'day', 'date' => '2026-10-31']);
+        $url = $this->calendarUrl(['view' => 'day', 'date' => '2026-10-31']);
 
         $this->as($substitute, $url)->assertInertia(fn (AssertableInertia $page) => $page
             ->has('calendar.days.0.sessions', 1)
@@ -334,7 +334,7 @@ class MyClassesTest extends TestCase
         $this->as($this->teacher, route('my-classes.membership', $outside))->assertNotFound();
         $this->as($this->teacher, route('my-classes.membership', $unrelated))->assertNotFound();
 
-        $this->as($this->teacher, route('my-classes.index'))->assertInertia(fn (AssertableInertia $page) => $page
+        $this->as($this->teacher, $this->calendarUrl())->assertInertia(fn (AssertableInertia $page) => $page
             ->where('showClassList', false)
             ->where('classes.0.id', $this->classroom->id));
     }
@@ -368,7 +368,7 @@ class MyClassesTest extends TestCase
 
     public function test_an_attendee_keeps_the_calendar_class_list_without_access_to_class_rosters(): void
     {
-        $this->as($this->student, route('my-classes.index'))->assertInertia(fn (AssertableInertia $page) => $page
+        $this->as($this->student, $this->calendarUrl())->assertInertia(fn (AssertableInertia $page) => $page
             ->where('showClassList', true)
             ->where('navigation', fn ($links) => ! $links->contains('title', 'کلاس‌های من')));
 
@@ -380,9 +380,46 @@ class MyClassesTest extends TestCase
     {
         $session = $this->sessionOn('2026-10-31');
         $this->as($this->student, '/profile/my-classes?view=week&date=2026-11-10')
-            ->assertRedirect('/profile/academic-calendar?view=week&date=2026-11-10');
+            ->assertRedirect("/profile/{$this->west->slug}/academic-calendar?view=week&date=2026-11-10");
         $this->as($this->student, "/profile/my-classes/sessions/{$session->id}?for={$this->student->id}")
-            ->assertRedirect("/profile/academic-calendar/sessions/{$session->id}?for={$this->student->id}");
+            ->assertRedirect("/profile/{$this->west->slug}/academic-calendar/sessions/{$session->id}?for={$this->student->id}");
+    }
+
+    public function test_the_calendar_bookmark_without_a_branch_redirects_to_the_selected_branch(): void
+    {
+        $this->west->update(['slug' => 'north']);
+
+        $this->as($this->teacher, '/profile/academic-calendar?view=week&date=2026-11-10')
+            ->assertRedirect('/profile/north/academic-calendar?view=week&date=2026-11-10');
+    }
+
+    public function test_the_branch_in_the_calendar_url_takes_precedence_over_the_session(): void
+    {
+        $this->west->update(['slug' => 'north']);
+        $this->grantRole($this->teacher, $this->primary, 'member');
+
+        $this->actingAs($this->teacher)
+            ->withSession([ResolveCurrentTenant::SESSION_KEY => $this->primary->id])
+            ->get('/profile/north/academic-calendar?view=day&date=2026-10-31')
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->where('tenant.current.slug', 'north')
+                ->has('calendar.days.0.sessions', 1)
+                ->where('panelHome', url('/profile/north/academic-calendar')))
+            ->assertSessionHas(ResolveCurrentTenant::SESSION_KEY, $this->primary->id);
+    }
+
+    public function test_a_branch_the_teacher_does_not_belong_to_returns_not_found(): void
+    {
+        $this->as($this->teacher, "/profile/{$this->primary->slug}/academic-calendar")->assertNotFound();
+    }
+
+    public function test_session_binding_uses_the_branch_in_the_url(): void
+    {
+        $session = $this->sessionOn('2026-10-31');
+        $this->grantRole($this->teacher, $this->primary, 'member');
+
+        $this->as($this->teacher, "/profile/{$this->primary->slug}/academic-calendar/sessions/{$session->id}")
+            ->assertNotFound();
     }
 
     public function test_a_learner_sees_the_session_and_their_attendance_but_no_forms(): void
@@ -660,11 +697,11 @@ class MyClassesTest extends TestCase
      */
     public function test_the_panel_opens_on_the_calendar_for_people_in_classes(): void
     {
-        $this->as($this->teacher, route('dashboard'))->assertRedirect(route('my-classes.index'));
-        $this->as($this->teacher, route('my-classes.index'))->assertInertia(fn (AssertableInertia $page) => $page
+        $this->as($this->teacher, route('dashboard'))->assertRedirect($this->calendarUrl());
+        $this->as($this->teacher, $this->calendarUrl())->assertInertia(fn (AssertableInertia $page) => $page
             ->component('Class::Index')
-            ->where('panelHome', route('my-classes.index'))
-            ->where('navigation.0', ['title' => 'تقویم آموزشی', 'url' => route('my-classes.index'), 'icon' => 'calendar']));
+            ->where('panelHome', $this->calendarUrl())
+            ->where('navigation.0', ['title' => 'تقویم آموزشی', 'url' => $this->calendarUrl(), 'icon' => 'calendar']));
 
         $this->as($this->person(), route('dashboard'))->assertInertia(fn (AssertableInertia $page) => $page
             ->component('Dashboard')
@@ -679,7 +716,7 @@ class MyClassesTest extends TestCase
             ->post(route('login'), ['identifier' => $this->teacher->email, 'password' => 'secret-pass'])
             ->assertRedirect(route('dashboard'));
 
-        $this->get(route('dashboard'))->assertRedirect(route('my-classes.index'));
+        $this->get(route('dashboard'))->assertRedirect($this->calendarUrl());
     }
 
     public function test_a_guardian_sees_the_wards_classes_read_only(): void
@@ -690,11 +727,11 @@ class MyClassesTest extends TestCase
         $session = $this->sessionOn('2026-10-31');
         Attendance::factory()->create(['session_id' => $session->id, 'user_id' => $student->id, 'status' => AttendanceStatus::Absent]);
 
-        $nav = collect($this->as($father, route('dashboard'))->viewData('page')['props']['navigation']);
+        $nav = collect($this->as($father, "/profile/{$this->west->slug}/dashboard")->viewData('page')['props']['navigation']);
         $this->assertFalse($nav->contains('title', 'تقویم آموزشی'));
-        $this->assertTrue($nav->contains('url', route('my-classes.index', ['for' => $student->id])));
+        $this->assertTrue($nav->contains('url', $this->calendarUrl(['for' => $student->id])));
 
-        $calendar = route('my-classes.index', [
+        $calendar = $this->calendarUrl([
             'for' => $student->id, 'view' => 'day', 'date' => '2026-10-31', 'classroom' => $this->classroom->id,
         ]);
         $this->as($father, $calendar)->assertInertia(fn (AssertableInertia $page) => $page
@@ -715,7 +752,7 @@ class MyClassesTest extends TestCase
 
     public function test_only_a_guardian_of_the_ward_may_look(): void
     {
-        $this->as($this->person(), route('my-classes.index', ['for' => $this->student->id]))->assertNotFound();
+        $this->as($this->person(), $this->calendarUrl(['for' => $this->student->id]))->assertNotFound();
         $this->as($this->person(), route('my-classes.session', ['session' => $this->sessionOn('2026-10-31'), 'for' => $this->student->id]))->assertNotFound();
     }
 
@@ -730,6 +767,12 @@ class MyClassesTest extends TestCase
         $this->grantRole($user, $this->west, 'member');
 
         return $user;
+    }
+
+    /** @param array<string, mixed> $query */
+    private function calendarUrl(array $query = []): string
+    {
+        return route('panel-branch.my-classes.index', ['panelBranch' => $this->west->slug] + $query);
     }
 
     /**

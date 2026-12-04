@@ -137,8 +137,8 @@ class PasswordLoginTest extends TestCase
 
         $this->get('/profile/dashboard')->assertRedirect(route('tenants.select'));
 
-        $this->post(route('tenants.switch', $second->slug))->assertRedirect(route('dashboard'));
-        $this->get('/profile/dashboard')->assertOk()
+        $this->post(route('tenants.switch', $second->slug))->assertRedirect("/profile/{$second->slug}/dashboard");
+        $this->get("/profile/{$second->slug}/dashboard")->assertOk()
             ->assertInertia(fn (AssertableInertia $page) => $page->component('Dashboard')->where('tenant.current.id', $second->id));
     }
 

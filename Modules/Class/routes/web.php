@@ -1,5 +1,6 @@
 <?php
 
+use App\UserPanel\UserPanel;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -20,7 +21,7 @@ Route::middleware(['auth', 'auth.session'])->get('/online-classes/sessions/{sess
     ->name('class.online.enter');
 
 // «تقویم آموزشی» in the user panel, inside the current tenant (docs/decisions/0026-my-classes.md).
-Route::middleware(['auth', 'auth.session', 'tenant'])->prefix('profile/academic-calendar')->name('my-classes.')->group(function () {
+UserPanel::routes('academic-calendar', function (): void {
     Route::get('/', [MyClassController::class, 'index'])->name('index');
     Route::get('/sessions/{session}', [MyClassController::class, 'show'])->name('session');
     Route::post('/sessions/{session}/gallery', [MyClassController::class, 'uploadGalleryFile'])->name('gallery.store');
@@ -34,33 +35,33 @@ Route::middleware(['auth', 'auth.session', 'tenant'])->prefix('profile/academic-
         ->whereNumber(['lesson', 'file'])->name('lessons.file');
     Route::post('/sessions/{session}/homework', [MyClassController::class, 'submitHomework'])->name('homework');
     Route::post('/sessions/{session}/grades', [MyClassController::class, 'grade'])->name('grades');
-});
+}, name: 'my-classes.');
 
 // Preserve bookmarked calendar views and session details.
-Route::middleware(['auth', 'auth.session', 'tenant'])->prefix('profile/my-classes')->group(function () {
+UserPanel::routes('my-classes', function (): void {
     Route::get('/', [MyClassController::class, 'memberships'])->name('my-classes.memberships');
     Route::get('/{classroom}/learners/{learner}/performance', [MyClassController::class, 'learnerPerformance'])
         ->whereNumber(['classroom', 'learner'])->name('my-classes.learner-performance');
     Route::get('/{classroom}', [MyClassController::class, 'membership'])->whereNumber('classroom')->name('my-classes.membership');
     Route::get('/sessions/{session}', fn (Request $request, string $session): RedirectResponse => to_route(
         'my-classes.session', ['session' => $session] + $request->query(),
-    ));
+    ))->whereNumber('session')->name('my-classes.legacy-session');
 });
 
 // Score books and published report cards in the current branch.
-Route::middleware(['auth', 'auth.session', 'tenant'])->prefix('profile/classes')->name('class.')->group(function () {
+UserPanel::routes('classes', function (): void {
     Route::get('/scores', [ScoreBookController::class, 'index'])->name('scores.index');
     Route::get('/scores/{classroom}/{subjectId}', [ScoreBookController::class, 'show'])->whereNumber('subjectId')->name('scores.show');
     Route::post('/scores/{classroom}/{subjectId}', [ScoreBookController::class, 'store'])->whereNumber('subjectId')->name('scores.store');
     Route::get('/report-cards', [ReportCardController::class, 'index'])->name('report-cards.index');
     Route::get('/report-cards/{periodId}/pdf/{classroomId?}', [ReportCardController::class, 'pdf'])
         ->whereNumber(['periodId', 'classroomId'])->name('report-cards.pdf');
-});
+}, name: 'class.');
 
 // Keep older bookmarks and form submissions working after the module move.
-Route::middleware(['auth', 'auth.session', 'tenant'])->prefix('profile/school')->name('school.')->group(function () {
+UserPanel::routes('school', function (): void {
     Route::get('/scores', [ScoreBookController::class, 'index'])->name('scores.index');
     Route::get('/scores/{classroom}/{subjectId}', [ScoreBookController::class, 'show'])->whereNumber('subjectId')->name('scores.show');
     Route::post('/scores/{classroom}/{subjectId}', [ScoreBookController::class, 'store'])->whereNumber('subjectId')->name('scores.store');
     Route::get('/report-cards', [ReportCardController::class, 'index'])->name('report-cards.index');
-});
+}, name: 'school.');

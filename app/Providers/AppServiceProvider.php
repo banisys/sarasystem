@@ -6,13 +6,17 @@ use App\Authorization\DefaultRoles;
 use App\Documents\ApplicantDocuments;
 use App\Documents\NoApplicantDocuments;
 use App\Guardians\Guardians;
+use App\Http\Middleware\ResolveCurrentTenant;
 use App\Models\PageHelp;
 use App\Models\User;
 use App\PublicSite\HiddenRecords;
 use App\Sms\LogSmsSender;
 use App\Sms\SmsSender;
+use App\UserPanel\UserPanel;
 use BezhanSalleh\FilamentShield\Facades\FilamentShield;
+use Illuminate\Routing\Route;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\View\FileViewFinder;
 use InvalidArgumentException;
@@ -45,6 +49,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        URL::formatPathUsing(fn (string $path, ?Route $route): string => UserPanel::formatRoutePath(
+            $path, $route, request()->attributes->get(ResolveCurrentTenant::PANEL_BRANCH),
+        ));
+
         // Register Shield-generated policies for resources whose models live
         // outside App\Models (e.g. Spatie's Role), which Laravel can't discover.
         FilamentShield::enforcePolicies();

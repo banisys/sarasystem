@@ -153,7 +153,7 @@ class SessionExamsTest extends TestCase
     public function test_the_exam_manager_can_open_the_printable_paper_from_both_user_panel_pages(): void
     {
         $this->session->update(['kind' => SessionKind::Exam]);
-        $url = route('exams.context.paper', ['class-session', $this->session->id]);
+        $url = url("/profile/{$this->tenant->slug}/exams/contexts/class-session/{$this->session->id}/paper");
         $this->asTeacher();
 
         $this->get(route('my-classes.session', $this->session))->assertInertia(fn (AssertableInertia $page) => $page
@@ -400,7 +400,7 @@ class SessionExamsTest extends TestCase
         $this->grantRole($this->teacher, $otherBranch, 'teacher');
         $this->actingAs($this->teacher)->withSession([ResolveCurrentTenant::SESSION_KEY => $otherBranch->id]);
 
-        $this->get($this->url())->assertOk()
+        $this->get("/profile/exams/contexts/class-session/{$this->session->id}")->assertOk()
             ->assertSessionHas(ResolveCurrentTenant::SESSION_KEY, $this->tenant->id)
             ->assertInertia(fn (AssertableInertia $page) => $page->component('Exam::Context')
                 ->where('tenant.current.id', $this->tenant->id)->where('exams.0.id', $exam->id));
@@ -415,9 +415,20 @@ class SessionExamsTest extends TestCase
         Tenant::forgetCurrent();
         $this->actingAs(User::factory()->superAdmin()->create());
 
-        $this->get($this->url())->assertOk()
+        $this->get("/profile/exams/contexts/class-session/{$this->session->id}")->assertOk()
             ->assertSessionHas(ResolveCurrentTenant::SESSION_KEY, $this->tenant->id)
             ->assertInertia(fn (AssertableInertia $page) => $page->where('exams.0.id', $exam->id));
+    }
+
+    public function test_a_branch_url_does_not_open_a_session_exam_from_another_branch(): void
+    {
+        $this->assign();
+        $otherBranch = Tenant::factory()->create();
+        $this->grantRole($this->teacher, $otherBranch, 'teacher');
+
+        $this->get("/profile/{$otherBranch->slug}/exams/contexts/class-session/{$this->session->id}")
+            ->assertNotFound()
+            ->assertSessionHas(ResolveCurrentTenant::SESSION_KEY, $this->tenant->id);
     }
 
     public function test_following_a_link_does_not_carry_class_editor_permissions_to_another_branch(): void
@@ -1035,7 +1046,7 @@ class SessionExamsTest extends TestCase
         Term::factory()->for($this->tenant)->create(['starts_on' => today()]);
         $classroom = $this->session->classroom;
         $classroom->term()->associate($term)->save();
-        $url = route('my-classes.learner-performance', [$classroom, $this->learner]);
+        $url = url("/profile/{$this->tenant->slug}/my-classes/{$classroom->id}/learners/{$this->learner->id}/performance");
         $this->asTeacher();
         $this->get($url)->assertNotFound();
 
@@ -1114,7 +1125,9 @@ class SessionExamsTest extends TestCase
 
         $otherBranch = Tenant::factory()->create();
         $this->grantRole($this->teacher, $otherBranch, 'teacher');
-        $this->actingAs($this->teacher)->withSession([ResolveCurrentTenant::SESSION_KEY => $otherBranch->id])->get($url)->assertNotFound();
+        $this->actingAs($this->teacher)
+            ->get("/profile/{$otherBranch->slug}/my-classes/{$classroom->id}/learners/{$this->learner->id}/performance")
+            ->assertNotFound();
     }
 
     private function assign(?ClassSession $session = null): Exam

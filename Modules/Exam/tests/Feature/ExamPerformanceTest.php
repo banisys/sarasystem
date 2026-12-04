@@ -26,10 +26,11 @@ class ExamPerformanceTest extends TestCase
         $learner = User::factory()->create();
         $this->grantRole($learner, $tenant, DefaultRoles::LEARNER);
 
-        $this->actingAs($learner)->get(route('dashboard'))->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('navigation', fn ($items) => $items->contains('url', route('exams.performance'))));
+        $performanceUrl = url("/profile/{$tenant->slug}/performance");
+        $this->actingAs($learner)->get("/profile/{$tenant->slug}/dashboard")->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('navigation', fn ($items) => $items->contains('url', $performanceUrl)));
 
-        $this->get(route('exams.performance'))->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+        $this->get($performanceUrl)->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
             ->component('Exam::Performance')
             ->has('groups', 0)
             ->has('subjects', 0));

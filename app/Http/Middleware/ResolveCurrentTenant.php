@@ -4,14 +4,14 @@ namespace App\Http\Middleware;
 
 use App\Models\Tenant;
 use App\Models\User;
+use App\UserPanel\UserPanel;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Web (Inertia) side: the current tenant is the one the user picked after
- * login, kept in the session. A user who belongs to exactly one tenant gets
- * it automatically. A stored tenant the user no longer belongs to is dropped.
+ * The branch in a user-panel URL takes precedence over the session.
+ * Unqualified URLs use the stored branch or the user's only active branch.
  *
  * spatie-multitenancy's own tenant finder runs before the session exists, so
  * tenant resolution happens here instead.
@@ -20,12 +20,15 @@ class ResolveCurrentTenant
 {
     public const SESSION_KEY = 'tenant_id';
 
+    public const string PANEL_BRANCH = 'resolvedPanelBranch';
+
     public function handle(Request $request, Closure $next): Response
     {
         $user = $request->user();
 
         if ($user instanceof User) {
             $tenant = $this->resolve($request, $user);
+            $request->attributes->set(self::PANEL_BRANCH, $tenant);
 
             if ($tenant !== null && ! $tenant->isCurrent()) {
                 $tenant->makeCurrent();
@@ -38,6 +41,17 @@ class ResolveCurrentTenant
 
     private function resolve(Request $request, User $user): ?Tenant
     {
+        $slug = $request->route(UserPanel::BRANCH_PARAMETER);
+
+        if (is_string($slug)) {
+            $tenant = Tenant::query()->active()->where('slug', $slug)->firstOrFail();
+            abort_unless($user->belongsToTenant($tenant), 404);
+
+            $request->route()->forgetParameter(UserPanel::BRANCH_PARAMETER);
+
+            return $tenant;
+        }
+
         $session = $request->session();
         $tenant = Tenant::find($session->get(self::SESSION_KEY));
 

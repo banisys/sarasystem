@@ -5,6 +5,8 @@ namespace App\UserPanel;
 use App\Models\Tenant;
 use App\Models\User;
 use Closure;
+use Illuminate\Routing\Route as RegisteredRoute;
+use Illuminate\Support\Facades\Route;
 
 /**
  * The user panel (Inertia, AppLayout.vue). Modules add links to its side
@@ -13,6 +15,47 @@ use Closure;
  */
 class UserPanel
 {
+    public const string BRANCH_PARAMETER = 'panelBranch';
+
+    public const string BRANCH_ROUTE_PREFIX = 'panel-branch.';
+
+    /**
+     * Register the branch URL and keep the original route name and URL
+     * available for bookmarks and links generated without a selected branch.
+     *
+     * @param  list<string>  $middleware
+     */
+    public static function routes(string $section, Closure $routes, string $name = '', array $middleware = ['tenant']): void
+    {
+        Route::group([
+            'prefix' => 'profile/{'.self::BRANCH_PARAMETER.'}/'.$section,
+            'as' => self::BRANCH_ROUTE_PREFIX.$name,
+            'middleware' => ['auth', 'auth.session', ...$middleware],
+        ], $routes);
+
+        Route::group([
+            'prefix' => 'profile/'.$section,
+            'as' => $name,
+            'middleware' => ['auth', 'auth.session', ...$middleware],
+            'uses_panel_branch' => true,
+        ], $routes);
+    }
+
+    public static function formatRoutePath(string $path, ?RegisteredRoute $route, ?Tenant $branch): string
+    {
+        if ($branch === null || ! $route?->getAction('uses_panel_branch')) {
+            return $path;
+        }
+
+        return '/profile/'.$branch->slug.substr($path, strlen('/profile'));
+    }
+
+    /** @param array<string, mixed> $parameters */
+    public static function branchUrl(string $name, Tenant $branch, array $parameters = []): string
+    {
+        return route(self::BRANCH_ROUTE_PREFIX.$name, [self::BRANCH_PARAMETER => $branch->slug] + $parameters);
+    }
+
     /**
      * @var array<string, array{callback: Closure, requiresTenant: bool}>
      */

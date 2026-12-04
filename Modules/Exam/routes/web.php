@@ -1,5 +1,6 @@
 <?php
 
+use App\UserPanel\UserPanel;
 use Illuminate\Support\Facades\Route;
 use Modules\Exam\Http\Controllers\AttemptController;
 use Modules\Exam\Http\Controllers\ContextExamController;
@@ -8,10 +9,11 @@ use Modules\Exam\Http\Controllers\QuestionLibraryController;
 use Modules\Exam\Http\Middleware\ResolveSharedExamTenant;
 
 // User-panel routes work inside the current tenant (docs/decisions/0002-tenancy-model.md).
-Route::get('profile/performance', [ExamController::class, 'performance'])
-    ->middleware(['auth', 'auth.session', 'tenant'])->name('exams.performance');
+UserPanel::routes('performance', function (): void {
+    Route::get('/', [ExamController::class, 'performance'])->name('exams.performance');
+});
 
-Route::middleware(['auth', 'auth.session', ResolveSharedExamTenant::class, 'tenant'])->prefix('profile/exams')->name('exams.')->group(function () {
+UserPanel::routes('exams', function (): void {
     Route::get('/', [ExamController::class, 'index'])->name('index');
     Route::prefix('library')->name('library')->controller(QuestionLibraryController::class)->group(function () {
         Route::get('/', 'index');
@@ -43,9 +45,9 @@ Route::middleware(['auth', 'auth.session', ResolveSharedExamTenant::class, 'tena
     Route::delete('/contexts/{type}/{context}/exams/{exam}', [ContextExamController::class, 'destroy'])->whereNumber('context')->name('context.destroy');
     Route::get('/contexts/{type}/{context}/attempts/{attempt}', [ContextExamController::class, 'review'])->whereNumber('context')->name('context.review');
     Route::post('/contexts/{type}/{context}/attempts/{attempt}', [ContextExamController::class, 'grade'])->whereNumber('context')->name('context.grade');
-    Route::get('/{exam}', [ExamController::class, 'show'])->name('show');
-    Route::post('/{exam}/attempt', [AttemptController::class, 'store'])->name('attempt.start');
-    Route::put('/{exam}/attempt', [AttemptController::class, 'update'])->name('attempt.save');
-    Route::post('/{exam}/attempt/submit', [AttemptController::class, 'submit'])->name('attempt.submit');
-    Route::get('/{exam}/attempt/answers/{answer}/solution', [AttemptController::class, 'solution'])->whereNumber('answer')->name('attempt.solution');
-});
+    Route::get('/{exam}', [ExamController::class, 'show'])->whereNumber('exam')->name('show');
+    Route::post('/{exam}/attempt', [AttemptController::class, 'store'])->whereNumber('exam')->name('attempt.start');
+    Route::put('/{exam}/attempt', [AttemptController::class, 'update'])->whereNumber('exam')->name('attempt.save');
+    Route::post('/{exam}/attempt/submit', [AttemptController::class, 'submit'])->whereNumber('exam')->name('attempt.submit');
+    Route::get('/{exam}/attempt/answers/{answer}/solution', [AttemptController::class, 'solution'])->whereNumber(['exam', 'answer'])->name('attempt.solution');
+}, name: 'exams.', middleware: [ResolveSharedExamTenant::class, 'tenant']);

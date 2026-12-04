@@ -144,8 +144,8 @@ class ExamSeatingTest extends TestCase
         $outsider = User::factory()->create();
         $this->exam->teachers()->attach(auth()->id());
         $this->withSession([ResolveCurrentTenant::SESSION_KEY => $this->branch->id]);
-        $sessionUrl = route('my-classes.session', $this->exam);
-        $seatingUrl = route('my-classes.seating.update', $this->exam);
+        $sessionUrl = url("/profile/{$this->branch->slug}/academic-calendar/sessions/{$this->exam->id}");
+        $seatingUrl = $sessionUrl.'/seating';
         $layout = ['rows' => 1, 'columns' => 2, 'seats' => [null, $student->id]];
 
         $this->get($sessionUrl)->assertInertia(fn (AssertableInertia $page) => $page
@@ -200,8 +200,8 @@ class ExamSeatingTest extends TestCase
         $this->grantRole($substitute, $this->branch, 'teacher');
         $this->exam->teachers()->attach($invigilator->id, ['substitute_id' => $substitute->id]);
         $student = $this->attendee('شرکت‌کننده');
-        $sessionUrl = route('my-classes.session', $this->exam);
-        $seatingUrl = route('my-classes.seating.update', $this->exam);
+        $sessionUrl = url("/profile/{$this->branch->slug}/academic-calendar/sessions/{$this->exam->id}");
+        $seatingUrl = $sessionUrl.'/seating';
         $layout = ['rows' => 1, 'columns' => 1, 'seats' => [$student->id]];
 
         $this->actingAs($invigilator)->withSession([ResolveCurrentTenant::SESSION_KEY => $this->branch->id]);
@@ -240,8 +240,8 @@ class ExamSeatingTest extends TestCase
         $this->assertTrue($this->exam->refresh()->seat_layout_user_panel_locked);
         $this->assertSame($layout, $this->exam->seat_layout);
 
-        $sessionUrl = route('my-classes.session', $this->exam);
-        $seatingUrl = route('my-classes.seating.update', $this->exam);
+        $sessionUrl = url("/profile/{$this->branch->slug}/academic-calendar/sessions/{$this->exam->id}");
+        $seatingUrl = $sessionUrl.'/seating';
         $this->actingAs($invigilator)->withSession([ResolveCurrentTenant::SESSION_KEY => $this->branch->id]);
         $this->get($sessionUrl)->assertInertia(fn (AssertableInertia $page) => $page
             ->where('seating.locked', true)

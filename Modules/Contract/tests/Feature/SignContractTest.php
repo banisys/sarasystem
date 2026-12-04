@@ -86,8 +86,8 @@ class SignContractTest extends TestCase
         $this->grantRole($this->person, $this->primary, 'employee');
         $elsewhere = $this->issuedFor($this->employeeIn($this->primary, $this->person), $this->type);
 
-        $this->visit(route('contracts.show', $elsewhere))->assertNotFound();
-        $this->visit(route('contracts.show', $elsewhere), $this->primary)->assertOk();
+        $this->visit("/profile/{$this->branch->slug}/contracts/{$elsewhere->id}")->assertNotFound();
+        $this->visit("/profile/{$this->primary->slug}/contracts/{$elsewhere->id}")->assertOk();
     }
 
     public function test_the_person_signs_with_an_sms_code(): void
@@ -153,13 +153,14 @@ class SignContractTest extends TestCase
 
     public function test_the_header_links_to_contracts_once_there_is_one(): void
     {
-        $this->visit(route('dashboard'))->assertInertia(fn (AssertableInertia $page) => $page
+        $dashboard = "/profile/{$this->branch->slug}/dashboard";
+        $this->visit($dashboard)->assertInertia(fn (AssertableInertia $page) => $page
             ->where('navigation', fn ($items): bool => ! collect($items)->contains('title', 'قراردادها')));
 
         $this->issuedFor($this->employee, $this->type);
 
-        $this->visit(route('dashboard'))->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('navigation', fn ($items): bool => collect($items)->contains('title', 'قراردادها')));
+        $this->visit($dashboard)->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('navigation', fn ($items): bool => collect($items)->contains('url', url("/profile/{$this->branch->slug}/contracts"))));
     }
 
     /**

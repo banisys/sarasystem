@@ -55,8 +55,9 @@ class SessionLessonSharingTest extends TestCase
             ->usingFileName('example.mp4')->toMediaCollection('video');
         $file = $lesson->addMediaFromString('Course handout')->usingFileName('handout.txt')->toMediaCollection('attachments');
         $sessionUrl = route('my-classes.session', ['session' => $session, 'tab' => 'content']);
-        $videoUrl = route('my-classes.lessons.file', [$session, $lesson, $video]);
-        $fileUrl = route('my-classes.lessons.file', [$session, $lesson, $file]);
+        $filesUrl = url("/profile/{$branch->slug}/academic-calendar/sessions/{$session->id}/lessons/{$lesson->id}/files");
+        $videoUrl = $filesUrl.'/'.$video->id;
+        $fileUrl = $filesUrl.'/'.$file->id;
 
         $this->inBranch($teacher, $branch)->from($sessionUrl)->post(route('my-classes.content', $session), [
             'lesson_codes' => [$otherLesson->code, $lesson->code],

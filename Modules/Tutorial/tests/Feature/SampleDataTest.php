@@ -155,7 +155,7 @@ class SampleDataTest extends TestCase
         $this->flushSession();
         $this->actingAs(User::query()->find($teacherIds->first()))
             ->withSession([ResolveCurrentTenant::SESSION_KEY => $this->branch->id])
-            ->get(route('my-classes.index'))
+            ->get("/profile/{$this->branch->slug}/academic-calendar")
             ->assertInertia(fn (AssertableInertia $page) => $page->has('classes', 3));
     }
 

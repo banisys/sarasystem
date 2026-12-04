@@ -90,7 +90,7 @@ class ImpersonationTest extends TestCase
         $this->actingAs($this->admin);
         Impersonation::start($this->admin, $this->teacher);
 
-        $this->get('/profile/dashboard')
+        $this->get("/profile/{$this->tenant->slug}/dashboard")
             ->assertOk()
             ->assertInertia(fn ($page) => $page
                 ->where('auth.user.id', $this->teacher->id)

@@ -110,8 +110,8 @@ class TakeExamTest extends TestCase
             'is_practice' => true, 'max_attempts' => 1, 'retake_policy' => RetakePolicy::FailedOnly,
             'result_visibility' => ResultVisibility::Hidden,
         ]);
-        $start = route('exams.attempt.start', $exam);
-        $show = route('exams.show', $exam);
+        $show = url("/profile/{$this->tenant->slug}/exams/{$exam->id}");
+        $start = $show.'/attempt';
         $this->visit($start, method: 'post')->assertRedirect($show);
         $attempt = $exam->attempts()->sole();
         $answers = $attempt->answers()->get()->keyBy(fn (AttemptAnswer $answer): string => $answer->question_type->value);

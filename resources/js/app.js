@@ -1,11 +1,25 @@
 import { createApp, h } from 'vue';
-import { createInertiaApp } from '@inertiajs/vue3';
-import { ZiggyVue } from 'ziggy-js';
+import { createInertiaApp, usePage } from '@inertiajs/vue3';
+import { route as ziggyRoute } from 'ziggy-js';
 
 const appName = import.meta.env.VITE_APP_NAME || 'SaraSystem';
 
 const appPages = import.meta.glob('./Pages/**/*.vue');
 const modulePages = import.meta.glob('../../Modules/*/resources/js/Pages/**/*.vue');
+
+function route(name, params, absolute, config = typeof Ziggy !== 'undefined' ? Ziggy : globalThis.Ziggy) {
+    const branch = usePage().props?.tenant?.current?.slug;
+    const branchRoute = `panel-branch.${name}`;
+
+    if (branch && name && config?.routes[branchRoute]) {
+        return ziggyRoute(branchRoute, params, absolute, {
+            ...config,
+            defaults: { ...config.defaults, panelBranch: branch },
+        });
+    }
+
+    return ziggyRoute(name, params, absolute, config);
+}
 
 createInertiaApp({
     title: (title) => (title ? `${title} - ${appName}` : appName),
@@ -27,7 +41,12 @@ createInertiaApp({
             render: () => h(App, props),
         })
             .use(plugin)
-            .use(ZiggyVue)
+            .use({
+                install(app) {
+                    app.config.globalProperties.route = route;
+                    app.provide('route', route);
+                },
+            })
             .mount(el);
     },
     progress: {

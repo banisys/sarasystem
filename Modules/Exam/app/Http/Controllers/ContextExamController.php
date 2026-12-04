@@ -4,6 +4,7 @@ namespace Modules\Exam\Http\Controllers;
 
 use App\Http\Middleware\ResolveCurrentTenant;
 use App\Models\Tenant;
+use App\UserPanel\UserPanel;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -297,11 +298,13 @@ class ContextExamController extends Controller
             return $context;
         }
 
-        abort_if(in_array($type, $contexts->sharedTypes(), true), 404);
+        abort_if($request->route()->originalParameter(UserPanel::BRANCH_PARAMETER) !== null
+            || in_array($type, $contexts->sharedTypes(), true), 404);
 
         $tenant = $contexts->tenantForVisit($type, $id, $actor);
         abort_if($tenant === null || $tenant->isCurrent(), 404);
 
+        $request->attributes->set(ResolveCurrentTenant::PANEL_BRANCH, $tenant);
         $context = $tenant->execute(fn (): ?ExamContext => $contexts->resolve(
             $type, $id, (clone $actor)->unsetRelation('roles')->unsetRelation('permissions'),
         ));

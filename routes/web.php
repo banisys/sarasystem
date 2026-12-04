@@ -6,7 +6,6 @@ use App\Http\Controllers\Auth\SendLoginCodeController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PublicSiteController;
 use App\Http\Controllers\SwitchTenantController;
-use App\Http\Middleware\EnsureTenantSelected;
 use App\Models\Tenant;
 use App\UserPanel\UserPanel;
 use Illuminate\Http\RedirectResponse;
@@ -41,16 +40,23 @@ Route::middleware(['auth', 'auth.session'])->group(function () {
 
     Route::get('/profile/tenants/select', [SwitchTenantController::class, 'show'])->name('tenants.select');
     Route::post('/profile/tenants/{tenant:slug}/switch', [SwitchTenantController::class, 'store'])->name('tenants.switch');
+});
 
-    Route::middleware(EnsureTenantSelected::class)->group(function () {
-        // The panel opens on a module's page when one is offered, e.g. a
-        // teacher's calendar (ADR 0069); otherwise on the dashboard.
-        Route::get('/profile/dashboard', function (Request $request): RedirectResponse|Response {
-            $home = UserPanel::home($request->user(), Tenant::current());
+UserPanel::routes('dashboard', function (): void {
+    Route::get('/', function (Request $request): RedirectResponse|Response {
+        $tenant = Tenant::current();
+        $home = UserPanel::home($request->user(), $tenant);
 
-            return $home !== null ? redirect($home) : Inertia::render('Dashboard');
-        })->name('dashboard');
-    });
+        if ($home !== null) {
+            return redirect($home);
+        }
+
+        if ($request->routeIs('dashboard')) {
+            return redirect(UserPanel::branchUrl('dashboard', $tenant, $request->query()));
+        }
+
+        return Inertia::render('Dashboard');
+    })->name('dashboard');
 });
 
 // Public site (ADR 0009, ADR 0010): /{tenant-slug}/... and the primary

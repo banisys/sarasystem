@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Middleware\ResolveCurrentTenant;
 use App\Models\Tenant;
+use App\UserPanel\UserPanel;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -26,8 +27,13 @@ class SwitchTenantController extends Controller
     {
         abort_unless($request->user()->belongsToTenant($tenant), 403);
 
-        $request->session()->put(ResolveCurrentTenant::SESSION_KEY, $tenant->getKey());
+        $session = $request->session();
+        $session->put(ResolveCurrentTenant::SESSION_KEY, $tenant->getKey());
 
-        return redirect()->intended(route('dashboard'));
+        if ($session->get('url.intended') === url('/profile/dashboard')) {
+            $session->forget('url.intended');
+        }
+
+        return redirect()->intended(UserPanel::branchUrl('dashboard', $tenant));
     }
 }
