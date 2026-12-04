@@ -5,11 +5,13 @@ namespace App\Models;
 use App\PublicSite\PublicSite;
 use Closure;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Spatie\Multitenancy\Models\Tenant as BaseTenant;
 
@@ -19,7 +21,8 @@ use Spatie\Multitenancy\Models\Tenant as BaseTenant;
  * Membership is not stored separately: a user belongs to a tenant when they
  * hold at least one role in it (Spatie permission teams, team = tenant).
  */
-#[Fillable(['name', 'slug', 'is_active', 'primary_color'])]
+#[Fillable(['name', 'slug', 'is_active', 'primary_color', 'logo_path', 'address', 'phone', 'social_links'])]
+#[Hidden(['logo_path'])]
 class Tenant extends BaseTenant
 {
     /** @var list<Closure(): iterable<string>> */
@@ -30,7 +33,23 @@ class Tenant extends BaseTenant
         return [
             'is_active' => 'boolean',
             'is_primary' => 'boolean',
+            'social_links' => 'array',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        static::updated(function (Tenant $tenant): void {
+            if ($tenant->wasChanged('logo_path') && ($previousLogo = $tenant->getOriginal('logo_path'))) {
+                DB::afterCommit(fn () => Storage::disk('local')->delete($previousLogo));
+            }
+        });
+
+        static::deleted(function (Tenant $tenant): void {
+            if ($logo = $tenant->logo_path) {
+                DB::afterCommit(fn () => Storage::disk('local')->delete($logo));
+            }
+        });
     }
 
     /**

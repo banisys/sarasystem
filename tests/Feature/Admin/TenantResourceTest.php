@@ -2,13 +2,17 @@
 
 namespace Tests\Feature\Admin;
 
+use App\Filament\Resources\Tenants\Pages\EditTenant;
 use App\Filament\Resources\Tenants\Pages\ManageTenants;
 use App\Models\Tenant;
 use App\Models\User;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\Testing\TestAction;
+use Filament\Forms\Components\Repeater;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Tests\Concerns\InteractsWithTenants;
 use Tests\TestCase;
@@ -33,7 +37,102 @@ class TenantResourceTest extends TestCase
         $this->roleWithPermissions('manager', ['ViewAny:User', 'Create:User', 'Update:User']);
         $this->grantRole($manager, $tenant, 'manager');
 
+        $other = Tenant::factory()->create();
         $this->actingAs($manager)->get("/cpadmin/{$tenant->slug}/tenants")->assertForbidden();
+        $this->get("/cpadmin/{$tenant->slug}/tenants/{$other->id}/edit")->assertForbidden();
+    }
+
+    public function test_edit_action_opens_a_standalone_page_for_another_tenant(): void
+    {
+        $tenant = Tenant::factory()->create();
+        $other = Tenant::factory()->create();
+        $this->actingInPanel(User::factory()->superAdmin()->create(), $tenant);
+        $url = "/cpadmin/{$tenant->slug}/tenants/{$other->id}/edit";
+
+        Livewire::test(ManageTenants::class)
+            ->assertActionHasUrl(TestAction::make('edit')->table($other), url($url))
+            ->call('mountAction', 'edit', [], ['table' => true, 'recordKey' => (string) $other->id, 'mountedFromUrl' => true])
+            ->assertActionNotMounted();
+
+        $this->get($url)
+            ->assertOk()
+            ->assertSee('مستقل از شعبه')
+            ->assertSee('ظاهر')
+            ->assertSee('اطلاعات تماس')
+            ->assertSee('شبکه‌های اجتماعی');
+    }
+
+    public function test_super_admin_saves_and_reopens_another_tenants_details(): void
+    {
+        Storage::fake('local');
+        $tenant = Tenant::factory()->create();
+        $other = Tenant::factory()->create();
+        $this->actingInPanel(User::factory()->superAdmin()->create(), $tenant);
+        $undoRepeaterFake = Repeater::fake();
+        $links = [
+            ['label' => 'اینستاگرام', 'url' => 'https://www.instagram.com/example/'],
+            ['label' => 'تلگرام', 'url' => 'https://t.me/example'],
+        ];
+
+        try {
+            Livewire::test(EditTenant::class, ['record' => $other->id])
+                ->fillForm([
+                    'logo_path' => UploadedFile::fake()->image('logo.png'),
+                    'phone' => '۰۲۱ ۱۲۳۴۵۶۷۸',
+                    'address' => 'تهران، خیابان نمونه',
+                    'social_links' => $links,
+                ])
+                ->call('save')
+                ->assertHasNoFormErrors()
+                ->assertNotified();
+
+            $other->refresh();
+            $this->assertSame('۰۲۱ ۱۲۳۴۵۶۷۸', $other->phone);
+            $this->assertSame('تهران، خیابان نمونه', $other->address);
+            $this->assertSame(array_column($links, 'label'), array_column($other->social_links, 'label'));
+            $this->assertSame(array_column($links, 'url'), array_column($other->social_links, 'url'));
+            $this->assertDatabaseHas('tenants', ['id' => $tenant->id, 'phone' => null, 'address' => null, 'logo_path' => null, 'social_links' => null]);
+            Storage::disk('local')->assertExists($other->logo_path);
+
+            Livewire::test(EditTenant::class, ['record' => $other->id])
+                ->assertSchemaStateSet(function (array $state) use ($other, $links): array {
+                    $this->assertContains($other->logo_path, $state['logo_path']);
+
+                    return [
+                        'phone' => $other->phone,
+                        'address' => $other->address,
+                        'social_links.0.url' => $links[0]['url'],
+                        'social_links.1.url' => $links[1]['url'],
+                    ];
+                })
+                ->fillForm(['logo_path' => null, 'social_links' => []])
+                ->call('save')
+                ->assertHasNoFormErrors();
+
+            $this->assertDatabaseHas('tenants', ['id' => $other->id, 'logo_path' => null]);
+            Storage::disk('local')->assertMissing($other->logo_path);
+            $this->assertSame([], $other->fresh()->social_links);
+        } finally {
+            $undoRepeaterFake();
+        }
+    }
+
+    public function test_tenant_editor_rejects_non_web_links(): void
+    {
+        $tenant = Tenant::factory()->create();
+        $this->actingInPanel(User::factory()->superAdmin()->create(), $tenant);
+        $undoRepeaterFake = Repeater::fake();
+
+        try {
+            Livewire::test(EditTenant::class, ['record' => $tenant->id])
+                ->fillForm(['social_links' => [['label' => 'نمونه', 'url' => 'ftp://example.com/profile']]])
+                ->call('save')
+                ->assertHasFormErrors(['social_links.0.url' => 'url']);
+        } finally {
+            $undoRepeaterFake();
+        }
+
+        $this->assertNull($tenant->fresh()->social_links);
     }
 
     public function test_super_admin_creates_a_tenant(): void
@@ -121,8 +220,10 @@ class TenantResourceTest extends TestCase
         $tenant->makePrimary();
         $this->actingInPanel(User::factory()->superAdmin()->create(), $tenant);
 
-        Livewire::test(ManageTenants::class)
-            ->callAction(TestAction::make('edit')->table($tenant), ['is_active' => false]);
+        Livewire::test(EditTenant::class, ['record' => $tenant->id])
+            ->fillForm(['is_active' => false])
+            ->call('save')
+            ->assertHasNoFormErrors();
 
         $this->assertTrue($tenant->fresh()->is_active);
     }

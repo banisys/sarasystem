@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Tenants;
 
+use App\Filament\Resources\Tenants\Pages\EditTenant;
 use App\Filament\Resources\Tenants\Pages\ManageTenants;
 use App\Filament\Support\IndependentOfTenant;
 use App\Filament\Support\TextFilter;
@@ -10,12 +11,16 @@ use BackedEnum;
 use Closure;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
-use Filament\Actions\EditAction;
 use Filament\Forms\Components\ColorPicker;
+use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\Repeater;
+use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Tabs;
+use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\ColorColumn;
@@ -100,35 +105,94 @@ class TenantResource extends Resource implements IndependentOfTenant
     {
         return $schema
             ->components([
-                TextInput::make('name')
-                    ->label('نام')
-                    ->required()
-                    ->maxLength(255),
-                TextInput::make('slug')
-                    ->label('شناسه در آدرس')
-                    ->helperText('فقط حروف کوچک انگلیسی، عدد و خط تیره؛ مثلاً marzdaran-1')
-                    ->required()
-                    ->maxLength(100)
-                    ->regex('/^[a-z0-9]+(?:-[a-z0-9]+)*$/')
-                    ->unique(ignoreRecord: true)
-                    // /{slug} is the tenant's home page and must not hide another route.
-                    ->notIn(fn (): array => Tenant::reservedSlugs())
-                    ->validationMessages(['not_in' => 'این شناسه برای بخش دیگری از سامانه رزرو است.'])
-                    ->extraInputAttributes(['dir' => 'ltr']),
-                ColorPicker::make('primary_color')
-                    ->label('رنگ اصلی')
-                    ->helperText('رنگ سایت این مورد: دکمه‌ها، لینک‌ها و فرم‌ها. اگر خالی بماند، رنگ پیش‌فرض سامانه به کار می‌رود.')
-                    ->regex('/^#[0-9a-fA-F]{6}$/')
-                    ->extraInputAttributes(['dir' => 'ltr'])
-                    ->validationMessages(['regex' => 'رنگ را به شکل شش‌رقمی مانند ‎#ec4899 وارد کنید.'])
-                    ->dehydrateStateUsing(fn (?string $state): ?string => filled($state) ? Str::lower($state) : null),
-                Toggle::make('is_active')
-                    ->label('فعال')
-                    ->helperText(fn (?Tenant $record): string => $record?->is_primary
-                        ? 'اصلی را نمی‌توان غیرفعال کرد؛ اول یکی دیگر را اصلی کنید.'
-                        : 'غیرفعال کردن جای حذف: دسترسی همه به آن بسته می‌شود ولی داده‌ها می‌مانند.')
-                    ->disabled(fn (?Tenant $record): bool => (bool) $record?->is_primary)
-                    ->default(true),
+                Tabs::make('tenant-details')
+                    ->columnSpanFull()
+                    ->tabs([
+                        Tab::make('مشخصات')
+                            ->icon(Heroicon::OutlinedBuildingOffice2)
+                            ->columns(2)
+                            ->schema([
+                                TextInput::make('name')
+                                    ->label('نام')
+                                    ->required()
+                                    ->maxLength(255),
+                                TextInput::make('slug')
+                                    ->label('شناسه در آدرس')
+                                    ->helperText('فقط حروف کوچک انگلیسی، عدد و خط تیره؛ مثلاً marzdaran-1')
+                                    ->required()
+                                    ->maxLength(100)
+                                    ->regex('/^[a-z0-9]+(?:-[a-z0-9]+)*$/')
+                                    ->unique(ignoreRecord: true)
+                                    // /{slug} is the tenant's home page and must not hide another route.
+                                    ->notIn(fn (): array => Tenant::reservedSlugs())
+                                    ->validationMessages(['not_in' => 'این شناسه برای بخش دیگری از سامانه رزرو است.'])
+                                    ->extraInputAttributes(['dir' => 'ltr']),
+                                Toggle::make('is_active')
+                                    ->label('فعال')
+                                    ->helperText(fn (?Tenant $record): string => $record?->is_primary
+                                        ? 'اصلی را نمی‌توان غیرفعال کرد؛ اول یکی دیگر را اصلی کنید.'
+                                        : 'غیرفعال کردن جای حذف: دسترسی همه به آن بسته می‌شود ولی داده‌ها می‌مانند.')
+                                    ->disabled(fn (?Tenant $record): bool => (bool) $record?->is_primary)
+                                    ->default(true),
+                            ]),
+                        Tab::make('ظاهر')
+                            ->icon(Heroicon::OutlinedPhoto)
+                            ->columns(2)
+                            ->schema([
+                                ColorPicker::make('primary_color')
+                                    ->label('رنگ اصلی')
+                                    ->helperText('رنگ سایت این مورد: دکمه‌ها، لینک‌ها و فرم‌ها. اگر خالی بماند، رنگ پیش‌فرض سامانه به کار می‌رود.')
+                                    ->regex('/^#[0-9a-fA-F]{6}$/')
+                                    ->extraInputAttributes(['dir' => 'ltr'])
+                                    ->validationMessages(['regex' => 'رنگ را به شکل شش‌رقمی مانند ‎#ec4899 وارد کنید.'])
+                                    ->dehydrateStateUsing(fn (?string $state): ?string => filled($state) ? Str::lower($state) : null),
+                                FileUpload::make('logo_path')
+                                    ->label('لوگو')
+                                    ->helperText('PNG، JPEG یا WebP، حداکثر ۲ مگابایت.')
+                                    ->image()
+                                    ->acceptedFileTypes(['image/png', 'image/jpeg', 'image/webp'])
+                                    ->maxSize(2048)
+                                    ->disk('local')
+                                    ->directory('tenant-logos')
+                                    ->visibility('private')
+                                    ->preventFilePathTampering(),
+                            ]),
+                        Tab::make('اطلاعات تماس')
+                            ->icon(Heroicon::OutlinedPhone)
+                            ->schema([
+                                TextInput::make('phone')
+                                    ->label('شماره تماس')
+                                    ->type('tel')
+                                    ->maxLength(40)
+                                    ->extraInputAttributes(['dir' => 'ltr']),
+                                Textarea::make('address')
+                                    ->label('آدرس')
+                                    ->rows(3)
+                                    ->maxLength(1000),
+                            ]),
+                        Tab::make('شبکه‌های اجتماعی')
+                            ->icon(Heroicon::OutlinedShare)
+                            ->schema([
+                                Repeater::make('social_links')
+                                    ->hiddenLabel()
+                                    ->defaultItems(0)
+                                    ->addActionLabel('افزودن لینک')
+                                    ->columns(2)
+                                    ->schema([
+                                        TextInput::make('label')
+                                            ->label('نام شبکه')
+                                            ->required()
+                                            ->maxLength(80),
+                                        TextInput::make('url')
+                                            ->label('لینک')
+                                            ->type('url')
+                                            ->rule('url:http,https')
+                                            ->required()
+                                            ->maxLength(2048)
+                                            ->extraInputAttributes(['dir' => 'ltr']),
+                                    ]),
+                            ]),
+                    ]),
             ]);
     }
 
@@ -164,7 +228,11 @@ class TenantResource extends Resource implements IndependentOfTenant
                 TernaryFilter::make('is_active')->label('فعال'),
             ])
             ->recordActions([
-                EditAction::make(),
+                Action::make('edit')
+                    ->label(__('filament-actions::edit.single.label'))
+                    ->icon(Heroicon::PencilSquare)
+                    ->authorize('update')
+                    ->url(fn (Tenant $record): string => static::getUrl('edit', ['record' => $record])),
                 Action::make('home')
                     ->label('صفحه‌ی خانه')
                     ->icon(Heroicon::OutlinedHome)
@@ -210,6 +278,7 @@ class TenantResource extends Resource implements IndependentOfTenant
     {
         return [
             'index' => ManageTenants::route('/'),
+            'edit' => EditTenant::route('/{record}/edit'),
         ];
     }
 }

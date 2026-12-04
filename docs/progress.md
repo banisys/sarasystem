@@ -24,6 +24,7 @@ Defining scope of the redesign: which LMS features to keep, drop and add.
 - Real SMS provider driver (choose provider: Kavenegar / Ghasedak / …; credentials from the user).
 
 ## Done
+- 2026-12-04 — Moved branch editing to a dedicated admin page with tabs for identity, appearance, contact details, and social links ([ADR 0187](decisions/0187-tenant-details.md)). Added optional logo, address, phone, and ordered social links for each branch. Applied the local migration and checked the head-office editor in the browser. All 950 tests and Pint passed.
 - 2026-12-04 — Published a local sample footer with three sections, a navy background, and links to the public site, courses, preregistration, careers, and login. Verified the same footer on the head-office and west-branch homepages, with three columns on desktop and one on mobile.
 - 2026-12-04 — Added one editable public-site footer for all branches under «وب‌سایت → پاورقی سایت» ([ADR 0186](decisions/0186-shared-site-footer.md)). Super admins can publish colors, responsive layout, ordered content and links, and visibility. Checked the editor and shared default footer in the browser. All 947 tests, 32 checks with Site disabled, Pint, and the frontend build passed.
 - 2026-12-04 — Matched the FAQ heading size to the feature cards heading and removed the three colored dots. Verified the homepage in Chrome at mobile, tablet and desktop widths. The frontend build passed.
