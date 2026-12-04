@@ -65,7 +65,7 @@ onUnmounted(stopTimer);
                     :href="button.href"
                     class="ui-button rounded-full"
                     :class="index === 0
-                        ? 'border-transparent bg-brand-600 text-brand-contrast hover:bg-brand-action-hover'
+                        ? 'border-transparent bg-brand-button text-brand-button-text hover:bg-brand-button-hover'
                         : 'border-brand-600 text-brand-700 hover:bg-brand-50'"
                 >
                     {{ button.label }}
@@ -113,7 +113,7 @@ onUnmounted(stopTimer);
                         :aria-current="index === activeIndex ? 'true' : undefined"
                         @click="goTo(index)"
                     >
-                        <span class="size-2 rounded-full" :class="index === activeIndex ? 'bg-brand-600' : 'bg-ui-line'" />
+                        <span class="size-2 rounded-full" :class="index === activeIndex ? 'bg-brand-button' : 'bg-ui-line'" />
                     </button>
                 </div>
                 <button type="button" class="grid size-9 place-items-center rounded-full text-ui-muted hover:bg-brand-50 hover:text-brand-700" aria-label="اسلاید بعدی" @click="goTo(activeIndex + 1)">
