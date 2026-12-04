@@ -15,8 +15,9 @@ class ListMenus extends ListRecords
     {
         return [
             CreateAction::make()
-                // A new menu is empty: go on to its items.
-                ->successRedirectUrl(fn (Menu $record): string => MenuResource::getUrl('items', ['record' => $record])),
+                ->successRedirectUrl(fn (Menu $record): string => MenuResource::canView($record)
+                    ? MenuResource::getUrl('items', ['record' => $record])
+                    : MenuResource::getUrl()),
         ];
     }
 }

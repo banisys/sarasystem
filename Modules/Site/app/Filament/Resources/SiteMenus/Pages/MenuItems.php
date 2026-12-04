@@ -2,6 +2,7 @@
 
 namespace Modules\Site\Filament\Resources\SiteMenus\Pages;
 
+use App\Models\Scopes\TenantScope;
 use Closure;
 use Filament\Actions\Action;
 use Filament\Resources\Pages\ViewRecord;
@@ -10,6 +11,7 @@ use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Url;
 use Modules\Site\Filament\Resources\SiteMenus\MenuResource;
@@ -71,7 +73,7 @@ class MenuItems extends ViewRecord
             ->label(fn (array $arguments): string => isset($arguments['parent']) ? 'افزودن زیرمنو' : 'افزودن آیتم')
             ->icon(Heroicon::OutlinedPlus)
             ->visible(fn (): bool => $this->canEditItems())
-            ->schema(fn (Schema $schema): Schema => MenuItemForm::configure($schema))
+            ->schema(fn (Schema $schema): Schema => MenuItemForm::configure($schema, $this->menu()))
             ->action(fn (array $data, array $arguments) => $this->updateItems(function () use ($data, $arguments): void {
                 $parent = isset($arguments['parent']) ? $this->itemOrFail($arguments['parent']) : null;
 
@@ -94,7 +96,7 @@ class MenuItems extends ViewRecord
             ->visible(fn (): bool => $this->canEditItems())
             ->authorize(fn (): bool => $this->canEditItems())
             ->record(fn (array $arguments): MenuItem => $this->itemOrFail($arguments['item'] ?? null))
-            ->schema(fn (Schema $schema): Schema => MenuItemForm::configure($schema, withPosition: true))
+            ->schema(fn (Schema $schema): Schema => MenuItemForm::configure($schema, $this->menu(), withPosition: true))
             ->fillForm(fn (MenuItem $record): array => [
                 ...$record->attributesToArray(),
                 'position' => array_search($record->id, $this->siblingIds($record), true) + 1,
@@ -191,17 +193,19 @@ class MenuItems extends ViewRecord
      */
     private function updateItems(Closure $update): mixed
     {
-        return DB::transaction(function () use ($update): mixed {
+        abort_unless($this->canEditItems(), 403);
+
+        return $this->menu()->tenant->execute(fn (): mixed => DB::transaction(function () use ($update): mixed {
             Menu::query()->lockForUpdate()->findOrFail($this->menu()->id);
 
             return $update();
-        });
+        }));
     }
 
     /** @return list<int> */
     private function siblingIds(MenuItem $item): array
     {
-        return $this->menu()->items()->where('parent_id', $item->parent_id)
+        return $this->itemsInMenu()->where('parent_id', $item->parent_id)
             ->orderBy('sort')->orderBy('id')->pluck('id')->all();
     }
 
@@ -233,7 +237,15 @@ class MenuItems extends ViewRecord
 
     private function findItem(mixed $id): ?MenuItem
     {
-        return filled($id) ? $this->menu()->items()->find($id) : null;
+        return filled($id) ? $this->itemsInMenu()->find($id) : null;
+    }
+
+    /** @return HasMany<MenuItem, Menu> */
+    private function itemsInMenu(): HasMany
+    {
+        $menu = $this->menu();
+
+        return $menu->items()->withoutGlobalScope(TenantScope::class)->where('site_menu_items.tenant_id', $menu->tenant_id);
     }
 
     /**

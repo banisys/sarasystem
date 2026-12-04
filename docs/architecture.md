@@ -98,6 +98,7 @@ Full list of packages and the reasoning: [ADR 0001](decisions/0001-tech-stack.md
 - The Site widget picker includes a reusable FAQ accordion with ordered questions and answers ([ADR 0185](decisions/0185-faq-widget.md)).
 - The Site page builder groups widget settings in tabs and persists each confirmed operation ([ADR 0184](decisions/0184-tabbed-widget-settings.md)).
 - The Site page builder can append widgets from an accessible page on the same installation using its public or admin URL ([ADR 0190](decisions/0190-import-site-widgets.md)).
+- The Site menu manager lists menus across authorized branches. Each menu’s owner determines its management permissions and page links ([ADR 0191](decisions/0191-tenant-independent-menu-management.md)).
 - Jalali dates in Vue forms ([ADR 0015](decisions/0015-jalali-date-input.md)): use [PanelJalaliDateInput](../resources/js/Components/Ui/PanelJalaliDateInput.vue) in the panel and [JalaliDateInput](../resources/js/Components/JalaliDateInput.vue) on public pages. Both share the same picker logic and accept a typed or selected date (`1370/01/05`). The server validates and converts with [JalaliDate](../app/Rules/JalaliDate.php) (Persian digits allowed).
 
 ### Authentication ([ADR 0004](decisions/0004-authentication.md))

@@ -3,6 +3,7 @@
 namespace Modules\Site\Filament\Resources\SiteMenus\Tables;
 
 use App\Filament\Support\TextFilter;
+use App\Models\Scopes\TenantScope;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
@@ -17,11 +18,15 @@ class MenusTable
     public static function configure(Table $table): Table
     {
         return $table
-            ->modifyQueryUsing(fn ($query) => $query->withCount('items'))
+            ->modifyQueryUsing(fn ($query) => $query->withCount(['items' => fn ($items) => $items
+                ->withoutGlobalScope(TenantScope::class)
+                ->whereColumn('site_menu_items.tenant_id', 'site_menus.tenant_id')]))
             ->columns([
                 TextColumn::make('title')
                     ->label('عنوان')
                     ->sortable(),
+                TextColumn::make('tenant.name')
+                    ->label(config('sarasystem.tenant_label')),
                 TextColumn::make('items_count')
                     ->label('تعداد آیتم‌ها')
                     ->sortable(),
@@ -37,6 +42,7 @@ class MenusTable
                 Action::make('items')
                     ->label('آیتم‌ها')
                     ->icon(Heroicon::OutlinedListBullet)
+                    ->visible(fn (Menu $record): bool => MenuResource::canView($record))
                     ->url(fn (Menu $record): string => MenuResource::getUrl('items', ['record' => $record])),
                 EditAction::make(),
                 DeleteAction::make()

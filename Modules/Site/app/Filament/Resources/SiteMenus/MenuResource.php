@@ -2,29 +2,30 @@
 
 namespace Modules\Site\Filament\Resources\SiteMenus;
 
+use App\Filament\Support\IndependentOfTenant;
+use App\Models\Scopes\TenantScope;
+use App\Models\User;
 use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 use Modules\Site\Filament\Resources\SiteMenus\Pages\ListMenus;
 use Modules\Site\Filament\Resources\SiteMenus\Pages\MenuItems;
 use Modules\Site\Filament\Resources\SiteMenus\Schemas\MenuForm;
 use Modules\Site\Filament\Resources\SiteMenus\Tables\MenusTable;
 use Modules\Site\Models\Menu;
+use Modules\Site\Policies\MenuPolicy;
 use UnitEnum;
 
 /**
- * Menus of the current tenant's site (ADR 0012): the list, and a tree page
- * per menu where its items are added, edited and dragged into place.
+ * Menus across the branches the editor can manage (ADR 0191).
  */
-class MenuResource extends Resource
+class MenuResource extends Resource implements IndependentOfTenant
 {
     protected static ?string $model = Menu::class;
 
-    // As for pages: BelongsToTenant's scope limits the list and new menus
-    // get the current tenant; Filament's tenant scoping would need a
-    // relationship on Tenant.
     protected static bool $isScopedToTenant = false;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedBars3;
@@ -38,6 +39,22 @@ class MenuResource extends Resource
     protected static ?string $modelLabel = 'منو';
 
     protected static ?string $pluralModelLabel = 'منوها';
+
+    /** @return Builder<Menu> */
+    public static function getEloquentQuery(): Builder
+    {
+        /** @var User|null $user */
+        $user = auth()->user();
+        $query = parent::getEloquentQuery()->withoutGlobalScope(TenantScope::class)->with('tenant');
+
+        if ($user?->isSuperAdmin()) {
+            return $query;
+        }
+
+        $tenantIds = $user ? array_keys(MenuPolicy::tenantOptions($user, 'ViewAny:Menu')) : [];
+
+        return $query->whereIn('site_menus.tenant_id', $tenantIds);
+    }
 
     public static function form(Schema $schema): Schema
     {

@@ -10,6 +10,7 @@ use Livewire\Livewire;
 use Modules\Site\Filament\Resources\SiteMenus\MenuResource;
 use Modules\Site\Filament\Resources\SiteMenus\Pages\ListMenus;
 use Modules\Site\Filament\Resources\SiteMenus\Pages\MenuItems;
+use Modules\Site\Filament\Resources\SitePages\PageResource;
 use Modules\Site\Models\Menu;
 use Modules\Site\Models\MenuItem;
 use Modules\Site\Models\Page;
@@ -39,37 +40,62 @@ class MenuResourceTest extends TestCase
         $this->grantRole($this->editor, $this->tenant, 'site_editor');
     }
 
-    public function test_the_list_shows_only_the_current_tenants_menus(): void
+    public function test_the_menu_list_uses_the_users_permissions_across_branches(): void
     {
-        $own = Menu::factory()->for($this->tenant)->create();
+        $own = Menu::factory()->for($this->tenant)->create(['title' => 'منوی قابل‌مدیریت']);
         $foreign = Menu::factory()->for($this->otherTenant)->create();
+        MenuItem::factory()->for($own)->count(2)->create();
+        $this->makeStaff($this->editor, $this->otherTenant);
 
-        $this->actingInPanel($this->editor, $this->tenant);
+        foreach ([$this->tenant, $this->otherTenant] as $selectedTenant) {
+            $this->actingInPanel($this->editor, $selectedTenant);
 
-        Livewire::test(ListMenus::class)
-            ->assertCanSeeTableRecords([$own])
-            ->assertCanNotSeeTableRecords([$foreign]);
+            $this->get(MenuResource::getUrl('index', tenant: $selectedTenant))
+                ->assertOk()
+                ->assertSee('مستقل از شعبه');
+
+            Livewire::test(ListMenus::class)
+                ->assertCanSeeTableRecords([$own])
+                ->assertCanNotSeeTableRecords([$foreign])
+                ->assertTableColumnStateSet('items_count', 2, $own);
+        }
+
+        $this->get(MenuResource::getUrl('items', ['record' => $own], tenant: $this->otherTenant))
+            ->assertOk()
+            ->assertSee('مستقل از شعبه');
+
+        $this->actingAs(User::factory()->superAdmin()->create())
+            ->get(PageResource::getUrl('index', tenant: $this->otherTenant))
+            ->assertOk()
+            ->assertDontSee('مستقل از شعبه');
     }
 
     public function test_another_tenants_menu_cannot_be_opened(): void
     {
         $foreign = Menu::factory()->for($this->otherTenant)->create();
+        $this->makeStaff($this->editor, $this->otherTenant);
 
         $this->actingAs($this->editor)
             ->get(MenuResource::getUrl('items', ['record' => $foreign], tenant: $this->tenant))
             ->assertNotFound();
     }
 
-    public function test_an_editor_creates_a_menu_in_the_current_tenant_and_goes_to_its_items(): void
+    public function test_an_editor_creates_a_menu_in_an_authorized_branch_and_goes_to_its_items(): void
     {
-        $this->actingInPanel($this->editor, $this->tenant);
+        $this->makeStaff($this->editor, $this->otherTenant);
+        $this->actingInPanel($this->editor, $this->otherTenant);
 
         Livewire::test(ListMenus::class)
-            ->callAction('create', ['title' => 'منوی بالا'])
+            ->callAction('create', ['title' => 'منوی غیرمجاز', 'tenant_id' => $this->otherTenant->id])
+            ->assertHasActionErrors(['tenant_id' => 'in']);
+
+        Livewire::test(ListMenus::class)
+            ->callAction('create', ['title' => 'منوی بالا', 'tenant_id' => $this->tenant->id])
             ->assertHasNoActionErrors()
             ->assertRedirectContains('/items');
 
         $this->assertDatabaseHas('site_menus', ['tenant_id' => $this->tenant->id, 'title' => 'منوی بالا']);
+        $this->assertDatabaseMissing('site_menus', ['title' => 'منوی غیرمجاز']);
     }
 
     public function test_an_editor_adds_items_and_submenus(): void
@@ -95,6 +121,27 @@ class MenuResourceTest extends TestCase
         $this->assertDatabaseHas('site_menu_items', ['title' => 'درباره‌ی ما', 'tenant_id' => $this->tenant->id, 'page_id' => $page->id, 'url' => null, 'parent_id' => null]);
         $this->assertDatabaseHas('site_menu_items', ['title' => 'سایت قدیمی', 'parent_id' => $parent->id, 'open_in_new_tab' => true, 'sort' => 0]);
         $this->assertDatabaseHas('site_menu_items', ['title' => 'ورود', 'sort' => 1]);
+    }
+
+    public function test_the_item_editor_uses_the_menus_owner_for_changes_and_page_links(): void
+    {
+        $menu = Menu::factory()->for($this->tenant)->create();
+        $item = MenuItem::factory()->for($menu)->create();
+        $ownerPage = Page::factory()->for($this->tenant)->create();
+        $otherPage = Page::factory()->for($this->otherTenant)->create();
+        $this->makeStaff($this->editor, $this->otherTenant);
+        $this->actingInPanel($this->editor, $this->otherTenant);
+        $action = TestAction::make('editItem')->arguments(['item' => $item->id]);
+
+        Livewire::test(MenuItems::class, ['record' => $menu->id])
+            ->callAction($action, ['link_type' => 'page', 'page_id' => $otherPage->id])
+            ->assertHasActionErrors(['page_id' => 'in']);
+
+        Livewire::test(MenuItems::class, ['record' => $menu->id])
+            ->callAction($action, ['link_type' => 'page', 'page_id' => $ownerPage->id])
+            ->assertHasNoActionErrors();
+
+        $this->assertDatabaseHas('site_menu_items', ['id' => $item->id, 'tenant_id' => $this->tenant->id, 'page_id' => $ownerPage->id]);
     }
 
     public function test_unsafe_addresses_are_rejected(): void
@@ -281,15 +328,19 @@ class MenuResourceTest extends TestCase
         $this->assertModelExists($menu);
     }
 
-    public function test_viewers_without_update_permission_cannot_change_items(): void
+    public function test_update_permission_in_the_selected_branch_does_not_authorize_changes_to_a_menu_in_another_branch(): void
     {
         $this->roleWithPermissions('menu_viewer', ['ViewAny:Menu', 'View:Menu']);
-        $viewer = User::factory()->create();
-        $this->makeStaff($viewer, $this->tenant);
-        $this->grantRole($viewer, $this->tenant, 'menu_viewer');
-        $menu = Menu::factory()->for($this->tenant)->create();
+        $this->makeStaff($this->editor, $this->otherTenant);
+        $this->grantRole($this->editor, $this->otherTenant, 'menu_viewer');
+        $menu = Menu::factory()->for($this->otherTenant)->create();
         [$a, $b] = MenuItem::factory()->for($menu)->count(2)->sequence(['sort' => 0], ['sort' => 1])->create();
-        $this->actingInPanel($viewer, $this->tenant);
+        $this->actingInPanel($this->editor, $this->tenant);
+
+        Livewire::test(ListMenus::class)
+            ->assertCanSeeTableRecords([$menu])
+            ->assertActionHidden(TestAction::make('edit')->table($menu))
+            ->assertActionHidden(TestAction::make('delete')->table($menu));
 
         Livewire::test(MenuItems::class, ['record' => $menu->getRouteKey()])
             ->assertActionHidden('addItem')

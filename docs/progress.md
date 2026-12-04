@@ -24,6 +24,7 @@ Defining scope of the redesign: which LMS features to keep, drop and add.
 - Real SMS provider driver (choose provider: Kavenegar / Ghasedak / …; credentials from the user).
 
 ## Done
+- 2026-12-04 — Made the Site menu manager independent of the selected branch while preserving each menu’s owner permissions ([ADR 0191](decisions/0191-tenant-independent-menu-management.md)). Checked the list, item editor and branch switcher in the browser. All 64 Site tests and Pint passed.
 - 2026-12-04 — Added URL-based widget import to the Site page builder ([ADR 0190](decisions/0190-import-site-widgets.md)). Checked the modal and self-import validation in the browser. All 63 Site tests and Pint passed.
 - 2026-12-04 — Shared the homepage header and footer with the user panel across branches ([ADR 0189](decisions/0189-user-panel-site-header-footer.md)). Checked both menus and the panel theme in Chrome at desktop and mobile widths. All 952 tests, 24 checks with Site disabled, Pint and the frontend build passed.
 - 2026-12-04 — Displayed each branch’s logo and display name in the public header, with independent fallback to the primary branch ([ADR 0188](decisions/0188-public-branch-branding.md)). Populated five local branches with sample logos, names, addresses, phone numbers, and social links. Checked the home and west-branch pages in the browser. All 951 tests, Pint, and the frontend build passed.

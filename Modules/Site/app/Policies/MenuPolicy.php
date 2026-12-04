@@ -4,71 +4,107 @@ declare(strict_types=1);
 
 namespace Modules\Site\Policies;
 
+use App\Models\Tenant;
+use App\Models\User;
+use Filament\Facades\Filament;
 use Illuminate\Auth\Access\HandlesAuthorization;
-use Illuminate\Foundation\Auth\User as AuthUser;
 use Modules\Site\Models\Menu;
 
 class MenuPolicy
 {
     use HandlesAuthorization;
 
-    public function viewAny(AuthUser $authUser): bool
+    public function viewAny(User $user): bool
     {
-        return $authUser->can('ViewAny:Menu');
+        return self::tenantOptions($user, 'ViewAny:Menu') !== [];
     }
 
-    public function view(AuthUser $authUser, Menu $menu): bool
+    public function view(User $user, Menu $menu): bool
     {
-        return $authUser->can('View:Menu');
+        return $this->canManageInOwner($user, $menu, 'View:Menu');
     }
 
-    public function create(AuthUser $authUser): bool
+    public function create(User $user): bool
     {
-        return $authUser->can('Create:Menu');
+        return self::tenantOptions($user, 'Create:Menu') !== [];
     }
 
-    public function update(AuthUser $authUser, Menu $menu): bool
+    public function update(User $user, Menu $menu): bool
     {
-        return $authUser->can('Update:Menu');
+        return $this->canManageInOwner($user, $menu, 'Update:Menu');
     }
 
-    public function delete(AuthUser $authUser, Menu $menu): bool
+    public function delete(User $user, Menu $menu): bool
     {
-        return $authUser->can('Delete:Menu');
+        return $this->canManageInOwner($user, $menu, 'Delete:Menu');
     }
 
-    public function deleteAny(AuthUser $authUser): bool
+    public function deleteAny(User $user): bool
     {
-        return $authUser->can('DeleteAny:Menu');
+        return self::tenantOptions($user, 'DeleteAny:Menu') !== [];
     }
 
-    public function restore(AuthUser $authUser, Menu $menu): bool
+    public function restore(User $user, Menu $menu): bool
     {
-        return $authUser->can('Restore:Menu');
+        return $this->canManageInOwner($user, $menu, 'Restore:Menu');
     }
 
-    public function forceDelete(AuthUser $authUser, Menu $menu): bool
+    public function forceDelete(User $user, Menu $menu): bool
     {
-        return $authUser->can('ForceDelete:Menu');
+        return $this->canManageInOwner($user, $menu, 'ForceDelete:Menu');
     }
 
-    public function forceDeleteAny(AuthUser $authUser): bool
+    public function forceDeleteAny(User $user): bool
     {
-        return $authUser->can('ForceDeleteAny:Menu');
+        return self::tenantOptions($user, 'ForceDeleteAny:Menu') !== [];
     }
 
-    public function restoreAny(AuthUser $authUser): bool
+    public function restoreAny(User $user): bool
     {
-        return $authUser->can('RestoreAny:Menu');
+        return self::tenantOptions($user, 'RestoreAny:Menu') !== [];
     }
 
-    public function replicate(AuthUser $authUser, Menu $menu): bool
+    public function replicate(User $user, Menu $menu): bool
     {
-        return $authUser->can('Replicate:Menu');
+        return $this->canManageInOwner($user, $menu, 'Replicate:Menu');
     }
 
-    public function reorder(AuthUser $authUser): bool
+    public function reorder(User $user): bool
     {
-        return $authUser->can('Reorder:Menu');
+        return self::tenantOptions($user, 'Reorder:Menu') !== [];
+    }
+
+    /** @return array<int, string> */
+    public static function tenantOptions(User $user, string $permission): array
+    {
+        // Listing menus and authorizing their actions reuse the same branch checks.
+        $attributes = request()->attributes;
+        $key = self::class.':'.$user->getKey().':'.$permission;
+
+        if ($attributes->has($key)) {
+            return $attributes->get($key);
+        }
+
+        $tenants = $user->getTenants(Filament::getPanel('admin'));
+
+        if (! $user->isSuperAdmin()) {
+            try {
+                $tenants = $tenants->filter(fn (Tenant $tenant): bool => $tenant->execute(
+                    fn (): bool => $user->unsetRelation('roles')->unsetRelation('permissions')->can($permission),
+                ));
+            } finally {
+                $user->unsetRelation('roles')->unsetRelation('permissions');
+            }
+        }
+
+        $options = $tenants->pluck('name', 'id')->all();
+        $attributes->set($key, $options);
+
+        return $options;
+    }
+
+    private function canManageInOwner(User $user, Menu $menu, string $permission): bool
+    {
+        return isset(self::tenantOptions($user, 'ViewAny:Menu')[$menu->tenant_id], self::tenantOptions($user, $permission)[$menu->tenant_id]);
     }
 }

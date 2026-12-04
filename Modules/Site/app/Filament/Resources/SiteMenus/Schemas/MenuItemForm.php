@@ -7,12 +7,13 @@ use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
+use Modules\Site\Models\Menu;
 use Modules\Site\Models\MenuItem;
 use Modules\Site\Models\Page;
 
 class MenuItemForm
 {
-    public static function configure(Schema $schema, bool $withPosition = false): Schema
+    public static function configure(Schema $schema, Menu $menu, bool $withPosition = false): Schema
     {
         return $schema
             ->components([
@@ -28,7 +29,8 @@ class MenuItemForm
                     ->live(),
                 Select::make('page_id')
                     ->label('صفحه')
-                    ->options(fn (): array => Page::query()->orderByRaw('path = ? desc', [Page::HOME_PATH])->orderBy('title')->get()
+                    ->options(fn (): array => Page::withoutTenantScope()->where('tenant_id', $menu->tenant_id)
+                        ->orderByRaw('path = ? desc', [Page::HOME_PATH])->orderBy('title')->get()
                         ->mapWithKeys(fn (Page $page): array => [$page->id => "{$page->title} ({$page->path})"])
                         ->all())
                     ->searchable()
