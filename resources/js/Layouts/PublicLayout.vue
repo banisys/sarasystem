@@ -55,10 +55,18 @@ const brandStyle = computed(() => {
         <header class="overflow-x-clip border-b border-slate-200/70 bg-white shadow-sm">
             <div class="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-2.5 sm:px-8">
                 <Link :href="site.tenant.url" class="flex min-w-0 items-center gap-3 rounded-ui font-bold">
-                    <span class="grid size-10 shrink-0 place-items-center rounded-ui bg-brand-600 text-brand-contrast">
+                    <img
+                        v-if="site.tenant.logo_url"
+                        :src="site.tenant.logo_url"
+                        alt=""
+                        width="40"
+                        height="40"
+                        class="size-10 shrink-0 rounded-ui object-contain"
+                    >
+                    <span v-else class="grid size-10 shrink-0 place-items-center rounded-ui bg-brand-600 text-brand-contrast">
                         <PanelIcon name="book" class="size-5" />
                     </span>
-                    <span class="min-w-0 wrap-break-word">{{ site.tenant.name }}</span>
+                    <span class="min-w-0 wrap-break-word">{{ site.tenant.display_name }}</span>
                 </Link>
                 <UiButton :href="user ? route('dashboard') : route('login')" variant="outline-brand">
                     {{ user ? 'پنل کاربری' : 'ورود' }}

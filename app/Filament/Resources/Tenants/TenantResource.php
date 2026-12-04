@@ -116,6 +116,9 @@ class TenantResource extends Resource implements IndependentOfTenant
                                     ->label('نام')
                                     ->required()
                                     ->maxLength(255),
+                                TextInput::make('display_name')
+                                    ->label('نام نمایشی')
+                                    ->maxLength(255),
                                 TextInput::make('slug')
                                     ->label('شناسه در آدرس')
                                     ->helperText('فقط حروف کوچک انگلیسی، عدد و خط تیره؛ مثلاً marzdaran-1')

@@ -21,7 +21,7 @@ use Spatie\Multitenancy\Models\Tenant as BaseTenant;
  * Membership is not stored separately: a user belongs to a tenant when they
  * hold at least one role in it (Spatie permission teams, team = tenant).
  */
-#[Fillable(['name', 'slug', 'is_active', 'primary_color', 'logo_path', 'address', 'phone', 'social_links'])]
+#[Fillable(['name', 'display_name', 'slug', 'is_active', 'primary_color', 'logo_path', 'address', 'phone', 'social_links'])]
 #[Hidden(['logo_path'])]
 class Tenant extends BaseTenant
 {

@@ -4,6 +4,7 @@ namespace App\PublicSite;
 
 use App\Models\Tenant;
 use Closure;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 /**
@@ -82,19 +83,35 @@ class PublicSite
      *
      * Under "site", because the shared "tenant" prop is the logged-in user's tenant.
      *
-     * @return array{site: array{tenant: array{name: string, url: string, color: array{primary: string, contrast: string}|null}, navigation: list<array<string, mixed>>, footer: array{settings: array<string, mixed>, tenant_label: string, tenants: list<array{name: string, url: string}>}}}
+     * @return array{site: array{tenant: array{name: string, display_name: string, logo_url: string|null, url: string, color: array{primary: string, contrast: string}|null}, navigation: list<array<string, mixed>>, footer: array{settings: array<string, mixed>, tenant_label: string, tenants: list<array{name: string, url: string}>}}}
      */
     public static function layoutProps(?Tenant $tenant): array
     {
+        $logo = self::availableLogo($tenant);
+        $primary = $tenant !== null && ! $tenant->is_primary && (blank($tenant->display_name) || $logo === null)
+            ? Tenant::primary()
+            : null;
+        $logo ??= self::availableLogo($primary);
+        $titleTenant = filled($tenant?->display_name) ? $tenant : ($primary ?? $tenant);
+
         return ['site' => [
             'tenant' => [
                 'name' => $tenant?->name ?? config('app.name'),
+                'display_name' => filled($titleTenant?->display_name) ? $titleTenant->display_name : ($titleTenant?->name ?? config('app.name')),
+                'logo_url' => $logo === null ? null : Storage::disk('local')->temporaryUrl($logo, now()->addHour()),
                 'url' => $tenant === null ? url('/') : self::url($tenant),
                 'color' => $tenant?->primary_color === null ? null : ['primary' => $tenant->primary_color, 'contrast' => $tenant->primaryColorContrast()],
             ],
             'navigation' => $tenant === null ? [] : collect(static::$navigationProviders)->flatMap(fn (Closure $callback): array => $callback($tenant))->values()->all(),
             'footer' => self::footer(),
         ]];
+    }
+
+    private static function availableLogo(?Tenant $tenant): ?string
+    {
+        $path = $tenant?->logo_path;
+
+        return filled($path) && Storage::disk('local')->fileExists($path) ? $path : null;
     }
 
     /** @return array{settings: array<string, mixed>, tenant_label: string, tenants: list<array{name: string, url: string}>} */

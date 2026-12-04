@@ -77,6 +77,7 @@ class TenantResourceTest extends TestCase
         try {
             Livewire::test(EditTenant::class, ['record' => $other->id])
                 ->fillForm([
+                    'display_name' => 'شعبهٔ نمونه',
                     'logo_path' => UploadedFile::fake()->image('logo.png'),
                     'phone' => '۰۲۱ ۱۲۳۴۵۶۷۸',
                     'address' => 'تهران، خیابان نمونه',
@@ -87,11 +88,12 @@ class TenantResourceTest extends TestCase
                 ->assertNotified();
 
             $other->refresh();
+            $this->assertSame('شعبهٔ نمونه', $other->display_name);
             $this->assertSame('۰۲۱ ۱۲۳۴۵۶۷۸', $other->phone);
             $this->assertSame('تهران، خیابان نمونه', $other->address);
             $this->assertSame(array_column($links, 'label'), array_column($other->social_links, 'label'));
             $this->assertSame(array_column($links, 'url'), array_column($other->social_links, 'url'));
-            $this->assertDatabaseHas('tenants', ['id' => $tenant->id, 'phone' => null, 'address' => null, 'logo_path' => null, 'social_links' => null]);
+            $this->assertDatabaseHas('tenants', ['id' => $tenant->id, 'display_name' => null, 'phone' => null, 'address' => null, 'logo_path' => null, 'social_links' => null]);
             Storage::disk('local')->assertExists($other->logo_path);
 
             Livewire::test(EditTenant::class, ['record' => $other->id])
@@ -99,6 +101,7 @@ class TenantResourceTest extends TestCase
                     $this->assertContains($other->logo_path, $state['logo_path']);
 
                     return [
+                        'display_name' => 'شعبهٔ نمونه',
                         'phone' => $other->phone,
                         'address' => $other->address,
                         'social_links.0.url' => $links[0]['url'],

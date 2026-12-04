@@ -4,6 +4,8 @@ namespace Tests\Feature;
 
 use App\Models\Tenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia;
 use Tests\TestCase;
 
@@ -23,6 +25,8 @@ class TenantHomeTest extends TestCase
             // The component depends on the modules (a Site home page or the default one).
             ->assertInertia(fn (AssertableInertia $page) => $page
                 ->where('site.tenant.name', 'ستاد')
+                ->where('site.tenant.display_name', 'ستاد')
+                ->where('site.tenant.logo_url', null)
                 ->where('site.footer.tenants', [
                     ['name' => 'ستاد', 'url' => url('/')],
                     ['name' => 'شعبه غرب', 'url' => url('/west')],
@@ -58,6 +62,47 @@ class TenantHomeTest extends TestCase
             ->where('site.tenant.color', ['primary' => '#fde047', 'contrast' => '#000000']));
         $this->get('/plain')->assertInertia(fn (AssertableInertia $page) => $page
             ->where('site.tenant.color', null));
+    }
+
+    public function test_public_header_resolves_each_branding_field_with_a_primary_fallback(): void
+    {
+        $this->freezeTime();
+        Storage::fake('local');
+        $primaryLogo = UploadedFile::fake()->image('primary.png')->store('tenant-logos', 'local');
+        $branchLogo = UploadedFile::fake()->image('branch.png')->store('tenant-logos', 'local');
+        Tenant::factory()->create([
+            'display_name' => 'نام نمایشی ستاد',
+            'logo_path' => $primaryLogo,
+        ])->makePrimary();
+        Tenant::factory()->create([
+            'slug' => 'branded',
+            'display_name' => 'نام نمایشی شعبه',
+            'logo_path' => $branchLogo,
+        ]);
+        Tenant::factory()->create([
+            'slug' => 'title-only',
+            'display_name' => 'عنوان مستقل',
+            'logo_path' => 'tenant-logos/missing.png',
+        ]);
+        Tenant::factory()->create(['slug' => 'logo-only', 'logo_path' => $branchLogo]);
+        Tenant::factory()->create(['slug' => 'unbranded']);
+
+        $this->get('/')->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('site.tenant.display_name', 'نام نمایشی ستاد')
+            ->where('site.tenant.logo_url', url($primaryLogo.'?expiration='.now()->addHour()->timestamp)));
+        $this->get('/branded')->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('site.tenant.display_name', 'نام نمایشی شعبه')
+            ->where('site.tenant.logo_url', url($branchLogo.'?expiration='.now()->addHour()->timestamp)));
+        $this->get('/title-only')->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('site.tenant.display_name', 'عنوان مستقل')
+            ->where('site.tenant.logo_url', url($primaryLogo.'?expiration='.now()->addHour()->timestamp)));
+        $this->get('/logo-only')->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('site.tenant.display_name', 'نام نمایشی ستاد')
+            ->where('site.tenant.logo_url', url($branchLogo.'?expiration='.now()->addHour()->timestamp)));
+        $this->get('/unbranded')->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('site.tenant.display_name', 'نام نمایشی ستاد')
+            ->where('site.tenant.logo_url', url($primaryLogo.'?expiration='.now()->addHour()->timestamp))
+            ->where('site.tenant.url', url('/unbranded')));
     }
 
     public function test_the_primary_tenants_slug_redirects_to_the_site_root(): void
