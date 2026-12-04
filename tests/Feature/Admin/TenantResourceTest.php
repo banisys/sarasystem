@@ -172,7 +172,7 @@ class TenantResourceTest extends TestCase
             ->assertHasFormErrors(['primary_color' => 'in']);
 
         Livewire::test(ManageTenants::class)
-            ->callAction(CreateAction::class, ['name' => 'x', 'slug' => 'no-color', 'is_active' => true, 'primary_color' => ''])
+            ->callAction(CreateAction::class, ['name' => 'x', 'slug' => 'no-color', 'is_active' => true, 'primary_color' => 'default'])
             ->assertHasNoFormErrors();
 
         $this->assertDatabaseHas('tenants', ['slug' => 'no-color', 'primary_color' => null]);
@@ -197,6 +197,13 @@ class TenantResourceTest extends TestCase
             ->assertHasNoFormErrors();
 
         $this->assertDatabaseHas('tenants', ['id' => $north->id, 'primary_color' => '#2563eb']);
+
+        Livewire::test(EditTenant::class, ['record' => $north->id])
+            ->fillForm(['primary_color' => 'default'])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $this->assertDatabaseHas('tenants', ['id' => $north->id, 'primary_color' => null]);
     }
 
     public function test_slug_must_be_url_safe_and_unique(): void

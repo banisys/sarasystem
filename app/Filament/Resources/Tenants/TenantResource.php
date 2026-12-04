@@ -13,8 +13,8 @@ use Closure;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Repeater;
-use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -23,6 +23,7 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Schema;
+use Filament\Support\Enums\GridDirection;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\ColorColumn;
 use Filament\Tables\Columns\IconColumn;
@@ -30,6 +31,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\QueryException;
+use Illuminate\Support\HtmlString;
 use UnitEnum;
 
 /**
@@ -140,26 +142,28 @@ class TenantResource extends Resource implements IndependentOfTenant
                             ]),
                         Tab::make('ظاهر')
                             ->icon(Heroicon::OutlinedPhoto)
-                            ->columns(2)
+                            ->columns(['lg' => 2])
                             ->schema([
-                                Select::make('primary_color')
+                                Radio::make('primary_color')
                                     ->label('پالت رنگ')
-                                    ->placeholder('پیش‌فرض سامانه')
                                     ->helperText('رنگ‌بندی سایت و پنل کاربری این شعبه')
-                                    ->native(false)
-                                    ->allowHtml()
+                                    ->columns(['sm' => 2])
+                                    ->gridDirection(GridDirection::Row)
+                                    ->default('default')
+                                    ->formatStateUsing(fn (?string $state): string => $state ?? 'default')
+                                    ->dehydrateStateUsing(fn (?string $state): ?string => $state === 'default' ? null : $state)
                                     ->options(function (?Tenant $record): array {
-                                        $options = [];
+                                        $options = ['default' => 'پیش‌فرض سامانه'];
 
                                         foreach (TenantPalette::cases() as $palette) {
                                             $shades = $palette->shades();
                                             $label = $palette->label();
-                                            $options[$palette->value] = '<span style="display:inline-flex;align-items:center;gap:.5rem">'
+                                            $options[$palette->value] = new HtmlString('<span style="display:inline-flex;align-items:center;gap:.5rem">'
                                                 .'<span aria-hidden="true" style="display:inline-flex;border-radius:.3rem;overflow:hidden">'
                                                 ."<span style=\"width:.65rem;height:1rem;background:{$shades[200]}\"></span>"
                                                 ."<span style=\"width:.65rem;height:1rem;background:{$palette->value}\"></span>"
                                                 ."<span style=\"width:.65rem;height:1rem;background:{$shades[900]}\"></span>"
-                                                ."</span>{$label}</span>";
+                                                ."</span>{$label}</span>");
                                         }
 
                                         if (filled($record?->primary_color) && ! isset($options[$record->primary_color])) {
