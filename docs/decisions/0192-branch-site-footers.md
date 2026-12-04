@@ -16,7 +16,7 @@ Each branch needs to publish its own public footer and be able to use another br
 
 - [SiteFooterSettings](../../Modules/Site/app/Models/SiteFooterSettings.php) stores a branch’s settings in `site_tenant_footer_settings`. Branches without a saved configuration use the previous shared configuration, or the built-in default on a fresh installation.
 - In «وب‌سایت → پاورقی سایت», super admins edit the selected branch. «درون‌ریزی پاورقی» loads another active branch’s saved footer or effective default into the form. Saving publishes the edited copy for the selected branch.
-- [PublicSite](../../app/PublicSite/PublicSite.php) passes the branch being visited to the optional footer provider. The user panel takes its public layout from the primary branch ([ADR 0189](0189-user-panel-site-header-footer.md)).
+- [PublicSite](../../app/PublicSite/PublicSite.php) passes the branch being visited to the optional footer provider. User-panel pages use the footer of the resolved panel branch ([ADR 0189](0189-user-panel-site-header-footer.md)).
 
 ## Consequences
 

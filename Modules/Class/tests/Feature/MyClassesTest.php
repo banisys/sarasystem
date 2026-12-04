@@ -403,6 +403,7 @@ class MyClassesTest extends TestCase
             ->get('/profile/north/academic-calendar?view=day&date=2026-10-31')
             ->assertInertia(fn (AssertableInertia $page) => $page
                 ->where('tenant.current.slug', 'north')
+                ->where('site.tenant.url', url('/north'))
                 ->has('calendar.days.0.sessions', 1)
                 ->where('panelHome', url('/profile/north/academic-calendar')))
             ->assertSessionHas(ResolveCurrentTenant::SESSION_KEY, $this->primary->id);

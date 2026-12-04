@@ -5,19 +5,19 @@
 
 ## Context
 
-The user panel needs the same public navigation, branding and footer as the site root. Signed-in users can choose a branch for their work inside the panel.
+The public site and user panel share the same header and footer components. Signed-in users expect the branding, navigation and footer to follow the branch they open in the panel.
 
 ## Options considered
 
-- Resolve the public header for the active panel branch. Branding and navigation would change when the user switches branch.
+- Resolve the public header and footer for the active panel branch. Branding, navigation and footer content follow that branch.
 - Reuse the site root’s header and footer. The panel can render the same public navigation from any working branch.
 
 ## Decision
 
-[AppLayout.vue](../../resources/js/Layouts/AppLayout.vue) and [PublicLayout.vue](../../resources/js/Layouts/PublicLayout.vue) use the same [SiteHeader](../../resources/js/Components/Public/SiteHeader.vue) and [SiteFooter](../../resources/js/Components/Public/SiteFooter.vue) components. Panel requests get the public layout props for the primary branch through [HandleInertiaRequests](../../app/Http/Middleware/HandleInertiaRequests.php).
+[AppLayout.vue](../../resources/js/Layouts/AppLayout.vue) and [PublicLayout.vue](../../resources/js/Layouts/PublicLayout.vue) use the same [SiteHeader](../../resources/js/Components/Public/SiteHeader.vue) and [SiteFooter](../../resources/js/Components/Public/SiteFooter.vue) components. [HandleInertiaRequests](../../app/Http/Middleware/HandleInertiaRequests.php) supplies the public layout for the resolved panel branch. The primary branch supplies the layout when the panel has no branch context.
 
 ## Consequences
 
-- Updates to the primary branch’s homepage branding, navigation and footer reach the panel. Public branch pages use their own footers ([ADR 0192](0192-branch-site-footers.md)).
+- Updates to branch branding, navigation and footer reach that branch’s public pages and user panel ([ADR 0192](0192-branch-site-footers.md)).
 - The panel’s sidebar and mobile drawer continue to follow the user’s selected branch. The panel theme is scoped to its content and controls.
 - Embedded exam views use the compact panel layout. With Site disabled, the panel uses the public site’s core branding and footer defaults.

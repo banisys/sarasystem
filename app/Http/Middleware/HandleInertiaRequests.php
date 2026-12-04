@@ -70,7 +70,7 @@ class HandleInertiaRequests extends Middleware
             'navigation' => fn (): array => $this->withinPanelTenant($request, fn (?Tenant $tenant): array => UserPanel::navigation($request->user(), $tenant)),
             'panelHome' => fn (): ?string => $this->withinPanelTenant($request, fn (?Tenant $tenant): ?string => UserPanel::home($request->user(), $tenant)),
             ...($isUserPanel ? [
-                'site' => fn (): array => PublicSite::layoutProps(Tenant::primary())['site'],
+                'site' => fn (): array => PublicSite::layoutProps($this->panelTenant($request) ?? Tenant::primary())['site'],
                 'navigationSubtitle' => fn (): ?string => $this->withinPanelTenant($request, fn (?Tenant $tenant): ?string => UserPanel::navigationSubtitle($request->user(), $tenant)),
             ] : []),
             ...($isUserPanel ? [] : [

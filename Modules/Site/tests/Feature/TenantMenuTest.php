@@ -3,6 +3,7 @@
 namespace Modules\Site\Tests\Feature;
 
 use App\Filament\Resources\Tenants\Pages\ManageTenants;
+use App\Http\Middleware\ResolveCurrentTenant;
 use App\Models\Tenant;
 use App\Models\User;
 use Filament\Actions\Testing\TestAction;
@@ -103,12 +104,17 @@ class TenantMenuTest extends TestCase
         $this->assertNull(TenantMenu::menuOf($this->branch));
     }
 
-    public function test_the_user_panel_uses_the_home_page_header_and_footer_in_another_branch(): void
+    public function test_the_user_panel_uses_the_header_and_footer_of_the_branch_in_its_url(): void
     {
         $this->headOffice->update(['display_name' => 'نام نمایشی ستاد']);
-        $menu = Menu::factory()->for($this->headOffice)->create();
-        MenuItem::factory()->for($menu)->create(['title' => 'پیوند خانه', 'url' => '/']);
-        TenantMenu::assign($this->headOffice, $menu->id);
+        $this->branch->update(['display_name' => 'نام نمایشی شعبه']);
+        $primaryMenu = Menu::factory()->for($this->headOffice)->create();
+        $branchMenu = Menu::factory()->for($this->branch)->create();
+        $about = Page::factory()->for($this->branch)->create(['path' => '/about']);
+        MenuItem::factory()->for($primaryMenu)->create(['title' => 'پیوند ستاد', 'url' => '/']);
+        MenuItem::factory()->for($branchMenu)->linkingTo($about)->create(['title' => 'دربارهٔ شعبه']);
+        TenantMenu::assign($this->headOffice, $primaryMenu->id);
+        TenantMenu::assign($this->branch, $branchMenu->id);
         $this->headOffice->execute(fn () => SiteFooterSettings::query()->create([
             'configuration' => ['bottom_text' => 'متن پاورقی ستاد'],
         ]));
@@ -116,15 +122,32 @@ class TenantMenuTest extends TestCase
             'configuration' => ['bottom_text' => 'متن پاورقی شعبه'],
         ]));
         $user = User::factory()->create();
-        $this->makeStaff($user, $this->branch);
+        $this->grantRole($user, $this->headOffice, 'member');
+        $this->grantRole($user, $this->branch, 'member');
 
-        $homeSite = $this->get('/')->assertOk()->inertiaProps('site');
-        $this->assertSame('پیوند خانه', $homeSite['navigation'][0]['title']);
-        $this->assertSame('متن پاورقی ستاد', $homeSite['footer']['settings']['bottom_text']);
+        $this->actingAs($user)
+            ->withSession([ResolveCurrentTenant::SESSION_KEY => $this->headOffice->id])
+            ->get('/profile/west/dashboard')
+            ->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->where('tenant.current.slug', 'west')
+                ->where('site.tenant.display_name', 'نام نمایشی شعبه')
+                ->where('site.tenant.url', url('/west'))
+                ->has('site.navigation', 1)
+                ->where('site.navigation.0.title', 'دربارهٔ شعبه')
+                ->where('site.navigation.0.url', url('/west/about'))
+                ->where('site.footer.settings.bottom_text', 'متن پاورقی شعبه'));
+    }
+
+    public function test_the_user_panel_uses_the_primary_site_when_no_branch_is_selected(): void
+    {
+        $this->headOffice->update(['display_name' => 'نام نمایشی ستاد']);
+        $user = User::factory()->create();
 
         $this->actingAs($user)->get('/profile')->assertOk()
             ->assertInertia(fn (AssertableInertia $page) => $page
-                ->where('tenant.current.slug', $this->branch->slug)
-                ->where('site', $homeSite));
+                ->where('tenant.current', null)
+                ->where('site.tenant.display_name', 'نام نمایشی ستاد')
+                ->where('site.tenant.url', url('/')));
     }
 }
