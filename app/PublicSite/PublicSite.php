@@ -83,7 +83,7 @@ class PublicSite
      *
      * Under "site", because the shared "tenant" prop is the logged-in user's tenant.
      *
-     * @return array{site: array{tenant: array{name: string, display_name: string, logo_url: string|null, url: string, color: array{primary: string, contrast: string}|null}, navigation: list<array<string, mixed>>, footer: array{settings: array<string, mixed>, tenant_label: string, tenants: list<array{name: string, url: string}>}}}
+     * @return array{site: array{tenant: array{name: string, display_name: string, logo_url: string|null, url: string, color: array{primary: string, contrast: string}|null, palette: array<int, string>|null}, navigation: list<array<string, mixed>>, footer: array{settings: array<string, mixed>, tenant_label: string, tenants: list<array{name: string, url: string}>}}}
      */
     public static function layoutProps(?Tenant $tenant): array
     {
@@ -101,6 +101,7 @@ class PublicSite
                 'logo_url' => $logo === null ? null : Storage::disk('local')->temporaryUrl($logo, now()->addHour()),
                 'url' => $tenant === null ? url('/') : self::url($tenant),
                 'color' => $tenant?->primary_color === null ? null : ['primary' => $tenant->primary_color, 'contrast' => $tenant->primaryColorContrast()],
+                'palette' => TenantPalette::tryFrom(strtolower($tenant?->primary_color ?? ''))?->shades(),
             ],
             'navigation' => $tenant === null ? [] : collect(static::$navigationProviders)->flatMap(fn (Closure $callback): array => $callback($tenant))->values()->all(),
             'footer' => self::footer($tenant),

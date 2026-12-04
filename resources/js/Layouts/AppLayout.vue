@@ -28,7 +28,7 @@ const homeUrl = computed(() => page.props.panelHome ?? route('dashboard'));
 const menuOpen = ref(false);
 const overlays = useTemplateRef('profile-overlays');
 const { theme, toggleTheme } = useProfileTheme();
-const { site, brandStyle } = useSiteLayout();
+const { site, brandStyle, hasPalette } = useSiteLayout();
 const panelTheme = computed(() => adminFrame
     ? (adminFrame.ownerDocument.documentElement.classList.contains('dark') ? 'dark' : 'light')
     : theme.value);
@@ -66,8 +66,13 @@ function leaveImpersonation() {
 
 <template>
     <ElConfigProvider :locale="fa" size="large">
-        <div class="profile-layout flex min-h-screen flex-col text-ui-ink" :data-profile-theme="panelTheme">
-            <SiteHeader v-if="!embedded && site" :site="site" :class="{ 'site-brand': brandStyle }" :style="brandStyle" />
+        <div
+            class="profile-layout flex min-h-screen flex-col text-ui-ink"
+            :class="{ 'site-brand tenant-palette': hasPalette && !adminFrame }"
+            :style="hasPalette && !adminFrame ? brandStyle : null"
+            :data-profile-theme="panelTheme"
+        >
+            <SiteHeader v-if="!embedded && site" :site="site" :class="{ 'site-brand': brandStyle && !hasPalette }" :style="hasPalette ? null : brandStyle" />
             <div class="profile-panel grow bg-ui-canvas text-ui-ink" :data-profile-theme="panelTheme" :data-admin-exam-frame="adminFrame ? '' : undefined">
                 <div id="profile-overlays" ref="profile-overlays" class="relative" />
                 <TutorialBar :action="PanelButton" />

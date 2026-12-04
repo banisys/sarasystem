@@ -142,6 +142,60 @@ html:has(.profile-panel[data-profile-theme="dark"]) {
     --el-color-info-dark-2: #d9e1e8;
 }
 
+.tenant-palette .profile-panel {
+    --color-ui-canvas: var(--brand-shade-50);
+    --color-ui-surface: color-mix(in oklab, var(--brand-shade-50) 25%, white);
+    --color-ui-ink: var(--brand-shade-950);
+    --color-ui-muted: color-mix(in oklab, var(--brand-shade-800) 65%, #475569);
+    --color-ui-line: var(--brand-shade-200);
+    --color-ui-field: color-mix(in oklab, var(--brand-shade-700) 55%, #64748b);
+    --profile-control-fill: var(--brand-shade-50);
+    --color-brand-50: var(--brand-shade-50);
+    --color-brand-200: var(--brand-shade-200);
+    --color-brand-300: var(--brand-shade-300);
+    --color-brand-400: var(--brand-shade-400);
+    --color-brand-500: var(--brand-shade-500);
+    --color-brand-600: var(--brand);
+    --color-brand-700: var(--brand-shade-700);
+    --color-brand-contrast: var(--brand-contrast);
+    --color-brand-action-hover: color-mix(in oklab, var(--brand) 86%, var(--brand-hover-mix));
+}
+
+.tenant-palette[data-profile-theme="dark"],
+.tenant-palette .profile-panel[data-profile-theme="dark"] {
+    --profile-nav-surface: color-mix(in oklab, var(--brand-shade-950) 65%, #090b10);
+    --profile-nav-ink: var(--brand-shade-50);
+    --profile-nav-muted: var(--brand-shade-200);
+    --profile-nav-line: color-mix(in oklab, var(--brand-shade-800) 35%, #252a34);
+    --profile-nav-fill: color-mix(in oklab, var(--brand-shade-900) 48%, #161b24);
+    --profile-nav-accent: var(--brand-shade-300);
+}
+
+.tenant-palette .profile-panel[data-profile-theme="dark"] {
+    --color-ui-canvas: color-mix(in oklab, var(--brand-shade-950) 55%, #090b10);
+    --color-ui-surface: var(--profile-nav-fill);
+    --color-ui-ink: var(--profile-nav-ink);
+    --color-ui-muted: var(--profile-nav-muted);
+    --color-ui-line: var(--profile-nav-line);
+    --color-ui-field: var(--brand-shade-400);
+    --profile-control-fill: color-mix(in oklab, var(--brand-shade-800) 32%, var(--color-ui-surface));
+    --color-brand-50: color-mix(in oklab, var(--brand-shade-400) 17%, var(--color-ui-surface));
+    --color-brand-200: var(--brand-shade-800);
+    --color-brand-300: var(--brand-shade-600);
+    --color-brand-400: var(--brand-shade-400);
+    --color-brand-500: var(--brand-shade-500);
+    --color-brand-600: var(--brand-shade-300);
+    --color-brand-700: var(--brand-shade-200);
+    --color-brand-contrast: var(--brand-shade-950);
+    --color-brand-action-hover: var(--brand-shade-200);
+    --profile-action-active: var(--brand-shade-400);
+    --el-bg-color-overlay: var(--color-ui-surface);
+    --el-fill-color-dark: var(--profile-control-fill);
+    --el-fill-color-darker: var(--color-ui-line);
+    --el-border-color-dark: var(--color-ui-line);
+    --el-border-color-darker: var(--color-ui-field);
+}
+
 .profile-panel .el-button--primary {
     --el-button-outline-color: var(--el-color-primary);
     --el-button-hover-link-text-color: var(--el-color-primary-dark-2);

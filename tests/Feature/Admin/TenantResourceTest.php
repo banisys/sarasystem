@@ -150,32 +150,53 @@ class TenantResourceTest extends TestCase
         $this->assertDatabaseHas('tenants', ['slug' => 'marzdaran-1', 'name' => 'شعبه مرزداران']);
     }
 
-    public function test_super_admin_gives_a_tenant_a_primary_color(): void
+    public function test_super_admin_selects_a_palette_when_creating_a_tenant(): void
     {
         $tenant = Tenant::factory()->create();
         $this->actingInPanel(User::factory()->superAdmin()->create(), $tenant);
 
         Livewire::test(ManageTenants::class)
-            ->callAction(CreateAction::class, ['name' => 'دخترانه', 'slug' => 'girls', 'is_active' => true, 'primary_color' => '#EC4899'])
+            ->callAction(CreateAction::class, ['name' => 'دخترانه', 'slug' => 'girls', 'is_active' => true, 'primary_color' => '#ec4899'])
             ->assertHasNoFormErrors();
 
         $this->assertDatabaseHas('tenants', ['slug' => 'girls', 'primary_color' => '#ec4899']);
     }
 
-    public function test_primary_color_is_optional_and_must_be_a_six_digit_hex(): void
+    public function test_the_palette_must_be_a_preset_or_the_default(): void
     {
         $tenant = Tenant::factory()->create();
         $this->actingInPanel(User::factory()->superAdmin()->create(), $tenant);
 
         Livewire::test(ManageTenants::class)
-            ->callAction(CreateAction::class, ['name' => 'x', 'slug' => 'bad-color', 'primary_color' => 'red;background:url(x)'])
-            ->assertHasFormErrors(['primary_color' => 'regex']);
+            ->callAction(CreateAction::class, ['name' => 'x', 'slug' => 'bad-color', 'primary_color' => '#123456'])
+            ->assertHasFormErrors(['primary_color' => 'in']);
 
         Livewire::test(ManageTenants::class)
             ->callAction(CreateAction::class, ['name' => 'x', 'slug' => 'no-color', 'is_active' => true, 'primary_color' => ''])
             ->assertHasNoFormErrors();
 
         $this->assertDatabaseHas('tenants', ['slug' => 'no-color', 'primary_color' => null]);
+    }
+
+    public function test_super_admin_can_keep_a_legacy_color_or_replace_it_with_a_palette(): void
+    {
+        $tenant = Tenant::factory()->create();
+        $north = Tenant::factory()->create(['slug' => 'north', 'primary_color' => '#123456']);
+        $this->actingInPanel(User::factory()->superAdmin()->create(), $tenant);
+
+        Livewire::test(EditTenant::class, ['record' => $north->id])
+            ->fillForm(['display_name' => 'شعبهٔ شمال'])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $this->assertDatabaseHas('tenants', ['id' => $north->id, 'primary_color' => '#123456']);
+
+        Livewire::test(EditTenant::class, ['record' => $north->id])
+            ->fillForm(['primary_color' => '#2563eb'])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $this->assertDatabaseHas('tenants', ['id' => $north->id, 'primary_color' => '#2563eb']);
     }
 
     public function test_slug_must_be_url_safe_and_unique(): void

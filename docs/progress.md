@@ -24,6 +24,7 @@ Defining scope of the redesign: which LMS features to keep, drop and add.
 - Real SMS provider driver (choose provider: Kavenegar / Ghasedak / …; credentials from the user).
 
 ## Done
+- 2026-12-04 — Added preset color palettes for branch sites and user panels ([ADR 0062](decisions/0062-tenant-primary-color.md)).
 - 2026-12-04 — Matched the user panel’s public header and footer to the branch in the panel URL ([ADR 0189](decisions/0189-user-panel-site-header-footer.md)).
 - 2026-12-04 — Added branch-qualified URLs for user-panel courses, lessons and course actions. Accounts without a branch can still open courses through the installation-wide catalog ([ADR 0145](decisions/0145-global-course-module.md)).
 - 2026-12-04 — Added branch slugs to tenant-scoped user-panel URLs. The branch in a direct URL controls the request, and calendar bookmarks open the selected branch while preserving filters ([ADR 0093](decisions/0093-user-panel-url-prefix.md#branch-scoped-urls-2026-12-04)).

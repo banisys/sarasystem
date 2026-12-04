@@ -57,8 +57,11 @@ class TenantHomeTest extends TestCase
         $this->get('/girls')->assertInertia(fn (AssertableInertia $page) => $page
             ->where('site.tenant.color', ['primary' => '#ec4899', 'contrast' => '#000000']));
         $this->get('/boys')->assertInertia(fn (AssertableInertia $page) => $page
+            ->has('site.tenant.palette', 11)
+            ->where('site.tenant.palette.500', 'oklch(0.623 0.214 259.815)')
             ->where('site.tenant.color', ['primary' => '#2563eb', 'contrast' => '#ffffff']));
         $this->get('/light')->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('site.tenant.palette', null)
             ->where('site.tenant.color', ['primary' => '#fde047', 'contrast' => '#000000']));
         $this->get('/plain')->assertInertia(fn (AssertableInertia $page) => $page
             ->where('site.tenant.color', null));

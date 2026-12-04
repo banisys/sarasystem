@@ -11,10 +11,10 @@ const sections = computed(() => settings.value.sections ?? []);
 const columns = computed(() => Math.min(settings.value.columns ?? 1, sections.value.length));
 const centered = computed(() => settings.value.alignment === 'center');
 const style = computed(() => ({
-    '--footer-background': settings.value.background_color ?? 'var(--color-white)',
-    '--footer-text': settings.value.text_color ?? 'var(--color-ui-muted)',
-    '--footer-heading': settings.value.heading_color ?? 'var(--color-ui-ink)',
-    '--footer-link': settings.value.link_color ?? 'var(--color-ui-muted)',
+    '--footer-background': `var(--tenant-footer-background, ${settings.value.background_color ?? 'var(--color-white)'})`,
+    '--footer-text': `var(--tenant-footer-text, ${settings.value.text_color ?? 'var(--color-ui-muted)'})`,
+    '--footer-heading': `var(--tenant-footer-heading, ${settings.value.heading_color ?? 'var(--color-ui-ink)'})`,
+    '--footer-link': `var(--tenant-footer-link, ${settings.value.link_color ?? 'var(--color-ui-muted)'})`,
     '--footer-columns': columns.value,
 }));
 

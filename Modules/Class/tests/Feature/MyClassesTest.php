@@ -395,7 +395,7 @@ class MyClassesTest extends TestCase
 
     public function test_the_branch_in_the_calendar_url_takes_precedence_over_the_session(): void
     {
-        $this->west->update(['slug' => 'north']);
+        $this->west->update(['slug' => 'north', 'primary_color' => '#2563eb']);
         $this->grantRole($this->teacher, $this->primary, 'member');
 
         $this->actingAs($this->teacher)
@@ -404,6 +404,8 @@ class MyClassesTest extends TestCase
             ->assertInertia(fn (AssertableInertia $page) => $page
                 ->where('tenant.current.slug', 'north')
                 ->where('site.tenant.url', url('/north'))
+                ->where('site.tenant.color.primary', '#2563eb')
+                ->has('site.tenant.palette', 11)
                 ->has('calendar.days.0.sessions', 1)
                 ->where('panelHome', url('/profile/north/academic-calendar')))
             ->assertSessionHas(ResolveCurrentTenant::SESSION_KEY, $this->primary->id);

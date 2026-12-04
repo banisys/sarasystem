@@ -38,19 +38,35 @@
 /* useSiteLayout provides --brand and --brand-contrast on this element from the
    tenant's primary colour; 600 is the colour itself. */
 .site-brand {
-    --color-brand-50: color-mix(in oklab, var(--brand) 8%, white);
-    --color-brand-100: color-mix(in oklab, var(--brand) 16%, white);
-    --color-brand-200: color-mix(in oklab, var(--brand) 30%, white);
-    --color-brand-300: color-mix(in oklab, var(--brand) 48%, white);
-    --color-brand-400: color-mix(in oklab, var(--brand) 68%, white);
-    --color-brand-500: color-mix(in oklab, var(--brand) 86%, white);
+    --color-brand-50: var(--brand-shade-50, color-mix(in oklab, var(--brand) 8%, white));
+    --color-brand-100: var(--brand-shade-100, color-mix(in oklab, var(--brand) 16%, white));
+    --color-brand-200: var(--brand-shade-200, color-mix(in oklab, var(--brand) 30%, white));
+    --color-brand-300: var(--brand-shade-300, color-mix(in oklab, var(--brand) 48%, white));
+    --color-brand-400: var(--brand-shade-400, color-mix(in oklab, var(--brand) 68%, white));
+    --color-brand-500: var(--brand-shade-500, color-mix(in oklab, var(--brand) 86%, white));
     --color-brand-600: var(--brand);
-    --color-brand-700: color-mix(in oklab, var(--brand) 85%, black);
-    --color-brand-800: color-mix(in oklab, var(--brand) 70%, black);
-    --color-brand-900: color-mix(in oklab, var(--brand) 55%, black);
-    --color-brand-950: color-mix(in oklab, var(--brand) 40%, black);
+    --color-brand-700: var(--brand-shade-700, color-mix(in oklab, var(--brand) 85%, black));
+    --color-brand-800: var(--brand-shade-800, color-mix(in oklab, var(--brand) 70%, black));
+    --color-brand-900: var(--brand-shade-900, color-mix(in oklab, var(--brand) 55%, black));
+    --color-brand-950: var(--brand-shade-950, color-mix(in oklab, var(--brand) 40%, black));
     --color-brand-contrast: var(--brand-contrast);
     --color-brand-action-hover: color-mix(in oklab, var(--brand) 86%, var(--brand-hover-mix) 14%);
+}
+
+.tenant-palette {
+    --color-ui-canvas: var(--brand-shade-50);
+    --color-ui-paper: color-mix(in oklab, var(--brand-shade-50) 70%, white);
+    --color-ui-surface: color-mix(in oklab, var(--brand-shade-50) 25%, white);
+    --color-ui-ink: var(--brand-shade-950);
+    --color-ui-muted: color-mix(in oklab, var(--brand-shade-800) 65%, #475569);
+    --color-ui-line: var(--brand-shade-200);
+    --color-ui-field: color-mix(in oklab, var(--brand-shade-700) 55%, #64748b);
+    --tenant-header-background: var(--color-ui-surface);
+    --tenant-header-border: var(--color-ui-line);
+    --tenant-footer-background: var(--brand-shade-50);
+    --tenant-footer-text: var(--brand-shade-900);
+    --tenant-footer-heading: var(--brand-shade-950);
+    --tenant-footer-link: var(--brand-shade-700);
 }
 
 @theme {

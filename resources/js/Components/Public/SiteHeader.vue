@@ -34,7 +34,7 @@ watch(() => page.url, () => {
 </script>
 
 <template>
-    <header class="overflow-x-clip border-b border-slate-200/70 bg-white shadow-sm panel-dark:border-(--profile-nav-line) panel-dark:bg-(--profile-nav-surface) panel-dark:text-(--profile-nav-ink)">
+    <header class="overflow-x-clip border-b border-[var(--tenant-header-border,var(--color-slate-200))] bg-[var(--tenant-header-background,white)] shadow-sm panel-dark:border-(--profile-nav-line) panel-dark:bg-(--profile-nav-surface) panel-dark:text-(--profile-nav-ink)">
         <div class="relative flex items-center gap-2 px-5 py-4 sm:gap-3 lg:px-[200px] lg:py-5">
             <Link :href="site.tenant.url" class="me-auto flex min-w-0 items-center gap-2 rounded-ui font-bold sm:gap-3 lg:max-w-48">
                 <img
@@ -65,7 +65,7 @@ watch(() => page.url, () => {
                 <nav
                     id="public-site-navigation"
                     aria-label="منوی سایت"
-                    class="absolute inset-x-5 top-full z-50 mt-2 max-h-[60dvh] overflow-y-auto overscroll-contain rounded-xl bg-white shadow-lg ring-1 ring-slate-900/5 lg:static lg:mt-0 lg:block lg:max-h-none lg:overflow-visible lg:rounded-none lg:shadow-none lg:ring-0 panel-dark:bg-(--profile-nav-surface) panel-dark:ring-(--profile-nav-line)"
+                    class="absolute inset-x-5 top-full z-50 mt-2 max-h-[60dvh] overflow-y-auto overscroll-contain rounded-xl bg-[var(--tenant-header-background,white)] shadow-lg ring-1 ring-slate-900/5 lg:static lg:mt-0 lg:block lg:max-h-none lg:overflow-visible lg:rounded-none lg:shadow-none lg:ring-0 panel-dark:bg-(--profile-nav-surface) panel-dark:ring-(--profile-nav-line)"
                     :class="{ hidden: !menuOpen }"
                 >
                     <NavMenu :key="site.tenant.url" :items="site.navigation" class="lg:justify-center" />

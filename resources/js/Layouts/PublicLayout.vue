@@ -9,11 +9,11 @@ defineProps({
     fullWidth: { type: Boolean, default: false },
 });
 
-const { site, brandStyle } = useSiteLayout();
+const { site, brandStyle, hasPalette } = useSiteLayout();
 </script>
 
 <template>
-    <div class="flex min-h-screen flex-col bg-ui-paper text-ui-ink" :class="{ 'site-brand': brandStyle }" :style="brandStyle">
+    <div class="flex min-h-screen flex-col bg-ui-paper text-ui-ink" :class="{ 'site-brand': brandStyle, 'tenant-palette': hasPalette }" :style="brandStyle">
         <TutorialBar />
         <SiteHeader :site="site" />
 

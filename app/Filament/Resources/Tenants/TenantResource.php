@@ -7,13 +7,14 @@ use App\Filament\Resources\Tenants\Pages\ManageTenants;
 use App\Filament\Support\IndependentOfTenant;
 use App\Filament\Support\TextFilter;
 use App\Models\Tenant;
+use App\PublicSite\TenantPalette;
 use BackedEnum;
 use Closure;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
-use Filament\Forms\Components\ColorPicker;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Repeater;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -29,7 +30,6 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\QueryException;
-use Illuminate\Support\Str;
 use UnitEnum;
 
 /**
@@ -142,13 +142,32 @@ class TenantResource extends Resource implements IndependentOfTenant
                             ->icon(Heroicon::OutlinedPhoto)
                             ->columns(2)
                             ->schema([
-                                ColorPicker::make('primary_color')
-                                    ->label('رنگ اصلی')
-                                    ->helperText('رنگ سایت این مورد: دکمه‌ها، لینک‌ها و فرم‌ها. اگر خالی بماند، رنگ پیش‌فرض سامانه به کار می‌رود.')
-                                    ->regex('/^#[0-9a-fA-F]{6}$/')
-                                    ->extraInputAttributes(['dir' => 'ltr'])
-                                    ->validationMessages(['regex' => 'رنگ را به شکل شش‌رقمی مانند ‎#ec4899 وارد کنید.'])
-                                    ->dehydrateStateUsing(fn (?string $state): ?string => filled($state) ? Str::lower($state) : null),
+                                Select::make('primary_color')
+                                    ->label('پالت رنگ')
+                                    ->placeholder('پیش‌فرض سامانه')
+                                    ->helperText('رنگ‌بندی سایت و پنل کاربری این شعبه')
+                                    ->native(false)
+                                    ->allowHtml()
+                                    ->options(function (?Tenant $record): array {
+                                        $options = [];
+
+                                        foreach (TenantPalette::cases() as $palette) {
+                                            $shades = $palette->shades();
+                                            $label = $palette->label();
+                                            $options[$palette->value] = '<span style="display:inline-flex;align-items:center;gap:.5rem">'
+                                                .'<span aria-hidden="true" style="display:inline-flex;border-radius:.3rem;overflow:hidden">'
+                                                ."<span style=\"width:.65rem;height:1rem;background:{$shades[200]}\"></span>"
+                                                ."<span style=\"width:.65rem;height:1rem;background:{$palette->value}\"></span>"
+                                                ."<span style=\"width:.65rem;height:1rem;background:{$shades[900]}\"></span>"
+                                                ."</span>{$label}</span>";
+                                        }
+
+                                        if (filled($record?->primary_color) && ! isset($options[$record->primary_color])) {
+                                            $options[$record->primary_color] = 'رنگ قبلی شعبه';
+                                        }
+
+                                        return $options;
+                                    }),
                                 FileUpload::make('logo_path')
                                     ->label('لوگو')
                                     ->helperText('PNG، JPEG یا WebP، حداکثر ۲ مگابایت.')
@@ -210,7 +229,9 @@ class TenantResource extends Resource implements IndependentOfTenant
                 TextColumn::make('slug')
                     ->label('شناسه در آدرس'),
                 ColorColumn::make('primary_color')
-                    ->label('رنگ'),
+                    ->label('پالت رنگ')
+                    ->tooltip(fn (Tenant $record): string => TenantPalette::tryFrom($record->primary_color ?? '')?->label()
+                        ?? (filled($record->primary_color) ? 'رنگ قبلی شعبه' : 'پیش‌فرض سامانه')),
                 IconColumn::make('is_primary')
                     ->label('اصلی')
                     ->tooltip('صفحه‌ی خانه‌ی اصلی، آدرس اصلی سایت (/) است.')
