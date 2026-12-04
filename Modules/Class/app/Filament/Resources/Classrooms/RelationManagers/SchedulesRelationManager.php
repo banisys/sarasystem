@@ -53,7 +53,8 @@ class SchedulesRelationManager extends RelationManager
             ->columns([
                 TextColumn::make('frequency')
                     ->label('زمان')
-                    ->formatStateUsing(fn (ClassSchedule $record): string => $record->summary()),
+                    ->formatStateUsing(fn (ClassSchedule $record): string => $record->summary())
+                    ->description(fn (ClassSchedule $record): ?string => $record->shared_group_id !== null ? 'برنامهٔ مشترک' : null),
                 TextColumn::make('subject.title')
                     ->label('درس')
                     ->placeholder('—'),
@@ -94,8 +95,10 @@ class SchedulesRelationManager extends RelationManager
                     ->icon(Heroicon::OutlinedTrash)
                     ->color('danger')
                     ->requiresConfirmation()
-                    ->modalDescription('جلسه‌های پیش روی این برنامه هم حذف می‌شوند؛ جلسه‌های گذشته و آن‌هایی که دستی تغییر کرده‌اند می‌مانند.')
-                    ->authorize(fn (): bool => TeachingScheduleActions::canManage($this->classroom()))
+                    ->modalDescription(fn (ClassSchedule $record): string => $record->shared_group_id === null
+                        ? 'جلسه‌های پیش روی این برنامه هم حذف می‌شوند؛ جلسه‌های گذشته و آن‌هایی که دستی تغییر کرده‌اند می‌مانند.'
+                        : 'این برنامه و جلسه‌های پیش روی آن از همهٔ کلاس‌های گروه حذف می‌شوند. جلسه‌های گذشته و جلسه‌هایی که دستی تغییر کرده‌اند می‌مانند.')
+                    ->authorize(fn (): bool => SessionPlanner::canManage($this->classroom()))
                     ->action(fn (ClassSchedule $record, SessionPlanner $planner) => $planner->deleteSchedule($record))
                     ->after(fn () => $this->dispatch('teaching-schedules-changed')->to(SessionsRelationManager::class)),
             ]);

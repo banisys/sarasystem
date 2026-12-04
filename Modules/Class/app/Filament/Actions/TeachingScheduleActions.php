@@ -2,7 +2,7 @@
 
 namespace Modules\Class\Filament\Actions;
 
-use App\Models\Tenant;
+use Closure;
 use Filament\Actions\Action;
 use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\DatePicker;
@@ -10,11 +10,11 @@ use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\TimePicker;
+use Filament\Forms\Components\Toggle;
 use Filament\Forms\Components\ToggleButtons;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Support\Enums\Size;
 use Filament\Support\Icons\Heroicon;
-use Illuminate\Support\Facades\Gate;
 use Modules\Class\Enums\Frequency;
 use Modules\Class\Enums\Weekday;
 use Modules\Class\Models\Classroom;
@@ -30,10 +30,12 @@ class TeachingScheduleActions
             ->label('برنامه درسی')
             ->icon(Heroicon::OutlinedCalendarDays)
             ->size(Size::Small)
-            ->authorize(fn (): bool => self::canManage($classroom))
+            ->authorize(fn (): bool => SessionPlanner::canManage($classroom))
             ->modalHeading('افزودن برنامه درسی')
             ->modalWidth('3xl')
             ->fillForm(fn (): array => [
+                'is_shared' => false,
+                'additional_classroom_ids' => [],
                 'frequency' => Frequency::Weekly->value,
                 'interval' => 1,
                 'weekdays' => [],
@@ -42,7 +44,26 @@ class TeachingScheduleActions
                 'starts_on' => max($classroom->starts_on?->toDateString() ?? today()->toDateString(), today()->toDateString()),
                 'ends_on' => $classroom->ends_on?->toDateString(),
             ])
-            ->schema(fn (): array => self::fields($classroom))
+            ->schema(fn (): array => [
+                Toggle::make('is_shared')
+                    ->label('برنامه درسی مشترک')
+                    ->live()
+                    ->columnSpanFull(),
+                Select::make('additional_classroom_ids')
+                    ->label('کلاس‌های دیگر')
+                    ->helperText('کلاس فعلی در برنامه هست. جلسه‌ها در تقویم همهٔ کلاس‌های انتخاب‌شده ساخته می‌شوند.')
+                    ->placeholder('کلاس‌ها را انتخاب کنید')
+                    ->multiple()
+                    ->searchable()
+                    ->options(fn (): array => Classroom::query()->whereKeyNot($classroom->getKey())->orderBy('title')->get()
+                        ->filter(SessionPlanner::canManage(...))->pluck('title', 'id')->all())
+                    ->visible(fn (Get $get): bool => (bool) $get('is_shared'))
+                    ->required()
+                    ->validationMessages(['required' => 'حداقل یک کلاس دیگر انتخاب کنید.'])
+                    ->live()
+                    ->columnSpanFull(),
+                ...self::fields($classroom),
+            ])
             ->action(fn (array $data, SessionPlanner $planner) => SessionActions::attempt(
                 fn () => $planner->saveSchedule(null, $classroom, self::normalize($data)),
                 'برنامه ذخیره و جلسه‌ها ساخته شد.',
@@ -54,10 +75,20 @@ class TeachingScheduleActions
         return Action::make('editSchedule')
             ->label('ویرایش')
             ->icon(Heroicon::OutlinedPencilSquare)
-            ->authorize(fn (ClassSchedule $record): bool => self::canManage($classroom)
+            ->authorize(fn (ClassSchedule $record): bool => SessionPlanner::canManage($classroom)
                 && $record->classroom_id === $classroom->getKey() && $record->tenant_id === $classroom->tenant_id)
             ->modalWidth('3xl')
-            ->modalDescription('جلسه‌های گذشته و جلسه‌هایی که دستی تغییر کرده‌اند عوض نمی‌شوند.')
+            ->modalDescription(function (ClassSchedule $record): string {
+                $preserved = 'جلسه‌های گذشته و جلسه‌هایی که دستی تغییر کرده‌اند عوض نمی‌شوند.';
+
+                if ($record->shared_group_id === null) {
+                    return $preserved;
+                }
+
+                $titles = $record->groupSchedules()->with('classroom')->get()->pluck('classroom.title')->sort()->implode('، ');
+
+                return "این ویرایش روی برنامهٔ همهٔ کلاس‌های گروه اعمال می‌شود ({$titles}). ".$preserved;
+            })
             ->fillForm(fn (ClassSchedule $record): array => [
                 'teacher_ids' => $record->teachers->modelKeys(),
                 ...$record->only(['subject_id', 'teaching_plan_id', 'interval', 'month_day', 'month_week', 'location']),
@@ -83,8 +114,8 @@ class TeachingScheduleActions
      */
     private static function fields(Classroom $classroom): array
     {
-        $is = fn (Frequency ...$frequencies): \Closure => fn (Get $get): bool => in_array(self::frequency($get), $frequencies, true);
-        $monthlyBy = fn (string $by): \Closure => fn (Get $get): bool => self::frequency($get) === Frequency::Monthly && $get('monthly_by') === $by;
+        $is = fn (Frequency ...$frequencies): Closure => fn (Get $get): bool => in_array(self::frequency($get), $frequencies, true);
+        $monthlyBy = fn (string $by): Closure => fn (Get $get): bool => self::frequency($get) === Frequency::Monthly && $get('monthly_by') === $by;
 
         return [
             ToggleButtons::make('frequency')
@@ -154,7 +185,9 @@ class TeachingScheduleActions
                 ->required(),
             Select::make('subject_id')
                 ->label('درس')
-                ->options(fn (SessionPlanner $planner, ?ClassSchedule $record): array => $planner->subjectOptions($classroom, $record?->subject_id))
+                ->options(fn (Get $get, SessionPlanner $planner, ?ClassSchedule $record): array => self::commonOptions(
+                    $classroom, $get, $record, fn (Classroom $target): array => $planner->subjectOptions($target, $record?->subject_id),
+                ))
                 ->searchable()
                 ->live(),
             Select::make('teaching_plan_id')
@@ -164,12 +197,40 @@ class TeachingScheduleActions
                 ->searchable(),
             Select::make('teacher_ids')
                 ->label('مدرس‌ها')
-                ->helperText('یک یا چند نفر از اعضای کلاس که شرکت‌کننده نیستند؛ همه‌ی جلسه‌های برنامه را با هم درس می‌دهند.')
+                ->helperText(fn (Get $get, ?ClassSchedule $record): string => $get('is_shared') || $record?->shared_group_id !== null
+                    ? 'مدرس باید در همهٔ کلاس‌های برنامه عضو غیرشرکت‌کننده باشد.'
+                    : 'یک یا چند نفر از اعضای کلاس که شرکت‌کننده نیستند؛ همه‌ی جلسه‌های برنامه را با هم درس می‌دهند.')
                 ->multiple()
-                ->options(fn (SessionPlanner $planner): array => $planner->teacherOptions($classroom)),
+                ->options(fn (Get $get, SessionPlanner $planner, ?ClassSchedule $record): array => self::commonOptions(
+                    $classroom, $get, $record, $planner->teacherOptions(...),
+                )),
             SessionActions::modeField($classroom->mode),
             SessionActions::locationField()->columnSpanFull(),
         ];
+    }
+
+    /**
+     * @param  Closure(Classroom): array<int, string>  $options
+     * @return array<int, string>
+     */
+    private static function commonOptions(Classroom $classroom, Get $get, ?ClassSchedule $record, Closure $options): array
+    {
+        $available = $options($classroom);
+        $otherIds = match (true) {
+            $record?->shared_group_id !== null => $record->groupSchedules()->pluck('classroom_id')->all(),
+            (bool) $get('is_shared') => (array) $get('additional_classroom_ids'),
+            default => [],
+        };
+        if ($otherIds === []) {
+            return $available;
+        }
+
+        $others = Classroom::query()->whereKey($otherIds)->whereKeyNot($classroom->getKey())->get()->filter(SessionPlanner::canManage(...));
+        foreach ($others as $other) {
+            $available = array_intersect_key($available, $options($other));
+        }
+
+        return $available;
     }
 
     /**
@@ -200,12 +261,5 @@ class TeachingScheduleActions
         $value = $get('frequency');
 
         return $value instanceof Frequency ? $value : Frequency::tryFrom((string) $value);
-    }
-
-    public static function canManage(Classroom $classroom): bool
-    {
-        return Tenant::current()?->getKey() === $classroom->tenant_id
-            && Gate::allows('view', $classroom)
-            && Gate::allows('update', $classroom);
     }
 }

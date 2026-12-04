@@ -15,3 +15,5 @@ The teaching schedule subject selector intersects the usual subject options with
 
 ## Consequences
 Curriculum changes are reflected when adding or editing a schedule. Previously saved schedules keep their subjects until edited. If a scheduled subject has since left the curriculum, select a current subject or clear the field when saving an edit.
+
+A [shared schedule](0193-shared-teaching-schedules.md) offers the subjects available to every selected class.

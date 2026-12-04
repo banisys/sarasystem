@@ -39,7 +39,7 @@ The user wants:
   - the same class;
   - the same place in the tenant (compared as text, ignoring case).
 
-  Cancelled sessions don't count.
+  Cancelled sessions don't count. [Shared teaching schedules](0193-shared-teaching-schedules.md) allow coincident sessions from the same group to share teachers and a place.
 - **Subjects:** a free text per schedule / **a list defined in the primary tenant** (like terms and class roles). The School module can add grades and coefficients to it later.
 - **Teacher:** any user of the tenant / **a current class member whose class role is not an attendee role.** The substitute for one session can be anyone of the tenant.
 

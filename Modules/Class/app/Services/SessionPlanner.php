@@ -14,6 +14,8 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Str;
 use Modules\Class\Enums\ClassMode;
 use Modules\Class\Enums\Frequency;
 use Modules\Class\Enums\SessionKind;
@@ -61,8 +63,79 @@ class SessionPlanner
      */
     public function saveSchedule(?ClassSchedule $schedule, Classroom $classroom, array $data): ClassSchedule
     {
-        $schedule ??= new ClassSchedule(['tenant_id' => $classroom->tenant_id, 'classroom_id' => $classroom->getKey()]);
-        $mode = self::mode($data['mode'] ?? $schedule->mode ?? $classroom->mode);
+        return DB::transaction(function () use ($schedule, $classroom, $data): ClassSchedule {
+            $creatingSharedSchedule = $schedule === null && ($data['is_shared'] ?? false);
+            $additionalIds = $creatingSharedSchedule
+                ? self::ids($data['additional_classroom_ids'] ?? [])
+                : [];
+            $additionalIds = array_values(array_diff($additionalIds, [$classroom->getKey()]));
+            if ($creatingSharedSchedule && $additionalIds === []) {
+                throw new ClassException('حداقل یک کلاس دیگر انتخاب کنید.');
+            }
+
+            if ($schedule !== null && ($schedule->classroom_id !== $classroom->getKey() || $schedule->tenant_id !== $classroom->tenant_id)) {
+                throw new ClassException('برنامه درسی این کلاس پیدا نشد.');
+            }
+
+            $schedules = $schedule?->groupSchedules()->orderBy('id')->lockForUpdate()->get()->keyBy('classroom_id') ?? collect();
+            if ($schedule !== null && ! $schedules->has($classroom->getKey())) {
+                throw new ClassException('برنامه درسی این کلاس پیدا نشد.');
+            }
+
+            $ids = array_unique([$classroom->getKey(), ...$additionalIds, ...$schedules->keys()]);
+            $classrooms = Classroom::withoutTenantScope()->where('tenant_id', $classroom->tenant_id)->whereKey(array_values($ids))
+                ->orderBy('id')->lockForUpdate()->get()->keyBy('id');
+            $sharedGroupId = $schedule?->shared_group_id ?? ($additionalIds !== [] ? (string) Str::uuid() : null);
+            if ($classrooms->count() !== count($ids) || ($sharedGroupId !== null && ! $classrooms->every(self::canManage(...)))) {
+                throw new ClassException('برای برنامهٔ مشترک فقط کلاس‌هایی را انتخاب کنید که اجازهٔ ویرایش آن‌ها را دارید.');
+            }
+
+            $data['mode'] ??= $schedule?->mode ?? $classroom->mode;
+            $teacherIds = self::ids($data['teacher_ids'] ?? []);
+            $saved = collect();
+            foreach ($classrooms as $target) {
+                $entry = $schedules->get($target->getKey()) ?? new ClassSchedule([
+                    'tenant_id' => $target->tenant_id, 'classroom_id' => $target->getKey(),
+                ]);
+                $entry->shared_group_id = $sharedGroupId;
+                try {
+                    $planned = $this->prepareSchedule($entry, $target, $data, $teacherIds);
+                    if ($sharedGroupId === null) {
+                        $this->checkClashes($planned, $target, $teacherIds, $this->locationOf($entry, $target), exceptScheduleId: $entry->getKey());
+                    }
+
+                    $entry->save();
+                    $entry->teachers()->sync($teacherIds);
+                    $saved->put($target->getKey(), ['schedule' => $entry, 'slots' => $this->syncSessions($entry, $target, $planned)]);
+                } catch (ClassException $exception) {
+                    throw $sharedGroupId === null ? $exception : new ClassException('«'.$target->title.'» — '.$exception->getMessage());
+                }
+            }
+
+            if ($sharedGroupId !== null) {
+                // Check the resulting timetable while the transaction can still roll back every class.
+                foreach ($classrooms as $target) {
+                    ['schedule' => $entry, 'slots' => $slots] = $saved->get($target->getKey());
+                    try {
+                        $this->checkClashes($slots, $target, $teacherIds, $this->locationOf($entry, $target), sharedGroupId: $sharedGroupId, exceptSessionIds: $slots->keys()->all());
+                    } catch (ClassException $exception) {
+                        throw new ClassException('«'.$target->title.'» — '.$exception->getMessage());
+                    }
+                }
+            }
+
+            return $saved->get($classroom->getKey())['schedule'];
+        }, attempts: 3);
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @param  list<int>  $teacherIds
+     * @return Collection<int, array{start: CarbonImmutable, end: CarbonImmutable}>
+     */
+    private function prepareSchedule(ClassSchedule $schedule, Classroom $classroom, array $data, array $teacherIds): Collection
+    {
+        $mode = self::mode($data['mode']);
         $schedule->fill([
             'subject_id' => $data['subject_id'] ?? null,
             'teaching_plan_id' => $data['teaching_plan_id'] ?? null,
@@ -79,8 +152,11 @@ class SessionPlanner
             'location' => $mode->meetsInPerson() && filled($data['location'] ?? null) ? trim($data['location']) : null,
         ]);
 
-        $teacherIds = self::ids($data['teacher_ids'] ?? []);
         $this->checkSchedule($schedule, $classroom);
+        if ($schedule->shared_group_id !== null && $schedule->subject_id !== null
+            && ! array_key_exists($schedule->subject_id, $this->subjectOptions($classroom, $schedule->getOriginal('subject_id')))) {
+            throw new ClassException('این درس برای کلاس قابل انتخاب نیست.');
+        }
         $this->checkTeachers($classroom, $teacherIds);
         $planned = $this->planned($schedule, $classroom);
 
@@ -88,44 +164,65 @@ class SessionPlanner
             throw new ClassException('این برنامه بیش از '.self::MAX_SESSIONS.' جلسه می‌سازد؛ بازه را کوتاه‌تر کنید.');
         }
 
-        $this->checkClashes($planned, $classroom, $teacherIds, $this->locationOf($schedule, $classroom), exceptScheduleId: $schedule->getKey());
-
-        return DB::transaction(function () use ($schedule, $teacherIds): ClassSchedule {
-            $schedule->save();
-            $schedule->teachers()->sync($teacherIds);
-            $this->sync($schedule);
-
-            return $schedule;
-        });
+        return $planned;
     }
 
     /**
-     * Removes the schedule and its untouched future sessions; past and
+     * Removes the schedules and their untouched future sessions; past and
      * changed ones stay without a schedule.
      */
     public function deleteSchedule(ClassSchedule $schedule): void
     {
         DB::transaction(function () use ($schedule): void {
-            $this->sessionsOf($schedule)->upcoming()->with('teachers')->get()
-                ->filter(fn (ClassSession $session): bool => $session->isUntouched())
-                ->each->delete();
+            abort_if($schedule->shared_group_id !== null && Tenant::current()?->getKey() !== $schedule->tenant_id, 403);
+            $schedules = $schedule->groupSchedules()->with('classroom')->orderBy('id')->lockForUpdate()->get();
+            abort_unless($schedules->contains('id', $schedule->getKey()), 404);
+            abort_unless($schedule->shared_group_id === null || $schedules->every(fn (ClassSchedule $entry): bool => self::canManage($entry->classroom)), 403);
 
-            $schedule->delete();
+            foreach ($schedules as $entry) {
+                $this->sessionsOf($entry)->upcoming()->with('teachers')->get()
+                    ->filter(fn (ClassSession $session): bool => $session->isUntouched())
+                    ->each->delete();
+                $entry->delete();
+            }
         });
+    }
+
+    public static function canManage(Classroom $classroom): bool
+    {
+        return Tenant::current()?->getKey() === $classroom->tenant_id
+            && Gate::allows('view', $classroom)
+            && Gate::allows('update', $classroom);
     }
 
     /**
      * Builds missing sessions on every date, preserving existing past sessions.
-     * Saving the schedule checks clashes before synchronization.
+     * Saving a schedule checks clashes in the save transaction.
      */
     public function sync(ClassSchedule $schedule): void
     {
-        /** @var Classroom $classroom */
-        $classroom = Classroom::withoutTenantScope()->findOrFail($schedule->classroom_id);
-        $planned = $this->planned($schedule, $classroom)->keyBy(fn (array $slot): string => $slot['start']->toDateString());
+        DB::transaction(function () use ($schedule): void {
+            $entry = ClassSchedule::withoutTenantScope()->lockForUpdate()->find($schedule->getKey());
+            if ($entry === null) {
+                return;
+            }
+
+            $classroom = Classroom::withoutTenantScope()->findOrFail($entry->classroom_id);
+            $this->syncSessions($entry, $classroom, $this->planned($entry, $classroom));
+        });
+    }
+
+    /**
+     * @param  Collection<int, array{start: CarbonImmutable, end: CarbonImmutable}>  $planned
+     * @return Collection<int, array{start: CarbonImmutable, end: CarbonImmutable}> The written slots by session ID.
+     */
+    private function syncSessions(ClassSchedule $schedule, Classroom $classroom, Collection $planned): Collection
+    {
+        $planned = $planned->keyBy(fn (array $slot): string => $slot['start']->toDateString());
         $mode = $schedule->mode ?? $classroom->mode;
         $location = $this->locationOf($schedule, $classroom);
         $teacherIds = $schedule->teachers()->pluck('users.id')->all();
+        $synced = collect();
 
         foreach ($this->sessionsOf($schedule)->with('teachers')->get() as $session) {
             $key = ($session->original_starts_at ?? $session->starts_at)->toDateString();
@@ -153,13 +250,14 @@ class SessionPlanner
                     'location' => $location,
                 ]);
                 $session->teachers()->sync($teacherIds);
+                $synced->put($session->getKey(), $planned[$key]);
             }
 
             $planned->forget($key);
         }
 
         foreach ($planned as $slot) {
-            ClassSession::query()->create([
+            $session = ClassSession::query()->create([
                 'tenant_id' => $schedule->tenant_id,
                 'classroom_id' => $schedule->classroom_id,
                 'schedule_id' => $schedule->getKey(),
@@ -170,8 +268,12 @@ class SessionPlanner
                 'location' => $location,
                 'kind' => SessionKind::Regular,
                 'status' => SessionStatus::Scheduled,
-            ])->teachers()->attach($teacherIds);
+            ]);
+            $session->teachers()->attach($teacherIds);
+            $synced->put($session->getKey(), $slot);
         }
+
+        return $synced;
     }
 
     /**
@@ -265,7 +367,7 @@ class SessionPlanner
 
             $staffChanged = $added !== [] || array_diff(array_keys($current), $invigilatorIds) !== [];
             if ($timeChanged || $location !== $session->location || $staffChanged) {
-                $this->checkClashes(collect([['start' => $start, 'end' => $end]]), $classroom, $actualIds, $location, exceptSessionId: $session->getKey());
+                $this->checkClashes(collect([['start' => $start, 'end' => $end]]), $classroom, $actualIds, $location, exceptSession: $session);
             }
 
             $session->fill([
@@ -358,7 +460,7 @@ class SessionPlanner
                 $session->classroom,
                 [],
                 $session->physicalLocation(),
-                exceptSessionId: $session->getKey(),
+                exceptSession: $session,
             );
         }
 
@@ -381,7 +483,7 @@ class SessionPlanner
         }
 
         $location = $this->sessionLocation($session->classroom, $session->deliveryMode(), $location);
-        $this->checkClashes(collect([['start' => $start, 'end' => $end]]), $session->classroom, $session->actualTeacherIds(), $location, exceptSessionId: $session->getKey());
+        $this->checkClashes(collect([['start' => $start, 'end' => $end]]), $session->classroom, $session->actualTeacherIds(), $location, exceptSession: $session);
 
         $session->update([
             'original_starts_at' => $session->original_starts_at ?? $session->starts_at,
@@ -418,7 +520,7 @@ class SessionPlanner
             throw new ClassException('این جلسه لغو نشده است.');
         }
 
-        $this->checkClashes(collect([['start' => $session->starts_at->toImmutable(), 'end' => $session->ends_at->toImmutable()]]), $session->classroom, $session->actualTeacherIds(), $session->physicalLocation(), exceptSessionId: $session->getKey());
+        $this->checkClashes(collect([['start' => $session->starts_at->toImmutable(), 'end' => $session->ends_at->toImmutable()]]), $session->classroom, $session->actualTeacherIds(), $session->physicalLocation(), exceptSession: $session);
         $session->update(['status' => SessionStatus::Scheduled, 'cancel_reason' => null, ...self::changedNow()]);
 
         return $session;
@@ -489,7 +591,7 @@ class SessionPlanner
         }
 
         if ($session->status === SessionStatus::Scheduled) {
-            $this->checkClashes(collect([['start' => $session->starts_at->toImmutable(), 'end' => $session->ends_at->toImmutable()]]), null, array_values(array_diff($actual->all(), $before)), null, exceptSessionId: $session->getKey());
+            $this->checkClashes(collect([['start' => $session->starts_at->toImmutable(), 'end' => $session->ends_at->toImmutable()]]), null, array_values(array_diff($actual->all(), $before)), null, exceptSession: $session);
         }
 
         DB::transaction(function () use ($session, $rows, $teacherIds, $current): void {
@@ -681,21 +783,37 @@ class SessionPlanner
      *
      * @param  Collection<int, array{start: CarbonImmutable, end: CarbonImmutable}>  $slots
      * @param  list<int>  $teacherIds
+     * @param  list<int>  $exceptSessionIds
      *
      * @throws ClassException
      */
-    private function checkClashes(Collection $slots, ?Classroom $classroom, array $teacherIds, ?string $location, ?int $exceptScheduleId = null, ?int $exceptSessionId = null): void
-    {
+    private function checkClashes(
+        Collection $slots,
+        ?Classroom $classroom,
+        array $teacherIds,
+        ?string $location,
+        ?int $exceptScheduleId = null,
+        ?ClassSession $exceptSession = null,
+        ?string $sharedGroupId = null,
+        array $exceptSessionIds = [],
+    ): void {
         if ($slots->isEmpty()) {
             return;
         }
+
+        $sharedGroupId ??= $exceptSession?->schedule?->shared_group_id;
+        $tenantId = $classroom?->tenant_id ?? $exceptSession?->tenant_id;
+        $classroomId = $classroom?->getKey() ?? $exceptSession?->classroom_id;
+        $sharedScheduleIds = $sharedGroupId === null ? [] : ClassSchedule::withoutTenantScope()
+            ->where('tenant_id', $tenantId)->where('shared_group_id', $sharedGroupId)->pluck('id')->all();
 
         $others = ClassSession::withoutTenantScope()
             ->takingPlace()
             ->where('starts_at', '<', $slots->max('end'))
             ->where('ends_at', '>', $slots->min('start'))
             ->when($exceptScheduleId, fn (Builder $query) => $query->where(fn (Builder $query) => $query->whereNull('schedule_id')->orWhere('schedule_id', '!=', $exceptScheduleId)))
-            ->when($exceptSessionId, fn (Builder $query) => $query->whereKeyNot($exceptSessionId))
+            ->when($exceptSession, fn (Builder $query) => $query->whereKeyNot($exceptSession->getKey()))
+            ->when($exceptSessionIds !== [], fn (Builder $query) => $query->whereKeyNot($exceptSessionIds))
             ->where(fn (Builder $query) => $query
                 ->when($classroom, fn (Builder $query) => $query->orWhere('classroom_id', $classroom->getKey()))
                 ->when($teacherIds !== [], fn (Builder $query) => $query->orWhereExists(fn (QueryBuilder $row) => $row
@@ -710,7 +828,14 @@ class SessionPlanner
             ->get();
 
         foreach ($slots as $slot) {
-            $clash = $others->first(fn (ClassSession $other): bool => $other->starts_at->lessThan($slot['end']) && $other->ends_at->greaterThan($slot['start']));
+            $clash = $others->first(function (ClassSession $other) use ($slot, $classroomId, $sharedScheduleIds): bool {
+                if ($other->classroom_id !== $classroomId && in_array($other->schedule_id, $sharedScheduleIds, true)
+                    && $other->starts_at->eq($slot['start']) && $other->ends_at->eq($slot['end'])) {
+                    return false;
+                }
+
+                return $other->starts_at->lessThan($slot['end']) && $other->ends_at->greaterThan($slot['start']);
+            });
 
             if ($clash === null) {
                 continue;

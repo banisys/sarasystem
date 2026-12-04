@@ -6,6 +6,7 @@ use App\Models\Tenant;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Filament\Actions\Testing\TestAction;
+use Filament\Forms\Components\Select;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
@@ -16,6 +17,7 @@ use Modules\Class\Enums\SessionStatus;
 use Modules\Class\Enums\Weekday;
 use Modules\Class\Filament\Resources\Classrooms\ClassroomResource;
 use Modules\Class\Filament\Resources\Classrooms\Pages\ClassSessions;
+use Modules\Class\Filament\Resources\Classrooms\RelationManagers\SchedulesRelationManager;
 use Modules\Class\Filament\Resources\Classrooms\RelationManagers\SessionsRelationManager;
 use Modules\Class\Filament\Resources\ClassSessions\ClassSessionResource;
 use Modules\Class\Filament\Resources\ClassSessions\Pages\ListClassSessions;
@@ -337,6 +339,143 @@ class ClassSchedulesTest extends TestCase
         Livewire::test(ViewClassSession::class, ['record' => $session->id])
             ->mountAction('editSession')
             ->assertFormFieldIsHidden('subject_id', 'mountedActionSchema0');
+    }
+
+    public function test_a_shared_teaching_schedule_builds_sessions_in_each_selected_class_calendar(): void
+    {
+        $other = Classroom::factory()->for($this->west)->create();
+        $third = Classroom::factory()->for($this->west)->create();
+        $unselected = Classroom::factory()->for($this->west)->create();
+        $this->signInAsScheduleEditor();
+        foreach ([$other, $third] as $classroom) {
+            app(ClassMembers::class)->add($classroom, $this->teacherRole(), [$this->teacher->id]);
+        }
+
+        Livewire::test(SessionsRelationManager::class, ['ownerRecord' => $this->classroom, 'pageClass' => ClassSessions::class])
+            ->mountAction('addSchedule')
+            ->assertFormFieldHidden('additional_classroom_ids', 'mountedActionSchema0')
+            ->fillForm(['is_shared' => true])
+            ->assertFormFieldVisible('additional_classroom_ids', 'mountedActionSchema0')
+            ->callMountedAction()
+            ->assertHasActionErrors(['additional_classroom_ids' => 'required'])
+            ->fillForm([
+                ...$this->data([Weekday::Saturday], '2026-10-31', '2026-11-07', '10:00', '11:00', $this->teacher->id),
+                'frequency' => Frequency::Weekly->value,
+                'additional_classroom_ids' => [$other->id, $third->id],
+                'location' => 'سالن آموزش',
+            ])
+            ->callMountedAction()
+            ->assertHasNoActionErrors()
+            ->assertActionNotMounted('addSchedule');
+
+        foreach ([$this->classroom, $other, $third] as $classroom) {
+            $calendar = app(SessionCalendar::class)->forClassroom($classroom, 'day', CarbonImmutable::parse('2026-10-31'));
+            $sessions = $classroom->sessions()->orderBy('starts_at')->get();
+            $this->assertSame(['2026-10-31 10:00', '2026-11-07 10:00'], $sessions->map->starts_at->map->format('Y-m-d H:i')->all());
+            $this->assertContains($sessions->first()->id, collect($calendar['days'])->flatMap(fn (array $day): array => $day['sessions'])->pluck('id'));
+            $this->assertSame([$this->teacher->id], $sessions->first()->actualTeacherIds());
+            $this->assertSame('سالن آموزش', $sessions->first()->location);
+        }
+        $this->assertSame(0, $unselected->sessions()->count());
+    }
+
+    public function test_a_shared_schedule_rejects_a_class_from_another_branch(): void
+    {
+        $other = Classroom::factory()->for($this->west)->create();
+        $foreign = Classroom::factory()->for($this->primary)->create();
+        $this->signInAsScheduleEditor();
+
+        Livewire::test(SessionsRelationManager::class, ['ownerRecord' => $this->classroom, 'pageClass' => ClassSessions::class])
+            ->mountAction('addSchedule')
+            ->fillForm([
+                ...$this->data([Weekday::Saturday], '2026-10-31', '2026-11-07'),
+                'frequency' => Frequency::Weekly->value,
+                'is_shared' => true,
+                'additional_classroom_ids' => [$other->id, $foreign->id],
+            ])
+            ->assertFormFieldExists('additional_classroom_ids', fn (Select $field): bool => array_keys($field->getOptions()) === [$other->id])
+            ->callMountedAction()
+            ->assertHasActionErrors(['additional_classroom_ids.1' => 'in']);
+
+        $this->assertDatabaseCount('class_schedules', 0);
+        $this->assertDatabaseCount('class_sessions', 0);
+    }
+
+    public function test_a_clash_in_one_class_rolls_back_the_whole_shared_schedule(): void
+    {
+        $other = Classroom::factory()->for($this->west)->create();
+        $existing = ClassSession::factory()->for($other)->create([
+            'tenant_id' => $this->west->id, 'starts_at' => '2026-11-07 08:00', 'ends_at' => '2026-11-07 09:30',
+        ]);
+        $this->signInAsScheduleEditor();
+
+        Livewire::test(SessionsRelationManager::class, ['ownerRecord' => $this->classroom, 'pageClass' => ClassSessions::class])
+            ->callAction('addSchedule', data: [
+                ...$this->data([Weekday::Saturday], '2026-10-31', '2026-11-07'),
+                'frequency' => Frequency::Weekly->value,
+                'is_shared' => true,
+                'additional_classroom_ids' => [$other->id],
+            ])
+            ->assertNotified()
+            ->assertActionMounted('addSchedule');
+
+        $this->assertDatabaseCount('class_schedules', 0);
+        $this->assertSame([$existing->id], ClassSession::query()->pluck('id')->all());
+    }
+
+    public function test_editing_and_deleting_a_shared_schedule_from_another_class_updates_the_group(): void
+    {
+        $other = Classroom::factory()->for($this->west)->create();
+        $this->signInAsScheduleEditor();
+        $this->planner->saveSchedule(null, $this->classroom, [
+            ...$this->data([Weekday::Saturday], '2026-10-31', '2026-11-07'),
+            'is_shared' => true,
+            'additional_classroom_ids' => [$other->id],
+            'location' => 'سالن آموزش',
+        ]);
+        $preserved = $this->classroom->sessions()->orderBy('starts_at')->firstOrFail();
+        $this->planner->cancel($preserved, 'اردو');
+        $this->assertSame(SessionStatus::Scheduled, $this->planner->restore($preserved)->status);
+        $otherSchedule = $other->schedules()->sole();
+
+        Livewire::test(SchedulesRelationManager::class, ['ownerRecord' => $other, 'pageClass' => ClassSessions::class])
+            ->callAction(TestAction::make('editSchedule')->table($otherSchedule), data: ['start_time' => '10:00', 'end_time' => '11:00'])
+            ->assertHasNoActionErrors()
+            ->assertActionNotMounted()
+            ->assertCanSeeTableRecords([$otherSchedule]);
+
+        $this->assertSame(['08:00', '10:00'], $this->classroom->sessions()->orderBy('starts_at')->get()->map->starts_at->map->format('H:i')->all());
+        $this->assertSame(['10:00', '10:00'], $other->sessions()->orderBy('starts_at')->get()->map->starts_at->map->format('H:i')->all());
+
+        Livewire::test(SchedulesRelationManager::class, ['ownerRecord' => $other, 'pageClass' => ClassSessions::class])
+            ->callAction(TestAction::make('deleteSchedule')->table($otherSchedule))
+            ->assertHasNoActionErrors();
+
+        $this->assertDatabaseCount('class_schedules', 0);
+        $this->assertSame([$preserved->id], ClassSession::query()->pluck('id')->all());
+        $this->assertNull($preserved->fresh()->schedule_id);
+    }
+
+    public function test_a_shared_schedule_edit_refuses_overlap_with_a_moved_session_in_the_group(): void
+    {
+        $other = Classroom::factory()->for($this->west)->create();
+        $this->signInAsScheduleEditor();
+        $schedule = $this->planner->saveSchedule(null, $this->classroom, [
+            ...$this->data([Weekday::Saturday], '2026-10-31', '2026-10-31'),
+            'is_shared' => true,
+            'additional_classroom_ids' => [$other->id],
+            'location' => 'سالن آموزش',
+        ]);
+        $this->planner->move($other->sessions()->sole(), '2026-10-31', '10:00', '11:00', 'سالن آموزش');
+
+        Livewire::test(SchedulesRelationManager::class, ['ownerRecord' => $this->classroom, 'pageClass' => ClassSessions::class])
+            ->callAction(TestAction::make('editSchedule')->table($schedule), data: ['start_time' => '10:30', 'end_time' => '11:30'])
+            ->assertNotified()
+            ->assertActionMounted(TestAction::make('editSchedule')->table($schedule));
+
+        $this->assertSame('08:00', $this->classroom->sessions()->sole()->starts_at->format('H:i'));
+        $this->assertSame('10:00', $other->sessions()->sole()->starts_at->format('H:i'));
+        $this->assertSame('08:00:00', $other->schedules()->sole()->start_time);
     }
 
     public function test_a_teaching_session_can_edit_its_details_without_changing_its_schedule_or_time(): void
@@ -843,6 +982,15 @@ class ClassSchedulesTest extends TestCase
      *
      * @param  list<Weekday>  $days
      */
+    private function signInAsScheduleEditor(): void
+    {
+        $editor = User::factory()->create();
+        $this->roleWithPermissions('class_editor', ['ViewAny:Classroom', 'View:Classroom', 'Update:Classroom']);
+        $this->makeStaff($editor, $this->west);
+        $this->grantRole($editor, $this->west, 'class_editor');
+        $this->actingInPanel($editor, $this->west);
+    }
+
     private function weekly(array $days, string $from, string $to, ?int $teacher = -1, string $fromTime = '08:00', string $toTime = '09:30'): ClassSchedule
     {
         return $this->planner->saveSchedule(null, $this->classroom, $this->data($days, $from, $to, $fromTime, $toTime, $teacher === -1 ? $this->teacher->id : $teacher));

@@ -6,6 +6,7 @@ use App\Models\Concerns\BelongsToTenant;
 use App\Models\Scopes\TenantScope;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -83,6 +84,20 @@ class ClassSchedule extends Model
     public function classroom(): BelongsTo
     {
         return $this->belongsTo(Classroom::class);
+    }
+
+    /**
+     * The per-class schedules edited together, or this schedule on its own.
+     *
+     * @return Builder<ClassSchedule>
+     */
+    public function groupSchedules(): Builder
+    {
+        return self::withoutTenantScope()->where('tenant_id', $this->tenant_id)
+            ->when($this->shared_group_id === null,
+                fn (Builder $query) => $query->whereKey($this->getKey()),
+                fn (Builder $query) => $query->where('shared_group_id', $this->shared_group_id),
+            );
     }
 
     /**
