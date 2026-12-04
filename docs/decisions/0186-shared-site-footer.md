@@ -1,7 +1,7 @@
 # 0186 — Shared public-site footer
 
 - **Date** 2026-12-04
-- **Status** accepted
+- **Status** superseded by [ADR 0192](0192-branch-site-footers.md)
 
 ## Context
 

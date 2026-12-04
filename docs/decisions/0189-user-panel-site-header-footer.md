@@ -18,6 +18,6 @@ The user panel needs the same public navigation, branding and footer as the site
 
 ## Consequences
 
-- Updates to homepage branding or navigation and to the published footer reach the panel.
+- Updates to the primary branch’s homepage branding, navigation and footer reach the panel. Public branch pages use their own footers ([ADR 0192](0192-branch-site-footers.md)).
 - The panel’s sidebar and mobile drawer continue to follow the user’s selected branch. The panel theme is scoped to its content and controls.
 - Embedded exam views use the compact panel layout. With Site disabled, the panel uses the public site’s core branding and footer defaults.

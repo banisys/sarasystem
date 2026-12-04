@@ -2,17 +2,24 @@
 
 namespace Modules\Site\Models;
 
+use App\Models\Concerns\BelongsToTenant;
+use App\Models\Tenant;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
 
-#[Fillable(['id', 'configuration'])]
+#[Fillable(['tenant_id', 'configuration'])]
 class SiteFooterSettings extends Model
 {
-    public const int SINGLETON_ID = 1;
+    use BelongsToTenant;
+
+    protected $table = 'site_tenant_footer_settings';
 
     /** @return array<string, mixed> */
-    public static function current(): array
+    public static function forTenant(?Tenant $tenant): array
     {
+        $settings = $tenant?->execute(fn (): ?self => self::query()->first());
+
         return [
             'enabled' => true,
             'background_color' => '#ffffff',
@@ -27,8 +34,16 @@ class SiteFooterSettings extends Model
             'show_tenants' => true,
             'sections' => [],
             'bottom_text' => config('app.name'),
-            ...self::query()->find(self::SINGLETON_ID)?->configuration ?? [],
+            ...($settings?->configuration ?? self::legacyDefaults()),
         ];
+    }
+
+    /** @return array<string, mixed> */
+    private static function legacyDefaults(): array
+    {
+        $configuration = DB::table('site_footer_settings')->where('id', 1)->value('configuration');
+
+        return json_decode($configuration ?? '{}', associative: true, flags: JSON_THROW_ON_ERROR);
     }
 
     protected function casts(): array

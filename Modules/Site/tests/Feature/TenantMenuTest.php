@@ -109,16 +109,18 @@ class TenantMenuTest extends TestCase
         $menu = Menu::factory()->for($this->headOffice)->create();
         MenuItem::factory()->for($menu)->create(['title' => 'پیوند خانه', 'url' => '/']);
         TenantMenu::assign($this->headOffice, $menu->id);
-        SiteFooterSettings::query()->create([
-            'id' => SiteFooterSettings::SINGLETON_ID,
-            'configuration' => ['bottom_text' => 'متن پاورقی مشترک'],
-        ]);
+        $this->headOffice->execute(fn () => SiteFooterSettings::query()->create([
+            'configuration' => ['bottom_text' => 'متن پاورقی ستاد'],
+        ]));
+        $this->branch->execute(fn () => SiteFooterSettings::query()->create([
+            'configuration' => ['bottom_text' => 'متن پاورقی شعبه'],
+        ]));
         $user = User::factory()->create();
         $this->makeStaff($user, $this->branch);
 
         $homeSite = $this->get('/')->assertOk()->inertiaProps('site');
         $this->assertSame('پیوند خانه', $homeSite['navigation'][0]['title']);
-        $this->assertSame('متن پاورقی مشترک', $homeSite['footer']['settings']['bottom_text']);
+        $this->assertSame('متن پاورقی ستاد', $homeSite['footer']['settings']['bottom_text']);
 
         $this->actingAs($user)->get('/profile')->assertOk()
             ->assertInertia(fn (AssertableInertia $page) => $page

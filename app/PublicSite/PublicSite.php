@@ -35,10 +35,10 @@ class PublicSite
         static::$navigationProviders[$name] = $callback;
     }
 
-    /** @param Closure(): array<string, mixed> $callback */
+    /** @param Closure(?Tenant): array<string, mixed> $callback */
     public static function footerUsing(Closure $callback): void
     {
-        app()->bind(self::FOOTER_SETTINGS, $callback);
+        app()->instance(self::FOOTER_SETTINGS, $callback);
     }
 
     /**
@@ -79,7 +79,7 @@ class PublicSite
     }
 
     /**
-     * Props for the public header and shared footer (PublicLayout.vue).
+     * Props for the public header and footer (PublicLayout.vue).
      *
      * Under "site", because the shared "tenant" prop is the logged-in user's tenant.
      *
@@ -103,7 +103,7 @@ class PublicSite
                 'color' => $tenant?->primary_color === null ? null : ['primary' => $tenant->primary_color, 'contrast' => $tenant->primaryColorContrast()],
             ],
             'navigation' => $tenant === null ? [] : collect(static::$navigationProviders)->flatMap(fn (Closure $callback): array => $callback($tenant))->values()->all(),
-            'footer' => self::footer(),
+            'footer' => self::footer($tenant),
         ]];
     }
 
@@ -115,10 +115,10 @@ class PublicSite
     }
 
     /** @return array{settings: array<string, mixed>, tenant_label: string, tenants: list<array{name: string, url: string}>} */
-    private static function footer(): array
+    private static function footer(?Tenant $tenant): array
     {
         $settings = app()->bound(self::FOOTER_SETTINGS)
-            ? app(self::FOOTER_SETTINGS)
+            ? app(self::FOOTER_SETTINGS)($tenant)
             : ['enabled' => true, 'show_tenants' => true, 'bottom_text' => config('app.name')];
 
         $tenants = $settings['enabled'] && $settings['show_tenants']

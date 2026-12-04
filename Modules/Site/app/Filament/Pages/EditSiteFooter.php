@@ -2,9 +2,11 @@
 
 namespace Modules\Site\Filament\Pages;
 
-use App\Filament\Support\IndependentOfTenant;
+use App\Models\Tenant;
+use App\PublicSite\PublicSite;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Facades\Filament;
 use Filament\Forms\Components\ColorPicker;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
@@ -21,7 +23,7 @@ use Filament\Support\Icons\Heroicon;
 use Modules\Site\Models\SiteFooterSettings;
 use UnitEnum;
 
-class EditSiteFooter extends Page implements IndependentOfTenant
+class EditSiteFooter extends Page
 {
     protected static ?string $slug = 'site-footer';
 
@@ -43,17 +45,37 @@ class EditSiteFooter extends Page implements IndependentOfTenant
 
     public function mount(): void
     {
-        $this->form->fill(SiteFooterSettings::current());
+        $this->form->fill(SiteFooterSettings::forTenant($this->tenant()));
     }
 
     protected function getHeaderActions(): array
     {
         return [
+            Action::make('importFooter')
+                ->label('درون‌ریزی پاورقی')
+                ->icon(Heroicon::OutlinedArrowDownTray)
+                ->color('gray')
+                ->modalDescription('تنظیمات مبدأ جایگزین مقادیر فعلی فرم می‌شود. برای انتشار، تغییرات را ذخیره کنید.')
+                ->modalSubmitActionLabel('درون‌ریزی')
+                ->schema([
+                    Select::make('source_tenant_id')
+                        ->label(config('sarasystem.tenant_label').' مبدأ')
+                        ->options(fn (): array => Tenant::query()->active()->whereKeyNot($this->tenant()->getKey())
+                            ->orderBy('name')->pluck('name', 'id')->all())
+                        ->searchable()
+                        ->required(),
+                ])
+                ->action(function (array $data): void {
+                    $source = Tenant::query()->active()->whereKeyNot($this->tenant()->getKey())->findOrFail($data['source_tenant_id']);
+
+                    $this->form->fill(SiteFooterSettings::forTenant($source));
+                })
+                ->successNotificationTitle('پاورقی در فرم بارگذاری شد.'),
             Action::make('viewSite')
                 ->label('مشاهدهٔ سایت')
                 ->icon(Heroicon::OutlinedArrowTopRightOnSquare)
                 ->color('gray')
-                ->url(url('/'), shouldOpenInNewTab: true),
+                ->url(fn (): string => PublicSite::url($this->tenant()), shouldOpenInNewTab: true),
         ];
     }
 
@@ -71,7 +93,7 @@ class EditSiteFooter extends Page implements IndependentOfTenant
     {
         return $schema->statePath('data')->components([
             Section::make('چیدمان')
-                ->description('تنظیمات پاورقی در همهٔ صفحه‌های عمومی و برای همهٔ شعبه‌ها یکسان است.')
+                ->description('این پاورقی در همهٔ صفحه‌های عمومی همین '.config('sarasystem.tenant_label').' نمایش داده می‌شود.')
                 ->columns(['md' => 2, 'xl' => 4])
                 ->schema([
                     Select::make('columns')->label('تعداد ستون در دسکتاپ')
@@ -145,13 +167,22 @@ class EditSiteFooter extends Page implements IndependentOfTenant
 
     public function save(): void
     {
-        abort_unless(static::canAccess(), 403);
+        $tenant = $this->tenant();
+        $configuration = $this->form->getState();
 
-        SiteFooterSettings::query()->updateOrCreate(
-            ['id' => SiteFooterSettings::SINGLETON_ID],
-            ['configuration' => $this->form->getState()],
-        );
+        $tenant->execute(fn () => SiteFooterSettings::query()->updateOrCreate(
+            ['tenant_id' => $tenant->getKey()],
+            ['configuration' => $configuration],
+        ));
 
         Notification::make()->success()->title('پاورقی سایت ذخیره شد.')->send();
+    }
+
+    private function tenant(): Tenant
+    {
+        $tenant = Filament::getTenant();
+        abort_unless($tenant instanceof Tenant && static::canAccess(), 403);
+
+        return $tenant;
     }
 }
