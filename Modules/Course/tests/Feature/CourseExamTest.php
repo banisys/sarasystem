@@ -106,18 +106,20 @@ class CourseExamTest extends TestCase
 
         $learnerContextUrl = url("/profile/{$branch->slug}/exams/contexts/".CourseExamSource::TYPE."/{$lesson->id}");
         $learnerExamUrl = url("/profile/{$branch->slug}/exams/{$exam->id}");
+        $learnerLessonUrl = url("/profile/{$branch->slug}/courses/{$course->id}/lessons/{$lesson->id}");
         $this->actingAs($learner)->post(route('courses.enroll', $course))->assertRedirect();
-        $this->get($lessonUrl)->assertInertia(fn (Assert $page) => $page->where('examUrl', $learnerContextUrl));
+        $this->get($learnerLessonUrl)->assertInertia(fn (Assert $page) => $page->where('examUrl', $learnerContextUrl));
         $this->get($learnerContextUrl)->assertSessionHas(ResolveCurrentTenant::SESSION_KEY, $branch->id)
             ->assertInertia(fn (Assert $page) => $page
                 ->where('tenant.current.id', $branch->id)->where('context.can_manage', false)
-                ->where('context.back_url', $lessonUrl)->where('exams.0.take_url', $learnerExamUrl));
+                ->where('context.back_url', $learnerLessonUrl)->where('exams.0.take_url', $learnerExamUrl));
         $this->get($learnerExamUrl)->assertOk()->assertSessionHas(ResolveCurrentTenant::SESSION_KEY, $branch->id);
         $this->post($learnerExamUrl.'/attempt')->assertRedirect($learnerExamUrl)
             ->assertSessionHas(ResolveCurrentTenant::SESSION_KEY, $branch->id);
 
         $unaffiliated = User::factory()->create();
-        $this->actingAs($unaffiliated)->post(route('courses.enroll', $course))->assertRedirect();
+        $this->actingAs($unaffiliated)->post("/profile/courses/{$course->id}/enroll")
+            ->assertRedirect("/profile/courses/{$course->id}");
         $this->get($examUrl)->assertOk()->assertSessionMissing(ResolveCurrentTenant::SESSION_KEY);
 
         $this->actingAs($learner)->withSession([ResolveCurrentTenant::SESSION_KEY => $branch->id]);

@@ -24,4 +24,4 @@ Bookmarks to the previous panel URLs need updating. The old top-level segments a
 
 Branch-specific dashboard, Class, Contract, Exam and School pages and actions use `/profile/{branch-slug}/…`, for example `/profile/north/academic-calendar`. The branch in the URL selects the context for that request. Resolve it before model binding and authorize the user’s membership in the active branch. The branch picker maintains a session default for links without a branch, and a sole active membership is still selected automatically.
 
-Keep the old route names and endpoints for saved links and existing forms. The unqualified dashboard and calendar open the branch-qualified destination. The account, branch picker and installation-wide courses have branch-independent URLs.
+Keep the old route names and endpoints for saved links and existing forms. The unqualified dashboard and calendar open the branch-qualified destination. The account and branch picker have branch-independent URLs. Course links include the current branch when available, and accounts without a branch use `/profile/courses`.

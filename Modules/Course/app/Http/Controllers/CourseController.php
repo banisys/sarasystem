@@ -43,6 +43,7 @@ class CourseController extends Controller
             ->withCount('lessons')
             ->latest('id')
             ->paginate(15)
+            ->withPath(route('courses.index'))
             ->appends([
                 'all' => $showAll ? 1 : null,
                 'search' => $search !== '' ? $search : null,

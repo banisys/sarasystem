@@ -76,8 +76,37 @@ class CourseLearningTest extends TestCase
 
         $this->grantRole($user, $otherBranch, 'learner');
         $this->withSession([ResolveCurrentTenant::SESSION_KEY => $otherBranch->id])
-            ->get($openUrl)->assertRedirect($showUrl)
+            ->get($openUrl)->assertRedirect("/profile/{$otherBranch->slug}/courses/{$course->id}")
             ->assertSessionHas(ResolveCurrentTenant::SESSION_KEY, $otherBranch->id);
+    }
+
+    public function test_courses_use_the_branch_in_the_url_for_navigation_and_catalog_access(): void
+    {
+        $north = Tenant::factory()->create(['slug' => 'north']);
+        $otherBranch = Tenant::factory()->create();
+        $user = User::factory()->create();
+        $this->grantRole($user, $north, DefaultRoles::INSTRUCTOR);
+        $this->grantRole($user, $otherBranch, DefaultRoles::LEARNER);
+        $course = Course::factory()->create(['is_published' => true]);
+
+        $this->actingAs($user)
+            ->withSession([ResolveCurrentTenant::SESSION_KEY => $otherBranch->id])
+            ->get('/profile/north/courses?all=1')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->component('Course::Index', false)
+                ->where('tenant.current.slug', 'north')
+                ->where('canShowAll', true)
+                ->where('navigation', fn ($links): bool => $links->contains('url', url('/profile/north/courses')))
+                ->where('courses.data.0.url', url("/profile/north/courses/{$course->id}")))
+            ->assertSessionHas(ResolveCurrentTenant::SESSION_KEY, $otherBranch->id);
+    }
+
+    public function test_a_branch_course_url_requires_membership_in_that_branch(): void
+    {
+        Tenant::factory()->create(['slug' => 'north']);
+        $user = User::factory()->create();
+
+        $this->actingAs($user)->get('/profile/north/courses')->assertNotFound();
     }
 
     public function test_my_courses_lists_only_published_courses_with_an_active_enrollment_for_the_signed_in_user(): void
@@ -122,8 +151,8 @@ class CourseLearningTest extends TestCase
         $published->count(14)->create();
         $unpublished = Course::factory()->create(['is_published' => false, 'cover_image' => $cover]);
 
-        $secondPage = route('courses.index', ['all' => 1, 'page' => 2]);
-        $coverUrl = route('courses.cover', $unenrolled);
+        $secondPage = url("/profile/{$staffBranch->slug}/courses?all=1&page=2");
+        $coverUrl = url("/profile/{$staffBranch->slug}/courses/{$unenrolled->id}/cover");
         $this->actingAs($user)->withSession([ResolveCurrentTenant::SESSION_KEY => $staffBranch->id]);
         $this->get(route('courses.index'))->assertOk()
             ->assertInertia(fn (Assert $page) => $page->where('canShowAll', true)
@@ -146,12 +175,12 @@ class CourseLearningTest extends TestCase
         $this->get(route('courses.cover', $unpublished))->assertNotFound();
 
         $this->withSession([ResolveCurrentTenant::SESSION_KEY => $learnerBranch->id])
-            ->get(route('courses.index', ['all' => 1]))->assertOk()
+            ->get("/profile/{$learnerBranch->slug}/courses?all=1")->assertOk()
             ->assertInertia(fn (Assert $page) => $page->where('canShowAll', false)
                 ->where('showAll', false)
                 ->has('courses.data', 1)
                 ->where('courses.data.0.url', route('courses.show', $enrolled)));
-        $this->get($coverUrl)->assertForbidden();
+        $this->get("/profile/{$learnerBranch->slug}/courses/{$unenrolled->id}/cover")->assertForbidden();
     }
 
     public function test_search_filters_course_titles_within_the_selected_list_before_pagination(): void
@@ -197,12 +226,13 @@ class CourseLearningTest extends TestCase
         $path = $image->storeAs('courses/images', 'cover.png', 'local');
         $course = Course::factory()->create(['is_published' => true, 'cover_image' => $path]);
         $learner = User::factory()->create();
-        $this->grantRole($learner, Tenant::factory()->create(), DefaultRoles::LEARNER);
+        $branch = Tenant::factory()->create();
+        $this->grantRole($learner, $branch, DefaultRoles::LEARNER);
         $enrollment = CourseEnrollment::factory()->for($course)->for($learner)->create();
-        $coverUrl = route('courses.cover', $course);
+        $coverUrl = url("/profile/{$branch->slug}/courses/{$course->id}/cover");
 
         $this->get($coverUrl)->assertRedirect(route('login'));
-        $this->actingAs(User::factory()->create())->get($coverUrl)->assertForbidden();
+        $this->actingAs(User::factory()->create())->get(route('courses.cover', $course))->assertForbidden();
         $this->actingAs($learner)->get(route('courses.index'))
             ->assertInertia(fn (Assert $page) => $page->where('courses.data.0.cover_url', $coverUrl));
         $this->get($coverUrl)->assertOk()->assertHeader('Content-Type', 'image/png')
@@ -228,21 +258,20 @@ class CourseLearningTest extends TestCase
         $lesson = CourseLesson::factory()->for($section, 'section')->create(['position' => 1, 'code' => 'LSN-FIRST']);
         $preview = CourseLesson::factory()->for($section, 'section')->create(['position' => 2, 'code' => 'LSN-PREVIEW', 'is_preview' => true]);
         $url = route('courses.show', $course);
-        $lessonUrl = route('courses.lesson', [$course, $lesson]);
 
         $this->actingAs($user)->withSession([ResolveCurrentTenant::SESSION_KEY => $staffBranch->id])
             ->get($url)->assertOk()
             ->assertInertia(fn (Assert $page) => $page->where('sections.0.lessons.0.code', $lesson->code)
                 ->where('sections.0.lessons.1.code', $preview->code)
                 ->where('sections.0.lessons.0.url', null));
-        $this->get($lessonUrl)->assertForbidden();
+        $this->get("/profile/{$staffBranch->slug}/courses/{$course->id}/lessons/{$lesson->id}")->assertForbidden();
 
         CourseEnrollment::factory()->for($course)->for($user)->create();
         $this->withSession([ResolveCurrentTenant::SESSION_KEY => $learnerBranch->id])
             ->get($url)->assertOk()
             ->assertInertia(fn (Assert $page) => $page->missing('sections.0.lessons.0.code')
                 ->missing('sections.0.lessons.1.code')
-                ->where('sections.0.lessons.0.url', $lessonUrl));
+                ->where('sections.0.lessons.0.url', url("/profile/{$learnerBranch->slug}/courses/{$course->id}/lessons/{$lesson->id}")));
     }
 
     public function test_enrollment_unlocks_content_and_completion_is_idempotent_and_individual(): void
@@ -304,12 +333,12 @@ class CourseLearningTest extends TestCase
             return [$course, $lesson, $otherLesson, $enrollment];
         });
         $file = $lesson->addMediaFromString('private file')->usingFileName('attachment.txt')->toMediaCollection('attachments');
-        $fileUrl = route('courses.lesson.file', [$course, $lesson, $file->id]);
+        $fileUrl = url("/profile/{$tenant->slug}/courses/{$course->id}/lessons/{$lesson->id}/files/{$file->id}");
         $audio = Process::run([
             'ffmpeg', '-v', 'error', '-f', 'lavfi', '-i', 'anullsrc=r=8000:cl=mono', '-t', '1', '-f', 'wav', 'pipe:1',
         ])->throw()->output();
         $voice = $lesson->addMediaFromString($audio)->usingFileName('voice.wav')->toMediaCollection('audio');
-        $audioUrl = route('courses.lesson.file', [$course, $lesson, $voice->id]);
+        $audioUrl = url("/profile/{$tenant->slug}/courses/{$course->id}/lessons/{$lesson->id}/files/{$voice->id}");
         $this->actingAs($user)->get($fileUrl)->assertForbidden();
         $this->get($audioUrl)->assertForbidden();
         $this->post(route('courses.enroll', $course))->assertForbidden();
@@ -347,8 +376,9 @@ class CourseLearningTest extends TestCase
         $this->actingAs($user)->get(route('courses.show', $foreign->course_id))->assertNotFound();
         $this->post(route('courses.enroll', $foreign->course_id))->assertNotFound();
         foreach ([$foreign, $otherLesson] as $lesson) {
-            $this->get(route('courses.lesson', [$course, $lesson]))->assertNotFound();
-            $this->put(route('courses.lesson.complete', [$course, $lesson]))->assertNotFound();
+            $lessonUrl = "/profile/{$tenant->slug}/courses/{$course->id}/lessons/{$lesson->id}";
+            $this->get($lessonUrl)->assertNotFound();
+            $this->put($lessonUrl.'/complete')->assertNotFound();
         }
         $this->get(route('courses.show', $otherLesson->course_id))->assertNotFound();
         $this->assertDatabaseCount(CourseCompletion::class, 0);
