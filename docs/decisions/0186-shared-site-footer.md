@@ -20,5 +20,6 @@ The public layout previously built its footer from the branch being visited. The
 
 ## Consequences
 
+- The public site and light panel use the published footer colors. The dark panel uses its navigation colors.
 - Switching the primary branch keeps the saved footer settings. Branch links follow their current public URLs.
 - Disabling Site removes the editor and restores the core footer with the installation name and active branch directory. Re-enabling Site restores the saved configuration.

@@ -19,5 +19,5 @@ The public site and user panel share the same header and footer components. Sign
 ## Consequences
 
 - Updates to branch branding, navigation and footer reach that branch’s public pages and user panel ([ADR 0192](0192-branch-site-footers.md)).
-- The panel’s sidebar and mobile drawer continue to follow the user’s selected branch. The panel theme is scoped to its content and controls.
+- The panel’s sidebar and mobile drawer continue to follow the user’s selected branch. The shared header, menus and footer use the panel navigation palette in dark mode. The public site and light panel use the published site colors.
 - Embedded exam views use the compact panel layout. With Site disabled, the panel uses the public site’s core branding and footer defaults.

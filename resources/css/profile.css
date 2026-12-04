@@ -62,6 +62,16 @@ html:has(.profile-panel[data-profile-theme="dark"]) {
     color-scheme: dark;
 }
 
+.profile-layout[data-profile-theme="dark"],
+.profile-panel[data-profile-theme="dark"] {
+    --profile-nav-surface: oklch(11% 0.02 165);
+    --profile-nav-ink: #e0eee7;
+    --profile-nav-muted: #a7bdb2;
+    --profile-nav-line: oklch(26% 0.02 165);
+    --profile-nav-fill: oklch(20% 0.02 165);
+    --profile-nav-accent: #5ce8ae;
+}
+
 .profile-panel[data-profile-theme="dark"] {
     --color-ui-surface: oklch(19% 0.02 165);
     --color-ui-ink: #e5f0e9;
@@ -78,12 +88,6 @@ html:has(.profile-panel[data-profile-theme="dark"]) {
     --color-brand-700: color-mix(in srgb, var(--color-brand-600) 80%, white);
     --color-brand-contrast: #08110e;
     --color-brand-action-hover: color-mix(in srgb, var(--color-brand-600) 82%, white);
-    --profile-nav-surface: oklch(11% 0.02 165);
-    --profile-nav-ink: #e0eee7;
-    --profile-nav-muted: #a7bdb2;
-    --profile-nav-line: oklch(26% 0.02 165);
-    --profile-nav-fill: oklch(20% 0.02 165);
-    --profile-nav-accent: #5ce8ae;
     --profile-nav-danger: #ffb4be;
     --profile-nav-danger-hover: #ffd3d9;
 

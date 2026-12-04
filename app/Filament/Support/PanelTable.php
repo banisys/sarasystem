@@ -88,14 +88,29 @@ class PanelTable extends Table
 
         $ungrouped = array_values(array_filter($actions, fn ($action): bool => ! $action instanceof ActionGroup));
 
-        if ($ungrouped === []) {
-            return parent::pushRecordActions($actions);
+        if ($ungrouped !== []) {
+            $actions = [
+                ...array_filter($actions, fn ($action): bool => $action instanceof ActionGroup),
+                ActionGroup::make($ungrouped),
+            ];
         }
 
-        return parent::pushRecordActions([
-            ...array_filter($actions, fn ($action): bool => $action instanceof ActionGroup),
-            ActionGroup::make($ungrouped),
-        ]);
+        foreach ($actions as $group) {
+            $group->extraDropdownAttributes([
+                'x-on:pointerenter.capture' => <<<'JS'
+                    if ($event.pointerType === 'mouse' && $event.target === getTrigger() && !isOpen) {
+                        open($event)
+                    }
+                    JS,
+                'x-on:pointerleave.self.debounce.200ms' => <<<'JS'
+                    if ($event.pointerType === 'mouse' && isOpen && !$el.matches(':hover') && !$refs.panel.matches(':focus-within')) {
+                        close()
+                    }
+                    JS,
+            ], merge: true);
+        }
+
+        return parent::pushRecordActions($actions);
     }
 
     public function getRecordActionsPosition(): RecordActionsPosition

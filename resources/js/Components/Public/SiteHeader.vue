@@ -2,7 +2,6 @@
 import { Link, usePage } from '@inertiajs/vue3';
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import PanelIcon from '@/Components/PanelIcon.vue';
-import UiButton from '@/Components/Ui/UiButton.vue';
 import NavMenu from './NavMenu.vue';
 
 defineProps({
@@ -35,9 +34,9 @@ watch(() => page.url, () => {
 </script>
 
 <template>
-    <header class="overflow-x-clip border-b border-slate-200/70 bg-white shadow-sm">
-        <div class="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-2.5 sm:px-8">
-            <Link :href="site.tenant.url" class="flex min-w-0 items-center gap-3 rounded-ui font-bold">
+    <header class="overflow-x-clip border-b border-slate-200/70 bg-white shadow-sm panel-dark:border-(--profile-nav-line) panel-dark:bg-(--profile-nav-surface) panel-dark:text-(--profile-nav-ink)">
+        <div class="relative flex items-center gap-2 px-5 py-4 sm:gap-3 lg:px-[200px] lg:py-5">
+            <Link :href="site.tenant.url" class="me-auto flex min-w-0 items-center gap-2 rounded-ui font-bold sm:gap-3 lg:max-w-48">
                 <img
                     v-if="site.tenant.logo_url"
                     :src="site.tenant.logo_url"
@@ -46,21 +45,16 @@ watch(() => page.url, () => {
                     height="40"
                     class="size-10 shrink-0 rounded-ui object-contain"
                 >
-                <span v-else class="grid size-10 shrink-0 place-items-center rounded-ui bg-brand-600 text-brand-contrast">
+                <span v-else class="grid size-10 shrink-0 place-items-center rounded-ui bg-brand-600 text-brand-contrast panel-dark:bg-(--profile-nav-accent) panel-dark:text-ui-canvas">
                     <PanelIcon name="book" class="size-5" />
                 </span>
                 <span class="min-w-0 wrap-break-word">{{ site.tenant.display_name }}</span>
             </Link>
-            <UiButton :href="user ? route('dashboard') : route('login')" variant="outline-brand">
-                {{ user ? 'پنل کاربری' : 'ورود' }}
-            </UiButton>
-        </div>
-        <div v-if="site.navigation.length" ref="menuRow" class="relative border-t border-slate-100" @keydown.esc="closeMenuWithEscape">
-            <div class="mx-auto flex max-w-7xl justify-end px-4 py-1 sm:px-8 lg:justify-center lg:px-4 lg:py-2 xl:px-8">
+            <div v-if="site.navigation.length" ref="menuRow" class="shrink-0 lg:min-w-0 lg:flex-1" @keydown.esc="closeMenuWithEscape">
                 <button
                     ref="menuToggle"
                     type="button"
-                    class="grid size-10 place-items-center rounded-lg text-slate-700 hover:bg-slate-50 hover:text-brand-700 lg:hidden"
+                    class="grid size-10 shrink-0 place-items-center rounded-lg text-slate-700 hover:bg-slate-50 hover:text-brand-700 panel-dark:text-(--profile-nav-ink) panel-dark:hover:bg-(--profile-nav-fill) panel-dark:hover:text-(--profile-nav-accent) lg:hidden"
                     aria-label="منوی سایت"
                     aria-controls="public-site-navigation"
                     :aria-expanded="menuOpen"
@@ -71,12 +65,21 @@ watch(() => page.url, () => {
                 <nav
                     id="public-site-navigation"
                     aria-label="منوی سایت"
-                    class="absolute inset-x-4 top-full z-50 mt-2 max-h-[60dvh] overflow-y-auto overscroll-contain rounded-xl bg-white shadow-lg ring-1 ring-slate-900/5 lg:static lg:mt-0 lg:block lg:max-h-none lg:overflow-visible lg:rounded-none lg:shadow-none lg:ring-0"
+                    class="absolute inset-x-5 top-full z-50 mt-2 max-h-[60dvh] overflow-y-auto overscroll-contain rounded-xl bg-white shadow-lg ring-1 ring-slate-900/5 lg:static lg:mt-0 lg:block lg:max-h-none lg:overflow-visible lg:rounded-none lg:shadow-none lg:ring-0 panel-dark:bg-(--profile-nav-surface) panel-dark:ring-(--profile-nav-line)"
                     :class="{ hidden: !menuOpen }"
                 >
-                    <NavMenu :key="site.tenant.url" :items="site.navigation" />
+                    <NavMenu :key="site.tenant.url" :items="site.navigation" class="lg:justify-center" />
                 </nav>
             </div>
+            <Link
+                :href="user ? route('dashboard') : route('login')"
+                class="ui-button min-h-10 gap-2 rounded-full border-brand-200 bg-brand-50 ps-1.5 pe-3 text-xs whitespace-nowrap text-ui-ink shadow-xs hover:border-brand-300 hover:bg-brand-100 focus-visible:outline-brand-600 sm:pe-4 sm:text-sm panel-dark:border-(--profile-nav-line) panel-dark:bg-(--profile-nav-fill) panel-dark:text-(--profile-nav-ink) panel-dark:hover:border-(--profile-nav-accent) panel-dark:hover:bg-(--profile-nav-line) panel-dark:focus-visible:outline-(--profile-nav-accent)"
+            >
+                <span class="grid size-7 shrink-0 place-items-center rounded-full bg-brand-600 text-brand-contrast panel-dark:bg-(--profile-nav-accent) panel-dark:text-(--profile-nav-surface)">
+                    <PanelIcon :name="user ? 'squares' : 'login'" class="size-5 stroke-2" :class="{ 'rtl:-scale-x-100': !user }" />
+                </span>
+                {{ user ? 'پنل کاربری' : 'ورود' }}
+            </Link>
         </div>
     </header>
 </template>

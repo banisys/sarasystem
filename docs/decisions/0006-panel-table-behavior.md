@@ -14,6 +14,7 @@ Every list in the admin panel should behave the same way: row actions in one dro
 ## Decision
 [PanelTable](../../app/Filament/Support/PanelTable.php), bound in `AdminPanelProvider::configureComponentDefaults()`:
 - Ungrouped row actions are wrapped in one `ActionGroup`; groups a table already passes are kept as they are.
+- **Row menu hover (2026-12-04):** moving the mouse onto a row action trigger opens Filament’s dropdown without moving keyboard focus. A short closing delay lets the pointer reach the actions. Filament still handles click, touch and keyboard activation.
 - Actions sit `BeforeColumns`, unless a table sets a position itself or uses a grid/stack layout.
 - Row URL and row action always return `null`.
 - **Full-width lists (2026-11-09):** the admin theme removes the main content maximum width when the page content contains a Filament table (`.fi-main:has(.fi-page-content .fi-ta)`). This covers resource lists, standalone table pages and relation tables across modules without changing each page class. Normal sidebar space and page padding remain; pages without content tables keep their existing width.

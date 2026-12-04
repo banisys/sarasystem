@@ -115,11 +115,12 @@ function positionSubmenu(event) {
 @reference "../../../css/app.css";
 
 .site-menu-row {
-    @apply flex items-center rounded-lg text-slate-700 transition-colors hover:bg-slate-50 hover:text-brand-700 focus-within:text-brand-700;
+    @apply flex items-center rounded-lg text-slate-900 transition-colors hover:bg-slate-50 hover:text-brand-700 focus-within:text-brand-700;
+    @apply panel-dark:text-(--profile-nav-ink) panel-dark:hover:bg-(--profile-nav-fill) panel-dark:hover:text-(--profile-nav-accent) panel-dark:focus-within:text-(--profile-nav-accent);
 }
 
 .site-menu-label {
-    @apply flex min-h-11 flex-1 items-center justify-between gap-2 rounded-lg px-3 py-2 text-start text-sm font-medium focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-600;
+    @apply flex min-h-11 flex-1 items-center justify-between gap-2 rounded-lg px-3 py-2 text-start text-sm font-medium focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-600 panel-dark:focus-visible:outline-(--profile-nav-accent);
 }
 
 .site-menu-row a + button {
@@ -127,11 +128,11 @@ function positionSubmenu(event) {
 }
 
 .site-menu-arrow {
-    @apply size-3 shrink-0 text-slate-400 transition-transform;
+    @apply size-3 shrink-0 text-slate-400 transition-transform panel-dark:text-(--profile-nav-muted);
 }
 
 .site-submenu {
-    @apply ms-3 hidden border-s-2 border-slate-100 ps-2;
+    @apply ms-3 hidden border-s-2 border-slate-100 ps-2 panel-dark:border-(--profile-nav-line);
 }
 
 @media (width < 64rem) {
@@ -140,7 +141,7 @@ function positionSubmenu(event) {
     }
 
     .site-menu-root + .site-menu-root {
-        @apply border-t border-slate-100;
+        @apply border-t border-slate-100 panel-dark:border-(--profile-nav-line);
     }
 
     .site-submenu-expanded {
@@ -148,7 +149,7 @@ function positionSubmenu(event) {
     }
 
     .site-submenu .site-menu-label {
-        @apply text-[13px] font-normal;
+        @apply text-sm font-normal;
     }
 }
 
@@ -162,23 +163,23 @@ function positionSubmenu(event) {
     }
 
     .site-menu-label {
-        @apply min-h-0 gap-6 text-[13px] wrap-break-word;
+        @apply min-h-0 gap-6 text-sm wrap-break-word;
     }
 
     .site-menu-root > .site-menu-row > .site-menu-label {
-        @apply min-h-10 gap-1 px-2 py-1 xl:gap-1.5 xl:px-3 xl:text-sm;
+        @apply min-h-10 gap-1 px-2 py-1;
     }
 
     .site-menu-item:is(:hover, :focus-within) > .site-menu-row {
-        @apply bg-brand-50 text-brand-700;
+        @apply bg-brand-50 text-brand-700 panel-dark:bg-(--profile-nav-fill) panel-dark:text-(--profile-nav-accent);
     }
 
     .site-menu-root:is(:hover, :focus-within) > .site-menu-row .site-menu-arrow {
-        @apply -rotate-90 text-brand-600;
+        @apply -rotate-90 text-brand-600 panel-dark:text-(--profile-nav-accent);
     }
 
     .site-submenu {
-        @apply invisible absolute top-0 start-full z-50 ms-0 block w-max min-w-52 max-w-72 rounded-xl border-0 bg-white bg-clip-padding p-1.5 opacity-0 ring-1 ring-slate-900/5 shadow-lg;
+        @apply invisible absolute top-0 start-full z-50 ms-0 block w-max min-w-52 max-w-72 rounded-xl border-0 bg-white bg-clip-padding p-1.5 opacity-0 ring-1 ring-slate-900/5 shadow-lg panel-dark:bg-(--profile-nav-surface) panel-dark:ring-(--profile-nav-line);
     }
 
     .site-menu-root > .site-submenu {

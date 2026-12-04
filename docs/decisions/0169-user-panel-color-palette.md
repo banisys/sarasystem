@@ -16,7 +16,7 @@ The user panel should use the color relationships of the [Signal dashboard](http
 
 Use the second option in [profile.css](../../resources/css/profile.css). The sidebar and mobile drawer use the light card surface in light mode and a dark green surface in dark mode. Use a deeper green with white labels for light-mode primary actions and a brighter green with dark labels in dark mode.
 
-Use the reference dashboard's surface colors for the page, cards, overlays and muted fills in both modes, and for the navigation in dark mode. The mobile header uses a translucent page background.
+Use the reference dashboard's surface colors for the page, cards, overlays and muted fills in both modes, and for the navigation in dark mode. The mobile panel toolbar uses a translucent page background. In dark mode, the shared site header, its menus and the footer use the same navigation palette as the sidebar.
 
 Use the [Signal user form](https://signal-devops.dashboardpack.com/users/new) as the reference for shared form controls. Fields show the form surface in light mode and a translucent green-gray fill in dark mode. Labels use the panel's foreground, and focus and validation use green and red rings respectively.
 

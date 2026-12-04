@@ -66,7 +66,7 @@ function leaveImpersonation() {
 
 <template>
     <ElConfigProvider :locale="fa" size="large">
-        <div class="flex min-h-screen flex-col text-ui-ink">
+        <div class="profile-layout flex min-h-screen flex-col text-ui-ink" :data-profile-theme="panelTheme">
             <SiteHeader v-if="!embedded && site" :site="site" :class="{ 'site-brand': brandStyle }" :style="brandStyle" />
             <div class="profile-panel grow bg-ui-canvas text-ui-ink" :data-profile-theme="panelTheme" :data-admin-exam-frame="adminFrame ? '' : undefined">
                 <div id="profile-overlays" ref="profile-overlays" class="relative" />
