@@ -97,6 +97,7 @@ Full list of packages and the reasoning: [ADR 0001](decisions/0001-tech-stack.md
 - [Site builder pages](../Modules/Site/resources/js/Pages/Page.vue) use the full-width content area of the public layout ([ADR 0182](decisions/0182-full-width-site-pages.md)). Every widget inherits percentage settings for equal horizontal spacing and independent top and bottom spacing ([ADR 0183](decisions/0183-percentage-widget-spacing.md)).
 - The Site widget picker includes a reusable FAQ accordion with ordered questions and answers ([ADR 0185](decisions/0185-faq-widget.md)).
 - The Site page builder groups widget settings in tabs and persists each confirmed operation ([ADR 0184](decisions/0184-tabbed-widget-settings.md)).
+- The Site page builder can append widgets from an accessible page on the same installation using its public or admin URL ([ADR 0190](decisions/0190-import-site-widgets.md)).
 - Jalali dates in Vue forms ([ADR 0015](decisions/0015-jalali-date-input.md)): use [PanelJalaliDateInput](../resources/js/Components/Ui/PanelJalaliDateInput.vue) in the panel and [JalaliDateInput](../resources/js/Components/JalaliDateInput.vue) on public pages. Both share the same picker logic and accept a typed or selected date (`1370/01/05`). The server validates and converts with [JalaliDate](../app/Rules/JalaliDate.php) (Persian digits allowed).
 
 ### Authentication ([ADR 0004](decisions/0004-authentication.md))

@@ -126,7 +126,7 @@ class HeroBannerWidget extends Widget
         return 'site/hero-banners/'.$page->getKey();
     }
 
-    private static function imageName(string $path, Page $page): ?string
+    public static function imageName(string $path, Page $page): ?string
     {
         $filename = basename($path);
 
