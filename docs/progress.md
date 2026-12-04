@@ -24,6 +24,7 @@ Defining scope of the redesign: which LMS features to keep, drop and add.
 - Real SMS provider driver (choose provider: Kavenegar / Ghasedak / …; credentials from the user).
 
 ## Done
+- 2026-12-04 — Set filled primary buttons in the pink palette to white text on darker pink.
 - 2026-12-04 — Moved the tenant palette choices into a responsive radio grid. Verified the appearance tab and unobstructed save actions in the browser.
 - 2026-12-04 — Added preset color palettes for branch sites and user panels ([ADR 0062](decisions/0062-tenant-primary-color.md)).
 - 2026-12-04 — Matched the user panel’s public header and footer to the branch in the panel URL ([ADR 0189](decisions/0189-user-panel-site-header-footer.md)).

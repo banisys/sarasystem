@@ -202,15 +202,15 @@ html:has(.profile-panel[data-profile-theme="dark"]) {
 }
 
 .profile-panel .el-button--primary:not(.is-plain, .is-link, .is-text, .is-dashed) {
-    --el-button-text-color: var(--color-brand-contrast);
-    --el-button-hover-text-color: var(--color-brand-contrast);
-    --el-button-active-text-color: var(--color-brand-contrast);
-    --el-button-bg-color: var(--color-brand-600);
-    --el-button-border-color: var(--color-brand-600);
-    --el-button-hover-bg-color: var(--color-brand-action-hover);
-    --el-button-hover-border-color: var(--color-brand-action-hover);
-    --el-button-active-bg-color: var(--profile-action-active);
-    --el-button-active-border-color: var(--profile-action-active);
+    --el-button-text-color: var(--brand-button-text, var(--color-brand-contrast));
+    --el-button-hover-text-color: var(--el-button-text-color);
+    --el-button-active-text-color: var(--el-button-text-color);
+    --el-button-bg-color: var(--brand-button-fill, var(--color-brand-600));
+    --el-button-border-color: var(--el-button-bg-color);
+    --el-button-hover-bg-color: var(--brand-button-hover, var(--color-brand-action-hover));
+    --el-button-hover-border-color: var(--el-button-hover-bg-color);
+    --el-button-active-bg-color: var(--brand-button-active, var(--profile-action-active));
+    --el-button-active-border-color: var(--el-button-active-bg-color);
 }
 
 .profile-panel[data-profile-theme="dark"] .el-button--primary.is-plain {

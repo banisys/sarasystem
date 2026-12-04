@@ -9,10 +9,18 @@ export function useSiteLayout() {
         const color = site.value?.tenant.color;
         if (!color) return null;
 
+        const pink = color.primary.toLowerCase() === '#ec4899';
+
         return {
             '--brand': color.primary,
             '--brand-contrast': color.contrast,
             '--brand-hover-mix': color.contrast === '#ffffff' ? '#000' : '#fff',
+            ...(pink ? {
+                '--brand-button-fill': 'var(--brand-shade-700)',
+                '--brand-button-text': '#fff',
+                '--brand-button-hover': 'var(--brand-shade-800)',
+                '--brand-button-active': 'var(--brand-shade-900)',
+            } : {}),
             ...Object.fromEntries(Object.entries(site.value.tenant.palette ?? {})
                 .map(([shade, value]) => [`--brand-shade-${shade}`, value])),
         };

@@ -2,6 +2,12 @@
 
 @custom-variant panel-dark (&:where([data-profile-theme="dark"], [data-profile-theme="dark"] *));
 
+@theme inline {
+    --color-brand-button: var(--brand-button-fill, var(--color-brand-600));
+    --color-brand-button-text: var(--brand-button-text, var(--color-brand-contrast));
+    --color-brand-button-hover: var(--brand-button-hover, var(--color-brand-action-hover));
+}
+
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
 

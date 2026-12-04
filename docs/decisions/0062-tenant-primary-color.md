@@ -19,6 +19,7 @@ An organization's tenants can address different audiences, e.g. a girls' institu
 - Legacy custom accents use the existing public color mix.
 
 ## Consequences
+- Filled primary buttons in the pink palette use white text on a deeper shade of pink in both theme modes.
 - A chosen palette supplies the header and footer colors. Footer content and layout come from the branch’s footer settings ([ADR 0192](0192-branch-site-footers.md)).
 - Status colors communicate success, warnings and errors across palettes. The admin panel and shared sign-in page use the application theme.
 - HTML written into a Site widget keeps its own colours.
