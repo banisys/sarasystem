@@ -191,7 +191,7 @@ class AdminPanelProvider extends PanelProvider
                 'مدرسه' => Heroicon::OutlinedBuildingLibrary,
                 'همکاری با ما' => Heroicon::OutlinedBriefcase,
                 'وب‌سایت' => Heroicon::OutlinedGlobeAlt,
-                __('filament-shield::filament-shield.nav.group') => Heroicon::OutlinedShieldCheck,
+                __('filament-shield::filament-shield.nav.group') => Heroicon::OutlinedUsers,
                 config('sarasystem.learner_plural_label') => Heroicon::OutlinedUserGroup,
                 default => Heroicon::OutlinedFolder,
             });

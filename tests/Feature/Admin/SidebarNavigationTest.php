@@ -2,6 +2,9 @@
 
 namespace Tests\Feature\Admin;
 
+use App\Filament\Pages\AccessMap;
+use App\Filament\Resources\Roles\RoleResource;
+use App\Filament\Resources\Users\UserResource;
 use App\Models\Tenant;
 use App\Models\User;
 use Filament\Facades\Filament;
@@ -28,5 +31,20 @@ class SidebarNavigationTest extends TestCase
             ->map(fn (NavigationItem $item): string => $item->getKey());
 
         $this->assertSame([Dashboard::class], $standaloneItems->all());
+    }
+
+    public function test_user_management_groups_users_roles_and_the_access_map_for_super_admins(): void
+    {
+        app()->setLocale('fa');
+        $this->actingInPanel(User::factory()->superAdmin()->create(), Tenant::factory()->create());
+
+        $group = collect(Filament::getNavigation())
+            ->first(fn (NavigationGroup $group): bool => $group->getLabel() === 'مدیریت کاربران');
+
+        $this->assertInstanceOf(NavigationGroup::class, $group);
+        $items = collect($group->getItems())->map(fn (NavigationItem $item): string => $item->getKey());
+        $this->assertContains(UserResource::class, $items);
+        $this->assertContains(RoleResource::class, $items);
+        $this->assertContains(AccessMap::class, $items);
     }
 }
