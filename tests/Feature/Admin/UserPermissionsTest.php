@@ -71,6 +71,51 @@ class UserPermissionsTest extends TestCase
         $this->assertSame(['ViewAny:User'], $role->fresh()->permissions->pluck('name')->all());
     }
 
+    public function test_super_admin_can_grant_permissions_in_another_branch_without_adding_membership(): void
+    {
+        $source = Tenant::factory()->create();
+        $target = Tenant::factory()->create(['name' => 'شعبه مقصد']);
+        $user = User::factory()->create();
+        $this->makeStaff($user, $source);
+        $sourcePermission = Permission::findOrCreate('ViewAny:User', 'web');
+        $targetPermission = Permission::findOrCreate('Update:User', 'web');
+        $source->execute(fn () => $user->givePermissionTo($sourcePermission));
+        $this->actingInPanel(User::factory()->superAdmin()->create(), $source);
+        $url = "/cpadmin/{$source->slug}/users/{$user->id}/permissions?permission_branch={$target->slug}";
+
+        Livewire::test(EditUserPermissions::class, ['record' => $user->id])
+            ->callAction('selectPermissionBranch', ['branch' => $target->slug])
+            ->assertRedirect($url);
+
+        $this->get($url)->assertOk()->assertSee('شعبه مقصد');
+
+        Livewire::withQueryParams(['permission_branch' => $target->slug])
+            ->test(EditUserPermissions::class, ['record' => $user->id])
+            ->assertSchemaStateSet([UserResource::class => []])
+            ->fillForm([UserResource::class => [$targetPermission->name]])
+            ->call('save')
+            ->assertHasNoFormErrors()
+            ->assertNotified();
+
+        $this->assertSame([$targetPermission->name], $this->directPermissionsIn($user, $target));
+        $this->assertSame([$sourcePermission->name], $this->directPermissionsIn($user, $source));
+        $this->assertTrue($target->execute(fn (): bool => $user->fresh()->hasPermissionTo($targetPermission)));
+        $this->assertFalse($user->belongsToTenant($target));
+        $this->assertFalse($user->canAccessTenant($target));
+    }
+
+    public function test_permission_branch_must_be_active(): void
+    {
+        $source = Tenant::factory()->create();
+        $inactive = Tenant::factory()->create(['is_active' => false]);
+        $user = User::factory()->create();
+        $this->makeStaff($user, $source);
+        $this->actingInPanel(User::factory()->superAdmin()->create(), $source);
+
+        $this->get("/cpadmin/{$source->slug}/users/{$user->id}/permissions?permission_branch={$inactive->slug}")
+            ->assertNotFound();
+    }
+
     public function test_permission_editor_requires_super_admin_and_current_branch_membership(): void
     {
         $tenant = Tenant::factory()->create();
