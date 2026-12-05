@@ -41,7 +41,9 @@ class StaffHierarchy
             $id = $person['user_id'];
             $held = collect($assignments[$id] ?? [])->map(fn (int $roleId): Role => $roles[$roleId]);
             $isSuper = $supers->contains($id);
-            $canEnter = $isSuper || $held->contains(fn (Role $role): bool => $role->name === $panelRoleName);
+            $canEnter = $isSuper
+                || $held->contains(fn (Role $role): bool => $role->name === $panelRoleName)
+                || isset($direct[$id]);
 
             $permissions = match (true) {
                 $isSuper => $allPermissions->all(),
@@ -163,6 +165,7 @@ class StaffHierarchy
             ->join($permissions, "{$permissions}.id", '=', "{$table}.permission_id")
             ->where("{$table}.model_type", (new User)->getMorphClass())
             ->whereIn("{$table}.{$morphKey}", $userIds)
+            ->where("{$permissions}.guard_name", 'web')
             ->where("{$table}.tenant_id", $tenant->getKey())
             ->get(["{$table}.{$morphKey} as user_id", "{$permissions}.id", "{$permissions}.name"])
             ->groupBy('user_id')

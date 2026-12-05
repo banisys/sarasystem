@@ -24,6 +24,7 @@ Defining scope of the redesign: which LMS features to keep, drop and add.
 - Real SMS provider driver (choose provider: Kavenegar / Ghasedak / …; credentials from the user).
 
 ## Done
+- 2026-12-05 — Allowed direct web permissions to admit accounts to the admin panel of the granting branch without membership ([ADR 0198](decisions/0198-admin-entry-with-direct-permissions.md)). Verified the exam route and branch isolation. All 991 tests, 14 checks with Exam and Campus disabled, and Pint passed.
 - 2026-12-05 — Added a branch selector to the direct user-permission editor. Super admins can grant permissions in any active branch without adding the account as a member ([ADR 0197](decisions/0197-cross-branch-direct-permissions.md)). All 35 targeted tests and Pint passed.
 - 2026-12-05 — Added a Shield-style page for a super admin to manage an individual user’s direct permissions in the current branch ([ADR 0196](decisions/0196-direct-user-permissions.md)). All 987 tests and Pint passed.
 - 2026-12-05 — Linked role badges in the users list to their respective role editors for authorized users. All 19 targeted tests and Pint passed.

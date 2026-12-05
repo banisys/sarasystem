@@ -18,4 +18,4 @@ Super admins can select any active branch in the [direct permission editor](../.
 
 ## Consequences
 
-The grant is effective when permissions are evaluated in the selected branch. A direct grant creates no membership or staff role. Entry to branch-specific panels still depends on the existing admission rules. Changing the selected branch opens its saved selections, so changes should be saved before switching.
+The grant is effective when permissions are evaluated in the selected branch. A direct grant creates no membership or staff role. The grant can admit the account to that branch’s admin panel ([ADR 0198](0198-admin-entry-with-direct-permissions.md)). Changing the selected branch opens its saved selections, so changes should be saved before switching.

@@ -6,6 +6,7 @@ use App\Models\Role;
 use App\Models\Tenant;
 use App\Models\User;
 use Filament\Actions\Testing\TestAction;
+use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Modules\Exam\Enums\AttemptStatus;
@@ -28,6 +29,7 @@ use Modules\Exam\Models\Question;
 use Modules\Exam\Models\QuestionBank;
 use Modules\Exam\Services\ExamPaperPreview;
 use Modules\Exam\Services\ExamTaking;
+use Spatie\Permission\Models\Permission;
 use Tests\Concerns\InteractsWithTenants;
 use Tests\TestCase;
 
@@ -80,6 +82,27 @@ class ExamAdminTest extends TestCase
         Livewire::test(ListExams::class)
             ->mountAction(TestAction::make('previewPaper')->table($foreignExam))
             ->assertActionNotMounted('previewPaper');
+    }
+
+    public function test_a_direct_exam_grant_opens_only_the_authorized_branch_and_resource(): void
+    {
+        $viewer = User::factory()->create();
+        $this->grantRole($viewer, $this->otherTenant, 'learner');
+        $exam = Exam::factory()->for($this->tenant)->create(['title' => 'آزمون شعبهٔ دارای مجوز']);
+        $foreignExam = Exam::factory()->for($this->otherTenant)->create(['title' => 'آزمون شعبهٔ دیگر']);
+        $permission = Permission::findOrCreate('ViewAny:Exam', 'web');
+        $this->tenant->execute(fn () => $viewer->givePermissionTo($permission));
+
+        $this->actingAs($viewer);
+        $url = "/cpadmin/{$this->tenant->slug}/exams";
+        $this->get($url)->assertOk()->assertSeeText($exam->title)->assertDontSeeText($foreignExam->title);
+        $this->get("/cpadmin/{$this->tenant->slug}/question-banks")->assertForbidden();
+        $this->get("/cpadmin/{$this->otherTenant->slug}/exams")->assertNotFound();
+        $this->assertSame([$this->tenant->id], $viewer->getTenants(Filament::getPanel('admin'))->modelKeys());
+        $this->assertFalse($viewer->belongsToTenant($this->tenant));
+
+        $this->tenant->execute(fn () => $viewer->revokePermissionTo($permission));
+        $this->get($url)->assertForbidden();
     }
 
     public function test_the_exam_list_previews_the_selected_exam_without_exposing_answer_keys(): void

@@ -11,6 +11,7 @@ use Modules\Employee\Enums\EmploymentStatus;
 use Modules\Employee\Filament\Resources\Employees\Pages\ListEmployees;
 use Modules\Employee\Models\Employee;
 use Nwidart\Modules\Facades\Module;
+use Spatie\Permission\Models\Permission;
 use Tests\Concerns\InteractsWithTenants;
 use Tests\TestCase;
 
@@ -88,6 +89,19 @@ class StaffPyramidTest extends TestCase
         Employee::factory()->create(['tenant_id' => $this->west->getKey(), 'user_id' => $person->getKey()]);
 
         $this->assertSame(0, $this->powerGroups()['بدون دسترسی در پنل']['permissions']);
+    }
+
+    public function test_staff_without_the_panel_role_can_enter_through_direct_branch_permissions(): void
+    {
+        $person = User::factory()->create(['name' => 'دسترسی مستقیم']);
+        Employee::factory()->create(['tenant_id' => $this->west->getKey(), 'user_id' => $person->getKey()]);
+        $permission = Permission::findOrCreate('ViewAny:Employee', 'web');
+
+        $this->west->execute(fn () => $person->givePermissionTo($permission));
+
+        $group = $this->powerGroups()['مجوزهای مستقیم'];
+        $this->assertSame(1, $group['permissions']);
+        $this->assertSame(['دسترسی مستقیم'], array_column($group['people'], 'name'));
     }
 
     public function test_a_super_admin_is_at_the_top_and_those_who_left_are_gone(): void

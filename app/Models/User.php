@@ -238,7 +238,7 @@ class User extends Authenticatable implements FilamentUser, HasTenants
 
     public function canAccessPanel(Panel $panel): bool
     {
-        return $this->isSuperAdmin() || $this->staffTenants()->exists();
+        return $this->isSuperAdmin() || $this->adminPanelTenants()->exists();
     }
 
     /**
@@ -250,7 +250,7 @@ class User extends Authenticatable implements FilamentUser, HasTenants
             return Tenant::query()->active()->orderBy('name')->get();
         }
 
-        return $this->staffTenants()->active()->orderBy('name')->get();
+        return $this->adminPanelTenants()->orderBy('name')->get();
     }
 
     public function canAccessTenant(Model $tenant): bool
@@ -259,7 +259,23 @@ class User extends Authenticatable implements FilamentUser, HasTenants
             return false;
         }
 
-        return $this->isSuperAdmin() || $this->staffTenants()->whereKey($tenant->getKey())->exists();
+        return $this->isSuperAdmin() || $this->adminPanelTenants()->whereKey($tenant->getKey())->exists();
+    }
+
+    /** @return Builder<Tenant> */
+    private function adminPanelTenants(): Builder
+    {
+        $permissionKey = config('permission.column_names.permission_pivot_key') ?? 'permission_id';
+        $directGrantTenants = DB::table(config('permission.table_names.model_has_permissions'), 'grants')
+            ->join(config('permission.table_names.permissions').' as permission', 'permission.id', '=', "grants.{$permissionKey}")
+            ->where('grants.'.config('permission.column_names.model_morph_key'), $this->getKey())
+            ->where('grants.model_type', $this->getMorphClass())
+            ->where('permission.guard_name', 'web')
+            ->select('grants.'.config('permission.column_names.team_foreign_key'));
+
+        return Tenant::query()->active()->where(fn (Builder $query): Builder => $query
+            ->whereIn('tenants.id', $this->staffTenants()->select('tenants.id')->getQuery())
+            ->orWhereIn('tenants.id', $directGrantTenants));
     }
 
     /**

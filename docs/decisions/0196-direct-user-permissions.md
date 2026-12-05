@@ -20,4 +20,4 @@ The editor preserves grants outside its displayed catalog. Removing a user's bra
 
 ## Consequences
 
-An individual grant affects one account in one branch. Panel entry still requires the existing staff role or super-admin access. Granting another user the same exception requires a separate assignment.
+An individual grant affects one account in one branch. Direct web grants can admit a user to that branch’s admin panel ([ADR 0198](0198-admin-entry-with-direct-permissions.md)). Granting another user the same exception requires a separate assignment.

@@ -101,7 +101,7 @@ class UserPermissionsTest extends TestCase
         $this->assertSame([$sourcePermission->name], $this->directPermissionsIn($user, $source));
         $this->assertTrue($target->execute(fn (): bool => $user->fresh()->hasPermissionTo($targetPermission)));
         $this->assertFalse($user->belongsToTenant($target));
-        $this->assertFalse($user->canAccessTenant($target));
+        $this->assertTrue($user->canAccessTenant($target));
     }
 
     public function test_permission_branch_must_be_active(): void
