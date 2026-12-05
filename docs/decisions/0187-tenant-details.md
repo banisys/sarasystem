@@ -17,7 +17,7 @@ Each branch needs its own logo, address, phone number, and social profiles. The 
 
 Use a dedicated edit page on [TenantResource](../../app/Filament/Resources/Tenants/TenantResource.php) with tabs for identity, appearance, logos, contact details, and social links. The list exposes editing as a link so saved modal references cannot reopen the former form. The [dedicated create page](0194-standalone-tenant-creation.md) shares these tabs. Tenant administration remains installation-wide and limited to super admins.
 
-Store the optional display name, address, and phone number on the tenant record, with an ordered JSON list of social link labels and HTTP(S) URLs. The list supports any network without a schema change. The dedicated logos tab stores up to six raster logos on the private disk ([ADR 0199](0199-branch-logo-slots.md)). Filament previews them with temporary URLs.
+Store the optional display name, address, and phone number on the tenant record. The social links tab offers preset network fields and stores filled HTTP(S) URLs with their network keys and labels in the existing JSON list ([ADR 0200](0200-branch-social-network-presets.md)). The dedicated logos tab stores up to six raster logos on the private disk ([ADR 0199](0199-branch-logo-slots.md)). Filament previews them with temporary URLs.
 
 ## Consequences
 

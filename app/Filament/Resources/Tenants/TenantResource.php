@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Tenants;
 use App\Filament\Resources\Tenants\Pages\CreateTenant;
 use App\Filament\Resources\Tenants\Pages\EditTenant;
 use App\Filament\Resources\Tenants\Pages\ManageTenants;
+use App\Filament\Resources\Tenants\Schemas\TenantSocialLinks;
 use App\Filament\Support\IndependentOfTenant;
 use App\Filament\Support\TextFilter;
 use App\Models\Tenant;
@@ -15,7 +16,6 @@ use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Radio;
-use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -111,8 +111,10 @@ class TenantResource extends Resource implements IndependentOfTenant
             ->components([
                 Tabs::make('tenant-details')
                     ->columnSpanFull()
+                    ->persistTabInQueryString($schema->getOperation() === 'create' ? 'tab' : null)
                     ->tabs([
                         Tab::make('مشخصات')
+                            ->key('details')
                             ->icon(Heroicon::OutlinedBuildingOffice2)
                             ->columns(2)
                             ->schema([
@@ -143,6 +145,7 @@ class TenantResource extends Resource implements IndependentOfTenant
                                     ->default(true),
                             ]),
                         Tab::make('ظاهر')
+                            ->key('appearance')
                             ->icon(Heroicon::OutlinedPhoto)
                             ->columns(['lg' => 2])
                             ->schema([
@@ -176,6 +179,7 @@ class TenantResource extends Resource implements IndependentOfTenant
                                     }),
                             ]),
                         Tab::make('لوگوها')
+                            ->key('logos')
                             ->icon(Heroicon::OutlinedPhoto)
                             ->columns(['sm' => 2, 'xl' => 3])
                             ->schema([
@@ -196,6 +200,7 @@ class TenantResource extends Resource implements IndependentOfTenant
                                 ),
                             ]),
                         Tab::make('اطلاعات تماس')
+                            ->key('contact')
                             ->icon(Heroicon::OutlinedPhone)
                             ->schema([
                                 TextInput::make('phone')
@@ -209,27 +214,9 @@ class TenantResource extends Resource implements IndependentOfTenant
                                     ->maxLength(1000),
                             ]),
                         Tab::make('شبکه‌های اجتماعی')
+                            ->key('social-links')
                             ->icon(Heroicon::OutlinedShare)
-                            ->schema([
-                                Repeater::make('social_links')
-                                    ->hiddenLabel()
-                                    ->defaultItems(0)
-                                    ->addActionLabel('افزودن لینک')
-                                    ->columns(2)
-                                    ->schema([
-                                        TextInput::make('label')
-                                            ->label('نام شبکه')
-                                            ->required()
-                                            ->maxLength(80),
-                                        TextInput::make('url')
-                                            ->label('لینک')
-                                            ->type('url')
-                                            ->rule('url:http,https')
-                                            ->required()
-                                            ->maxLength(2048)
-                                            ->extraInputAttributes(['dir' => 'ltr']),
-                                    ]),
-                            ]),
+                            ->schema(TenantSocialLinks::components()),
                     ]),
             ]);
     }

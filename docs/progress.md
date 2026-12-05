@@ -24,6 +24,8 @@ Defining scope of the redesign: which LMS features to keep, drop and add.
 - Real SMS provider driver (choose provider: Kavenegar / Ghasedak / …; credentials from the user).
 
 ## Done
+- 2026-12-05 — Added 13 optional URL fields with brand icons to the branch social links tab and kept existing custom links editable ([ADR 0200](decisions/0200-branch-social-network-presets.md)). Checked the form in the browser and passed all 21 targeted tests and Pint.
+- 2026-12-05 — Stored the active branch creation tab in the URL so it reopens after reload ([ADR 0194](decisions/0194-standalone-tenant-creation.md)). Verified tab switching and reload in the browser. All 19 targeted tests and Pint passed.
 - 2026-12-05 — Added a dedicated tab for six optional branch logo uploads on the create and edit pages ([ADR 0199](decisions/0199-branch-logo-slots.md)). Applied the local migration, verified the six inputs in the browser, and passed all 994 tests and Pint.
 - 2026-12-05 — Allowed direct web permissions to admit accounts to the admin panel of the granting branch without membership ([ADR 0198](decisions/0198-admin-entry-with-direct-permissions.md)). Verified the exam route and branch isolation. All 991 tests, 14 checks with Exam and Campus disabled, and Pint passed.
 - 2026-12-05 — Added a branch selector to the direct user-permission editor. Super admins can grant permissions in any active branch without adding the account as a member ([ADR 0197](decisions/0197-cross-branch-direct-permissions.md)). All 35 targeted tests and Pint passed.

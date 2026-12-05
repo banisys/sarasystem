@@ -89,77 +89,121 @@ class TenantResourceTest extends TestCase
         Storage::disk('local')->put($retainedLogo, 'retained');
         $other = Tenant::factory()->create(['logo_2_path' => $retainedLogo]);
         $this->actingInPanel(User::factory()->superAdmin()->create(), $tenant);
-        $undoRepeaterFake = Repeater::fake();
         $links = [
-            ['label' => 'اینستاگرام', 'url' => 'https://www.instagram.com/example/'],
-            ['label' => 'تلگرام', 'url' => 'https://t.me/example'],
+            ['key' => 'instagram', 'label' => 'اینستاگرام', 'url' => 'https://www.instagram.com/example/'],
+            ['key' => 'telegram', 'label' => 'تلگرام', 'url' => 'https://t.me/example'],
         ];
 
-        try {
-            Livewire::test(EditTenant::class, ['record' => $other->id])
-                ->fillForm([
+        Livewire::test(EditTenant::class, ['record' => $other->id])
+            ->fillForm([
+                'display_name' => 'شعبهٔ نمونه',
+                'logo_path' => UploadedFile::fake()->image('logo.png'),
+                'logo_6_path' => UploadedFile::fake()->image('logo-6.png'),
+                'phone' => '۰۲۱ ۱۲۳۴۵۶۷۸',
+                'address' => 'تهران، خیابان نمونه',
+                'social_profiles' => array_column($links, 'url', 'key'),
+            ])
+            ->call('save')
+            ->assertHasNoFormErrors()
+            ->assertNotified();
+
+        $other->refresh();
+        $this->assertSame('شعبهٔ نمونه', $other->display_name);
+        $this->assertSame('۰۲۱ ۱۲۳۴۵۶۷۸', $other->phone);
+        $this->assertSame('تهران، خیابان نمونه', $other->address);
+        $this->assertSame(array_column($links, 'key'), array_column($other->social_links, 'key'));
+        $this->assertSame(array_column($links, 'label'), array_column($other->social_links, 'label'));
+        $this->assertSame(array_column($links, 'url'), array_column($other->social_links, 'url'));
+        $this->assertDatabaseHas('tenants', ['id' => $tenant->id, 'display_name' => null, 'phone' => null, 'address' => null, 'logo_path' => null, 'social_links' => null]);
+        Storage::disk('local')->assertExists($other->logo_path);
+
+        Livewire::test(EditTenant::class, ['record' => $other->id])
+            ->assertSchemaStateSet(function (array $state) use ($other, $links): array {
+                $this->assertContains($other->logo_path, $state['logo_path']);
+                $this->assertContains($other->logo_6_path, $state['logo_6_path']);
+
+                return [
                     'display_name' => 'شعبهٔ نمونه',
-                    'logo_path' => UploadedFile::fake()->image('logo.png'),
-                    'logo_6_path' => UploadedFile::fake()->image('logo-6.png'),
-                    'phone' => '۰۲۱ ۱۲۳۴۵۶۷۸',
-                    'address' => 'تهران، خیابان نمونه',
-                    'social_links' => $links,
-                ])
-                ->call('save')
-                ->assertHasNoFormErrors()
-                ->assertNotified();
+                    'phone' => $other->phone,
+                    'address' => $other->address,
+                    'social_profiles.instagram' => $links[0]['url'],
+                    'social_profiles.telegram' => $links[1]['url'],
+                ];
+            })
+            ->fillForm(['logo_path' => null, 'logo_6_path' => null, 'social_profiles' => ['instagram' => null, 'telegram' => null]])
+            ->call('save')
+            ->assertHasNoFormErrors();
 
-            $other->refresh();
-            $this->assertSame('شعبهٔ نمونه', $other->display_name);
-            $this->assertSame('۰۲۱ ۱۲۳۴۵۶۷۸', $other->phone);
-            $this->assertSame('تهران، خیابان نمونه', $other->address);
-            $this->assertSame(array_column($links, 'label'), array_column($other->social_links, 'label'));
-            $this->assertSame(array_column($links, 'url'), array_column($other->social_links, 'url'));
-            $this->assertDatabaseHas('tenants', ['id' => $tenant->id, 'display_name' => null, 'phone' => null, 'address' => null, 'logo_path' => null, 'social_links' => null]);
-            Storage::disk('local')->assertExists($other->logo_path);
-
-            Livewire::test(EditTenant::class, ['record' => $other->id])
-                ->assertSchemaStateSet(function (array $state) use ($other, $links): array {
-                    $this->assertContains($other->logo_path, $state['logo_path']);
-                    $this->assertContains($other->logo_6_path, $state['logo_6_path']);
-
-                    return [
-                        'display_name' => 'شعبهٔ نمونه',
-                        'phone' => $other->phone,
-                        'address' => $other->address,
-                        'social_links.0.url' => $links[0]['url'],
-                        'social_links.1.url' => $links[1]['url'],
-                    ];
-                })
-                ->fillForm(['logo_path' => null, 'logo_6_path' => null, 'social_links' => []])
-                ->call('save')
-                ->assertHasNoFormErrors();
-
-            $this->assertDatabaseHas('tenants', ['id' => $other->id, 'logo_path' => null, 'logo_2_path' => $retainedLogo, 'logo_6_path' => null]);
-            Storage::disk('local')->assertMissing([$other->logo_path, $other->logo_6_path]);
-            Storage::disk('local')->assertExists($retainedLogo);
-            $this->assertSame([], $other->fresh()->social_links);
-        } finally {
-            $undoRepeaterFake();
-        }
+        $this->assertDatabaseHas('tenants', ['id' => $other->id, 'logo_path' => null, 'logo_2_path' => $retainedLogo, 'logo_6_path' => null]);
+        Storage::disk('local')->assertMissing([$other->logo_path, $other->logo_6_path]);
+        Storage::disk('local')->assertExists($retainedLogo);
+        $this->assertSame([], $other->fresh()->social_links);
     }
 
     public function test_tenant_editor_rejects_non_web_links(): void
     {
         $tenant = Tenant::factory()->create();
         $this->actingInPanel(User::factory()->superAdmin()->create(), $tenant);
+        Livewire::test(EditTenant::class, ['record' => $tenant->id])
+            ->fillForm(['social_profiles' => ['eitaa' => 'ftp://eitaa.com/example']])
+            ->call('save')
+            ->assertHasFormErrors(['social_profiles.eitaa' => 'url']);
+
+        $this->assertNull($tenant->fresh()->social_links);
+    }
+
+    public function test_editor_recognizes_old_social_links_and_preserves_custom_links(): void
+    {
+        $tenant = Tenant::factory()->create();
+        $other = Tenant::factory()->create(['social_links' => [
+            ['label' => 'کانال شعبه', 'url' => 'https://telegram.me/branch'],
+            ['label' => 'انجمن', 'url' => 'https://t.me.example.com/forum'],
+        ]]);
+        $this->actingInPanel(User::factory()->superAdmin()->create(), $tenant);
         $undoRepeaterFake = Repeater::fake();
 
         try {
-            Livewire::test(EditTenant::class, ['record' => $tenant->id])
-                ->fillForm(['social_links' => [['label' => 'نمونه', 'url' => 'ftp://example.com/profile']]])
+            Livewire::test(EditTenant::class, ['record' => $other->id])
+                ->assertSchemaStateSet([
+                    'social_profiles.telegram' => 'https://telegram.me/branch',
+                    'social_links.0.url' => 'https://t.me.example.com/forum',
+                ])
+                ->fillForm(['social_profiles' => ['telegram' => 'https://t.me/new-branch']])
                 ->call('save')
-                ->assertHasFormErrors(['social_links.0.url' => 'url']);
+                ->assertHasNoFormErrors();
         } finally {
             $undoRepeaterFake();
         }
 
-        $this->assertNull($tenant->fresh()->social_links);
+        $links = $other->fresh()->social_links;
+        $this->assertSame(['telegram', null], array_column($links, 'key'));
+        $this->assertSame(['تلگرام', 'انجمن'], array_column($links, 'label'));
+        $this->assertSame(['https://t.me/new-branch', 'https://t.me.example.com/forum'], array_column($links, 'url'));
+    }
+
+    public function test_create_tenant_saves_only_filled_social_profiles_with_their_platform_keys(): void
+    {
+        $tenant = Tenant::factory()->create();
+        $this->actingInPanel(User::factory()->superAdmin()->create(), $tenant);
+
+        Livewire::test(CreateTenant::class)
+            ->fillForm([
+                'name' => 'شعبه نمونه',
+                'slug' => 'social-profiles',
+                'social_profiles' => [
+                    'eitaa' => 'https://eitaa.com/branch',
+                    'instagram' => 'https://www.instagram.com/branch',
+                    'rubika' => '',
+                ],
+            ])
+            ->call('create')
+            ->assertHasNoFormErrors()
+            ->assertRedirect("/cpadmin/{$tenant->slug}/tenants");
+
+        $links = Tenant::query()->where('slug', 'social-profiles')->sole()->social_links;
+        $this->assertSame(['eitaa', 'instagram'], array_column($links, 'key'));
+        $this->assertSame(['ایتا', 'اینستاگرام'], array_column($links, 'label'));
+        $this->assertSame(['https://eitaa.com/branch', 'https://www.instagram.com/branch'], array_column($links, 'url'));
     }
 
     public function test_super_admin_creates_a_tenant(): void

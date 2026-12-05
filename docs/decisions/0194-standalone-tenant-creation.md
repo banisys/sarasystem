@@ -18,4 +18,4 @@ Open [CreateTenant](../../app/Filament/Resources/Tenants/Pages/CreateTenant.php)
 
 ## Consequences
 
-The form can be opened from a bookmark. Old create-modal references expire when the list is reloaded.
+The create page stores its active tab in the `tab` query parameter. A bookmark or reload restores the selected tab, and URLs without a recognized tab open «مشخصات». Tab identifiers stay stable across label changes. Old create-modal references expire when the list is reloaded.
