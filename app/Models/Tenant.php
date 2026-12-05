@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Route;
@@ -21,10 +22,12 @@ use Spatie\Multitenancy\Models\Tenant as BaseTenant;
  * Membership is not stored separately: a user belongs to a tenant when they
  * hold at least one role in it (Spatie permission teams, team = tenant).
  */
-#[Fillable(['name', 'display_name', 'slug', 'is_active', 'primary_color', 'logo_path', 'address', 'phone', 'social_links'])]
-#[Hidden(['logo_path'])]
+#[Fillable(['name', 'display_name', 'slug', 'is_active', 'primary_color', 'address', 'phone', 'social_links', ...self::LOGO_ATTRIBUTES])]
+#[Hidden(self::LOGO_ATTRIBUTES)]
 class Tenant extends BaseTenant
 {
+    public const array LOGO_ATTRIBUTES = ['logo_path', 'logo_2_path', 'logo_3_path', 'logo_4_path', 'logo_5_path', 'logo_6_path'];
+
     /** @var list<Closure(): iterable<string>> */
     protected static array $slugReservers = [];
 
@@ -40,14 +43,22 @@ class Tenant extends BaseTenant
     protected static function booted(): void
     {
         static::updated(function (Tenant $tenant): void {
-            if ($tenant->wasChanged('logo_path') && ($previousLogo = $tenant->getOriginal('logo_path'))) {
-                DB::afterCommit(fn () => Storage::disk('local')->delete($previousLogo));
+            if ($tenant->wasChanged(self::LOGO_ATTRIBUTES)) {
+                $previousLogos = array_filter(Arr::only($tenant->getOriginal(), self::LOGO_ATTRIBUTES));
+                $currentLogos = array_filter($tenant->only(self::LOGO_ATTRIBUTES));
+                $removedLogos = array_diff($previousLogos, $currentLogos);
+
+                if ($removedLogos !== []) {
+                    DB::afterCommit(fn () => Storage::disk('local')->delete(array_values($removedLogos)));
+                }
             }
         });
 
         static::deleted(function (Tenant $tenant): void {
-            if ($logo = $tenant->logo_path) {
-                DB::afterCommit(fn () => Storage::disk('local')->delete($logo));
+            $logos = array_filter($tenant->only(self::LOGO_ATTRIBUTES));
+
+            if ($logos !== []) {
+                DB::afterCommit(fn () => Storage::disk('local')->delete(array_values($logos)));
             }
         });
     }

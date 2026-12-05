@@ -3,8 +3,9 @@
 namespace App\Filament\Resources\Tenants\Pages;
 
 use App\Filament\Resources\Tenants\TenantResource;
-use Filament\Actions\CreateAction;
+use Filament\Actions\Action;
 use Filament\Resources\Pages\ManageRecords;
+use Filament\Support\Icons\Heroicon;
 
 class ManageTenants extends ManageRecords
 {
@@ -14,7 +15,11 @@ class ManageTenants extends ManageRecords
     {
         return [
             ...TenantResource::moduleHeaderActions(),
-            CreateAction::make(),
+            Action::make('create')
+                ->label(__('filament-actions::create.single.label', ['label' => TenantResource::getModelLabel()]))
+                ->icon(Heroicon::OutlinedPlus)
+                ->authorize(TenantResource::getCreateAuthorizationResponse())
+                ->url(fn (): string => $this->getResourceUrl('create')),
         ];
     }
 }

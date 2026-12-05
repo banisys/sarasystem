@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Tenants;
 
+use App\Filament\Resources\Tenants\Pages\CreateTenant;
 use App\Filament\Resources\Tenants\Pages\EditTenant;
 use App\Filament\Resources\Tenants\Pages\ManageTenants;
 use App\Filament\Support\IndependentOfTenant;
@@ -22,6 +23,7 @@ use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
+use Filament\Schemas\Components\Text;
 use Filament\Schemas\Schema;
 use Filament\Support\Enums\GridDirection;
 use Filament\Support\Icons\Heroicon;
@@ -172,16 +174,26 @@ class TenantResource extends Resource implements IndependentOfTenant
 
                                         return $options;
                                     }),
-                                FileUpload::make('logo_path')
-                                    ->label('لوگو')
-                                    ->helperText('PNG، JPEG یا WebP، حداکثر ۲ مگابایت.')
-                                    ->image()
-                                    ->acceptedFileTypes(['image/png', 'image/jpeg', 'image/webp'])
-                                    ->maxSize(2048)
-                                    ->disk('local')
-                                    ->directory('tenant-logos')
-                                    ->visibility('private')
-                                    ->preventFilePathTampering(),
+                            ]),
+                        Tab::make('لوگوها')
+                            ->icon(Heroicon::OutlinedPhoto)
+                            ->columns(['sm' => 2, 'xl' => 3])
+                            ->schema([
+                                Text::make('فرمت‌های مجاز PNG، JPEG و WebP هستند. حداکثر حجم هر فایل ۲ مگابایت است.')
+                                    ->columnSpanFull(),
+                                ...array_map(
+                                    static fn (string $attribute, string $label): FileUpload => FileUpload::make($attribute)
+                                        ->label($label)
+                                        ->image()
+                                        ->acceptedFileTypes(['image/png', 'image/jpeg', 'image/webp'])
+                                        ->maxSize(2048)
+                                        ->disk('local')
+                                        ->directory('tenant-logos')
+                                        ->visibility('private')
+                                        ->preventFilePathTampering(),
+                                    Tenant::LOGO_ATTRIBUTES,
+                                    ['لوگوی اصلی', 'لوگوی ۲', 'لوگوی ۳', 'لوگوی ۴', 'لوگوی ۵', 'لوگوی ۶'],
+                                ),
                             ]),
                         Tab::make('اطلاعات تماس')
                             ->icon(Heroicon::OutlinedPhone)
@@ -306,6 +318,7 @@ class TenantResource extends Resource implements IndependentOfTenant
     {
         return [
             'index' => ManageTenants::route('/'),
+            'create' => CreateTenant::route('/create'),
             'edit' => EditTenant::route('/{record}/edit'),
         ];
     }

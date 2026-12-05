@@ -24,6 +24,7 @@ Defining scope of the redesign: which LMS features to keep, drop and add.
 - Real SMS provider driver (choose provider: Kavenegar / Ghasedak / …; credentials from the user).
 
 ## Done
+- 2026-12-05 — Added a dedicated tab for six optional branch logo uploads on the create and edit pages ([ADR 0199](decisions/0199-branch-logo-slots.md)). Applied the local migration, verified the six inputs in the browser, and passed all 994 tests and Pint.
 - 2026-12-05 — Allowed direct web permissions to admit accounts to the admin panel of the granting branch without membership ([ADR 0198](decisions/0198-admin-entry-with-direct-permissions.md)). Verified the exam route and branch isolation. All 991 tests, 14 checks with Exam and Campus disabled, and Pint passed.
 - 2026-12-05 — Added a branch selector to the direct user-permission editor. Super admins can grant permissions in any active branch without adding the account as a member ([ADR 0197](decisions/0197-cross-branch-direct-permissions.md)). All 35 targeted tests and Pint passed.
 - 2026-12-05 — Added a Shield-style page for a super admin to manage an individual user’s direct permissions in the current branch ([ADR 0196](decisions/0196-direct-user-permissions.md)). All 987 tests and Pint passed.
@@ -32,6 +33,7 @@ Defining scope of the redesign: which LMS features to keep, drop and add.
 - 2026-12-05 — Moved editing existing user roles to the «نقش‌ها» dialog in the users list ([ADR 0195](decisions/0195-user-roles-row-action.md)). All 40 targeted tests and Pint passed.
 - 2026-12-05 — Moved «کاربران» into the «سطح دسترسی» admin sidebar group.
 - 2026-12-05 — Renamed the Persian admin sidebar group from “Filament Shield” to «سطح دسترسی».
+- 2026-12-05 — Moved «ایجاد شعبه» to a dedicated admin page that returns to the branch list after saving ([ADR 0194](decisions/0194-standalone-tenant-creation.md)). All 30 targeted tests and Pint passed.
 - 2026-12-04 — Added shared teaching schedules to the class calendar. Editors can choose several classes in the same branch, then edit their recurring schedule together. The sessions and attendance belong to each class ([ADR 0193](decisions/0193-shared-teaching-schedules.md)). Applied the local migration and checked the toggle and multi-select in the browser. All 980 tests and Pint passed.
 - 2026-12-04 — Lightened the pink palette’s filled buttons and used white icons in the header’s pink badges.
 - 2026-12-04 — Applied the pink button contrast to the public hero, header and careers form. Verified the hero and header labels in the browser.

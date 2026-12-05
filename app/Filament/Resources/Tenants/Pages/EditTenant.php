@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Tenants\Pages;
 
 use App\Filament\Resources\Tenants\TenantResource;
+use App\Models\Tenant;
 use Filament\Resources\Pages\EditRecord;
 
 class EditTenant extends EditRecord
@@ -11,6 +12,6 @@ class EditTenant extends EditRecord
 
     protected function mutateFormDataBeforeFill(array $data): array
     {
-        return [...$data, 'logo_path' => $this->getRecord()->logo_path];
+        return [...$data, ...$this->getRecord()->only(Tenant::LOGO_ATTRIBUTES)];
     }
 }

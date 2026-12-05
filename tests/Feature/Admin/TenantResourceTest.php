@@ -2,11 +2,11 @@
 
 namespace Tests\Feature\Admin;
 
+use App\Filament\Resources\Tenants\Pages\CreateTenant;
 use App\Filament\Resources\Tenants\Pages\EditTenant;
 use App\Filament\Resources\Tenants\Pages\ManageTenants;
 use App\Models\Tenant;
 use App\Models\User;
-use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\Testing\TestAction;
 use Filament\Forms\Components\Repeater;
@@ -39,7 +39,26 @@ class TenantResourceTest extends TestCase
 
         $other = Tenant::factory()->create();
         $this->actingAs($manager)->get("/cpadmin/{$tenant->slug}/tenants")->assertForbidden();
+        $this->get("/cpadmin/{$tenant->slug}/tenants/create")->assertForbidden();
         $this->get("/cpadmin/{$tenant->slug}/tenants/{$other->id}/edit")->assertForbidden();
+    }
+
+    public function test_create_action_opens_a_standalone_page(): void
+    {
+        $tenant = Tenant::factory()->create();
+        $this->actingInPanel(User::factory()->superAdmin()->create(), $tenant);
+        $url = "/cpadmin/{$tenant->slug}/tenants/create";
+
+        Livewire::test(ManageTenants::class)
+            ->assertActionHasUrl('create', url($url))
+            ->call('mountAction', 'create', [], ['mountedFromUrl' => true])
+            ->assertActionNotMounted();
+
+        $this->get($url)
+            ->assertOk()
+            ->assertSeeLivewire(CreateTenant::class)
+            ->assertSee('مستقل از شعبه')
+            ->assertSee('لوگوها');
     }
 
     public function test_edit_action_opens_a_standalone_page_for_another_tenant(): void
@@ -66,7 +85,9 @@ class TenantResourceTest extends TestCase
     {
         Storage::fake('local');
         $tenant = Tenant::factory()->create();
-        $other = Tenant::factory()->create();
+        $retainedLogo = 'tenant-logos/retained.png';
+        Storage::disk('local')->put($retainedLogo, 'retained');
+        $other = Tenant::factory()->create(['logo_2_path' => $retainedLogo]);
         $this->actingInPanel(User::factory()->superAdmin()->create(), $tenant);
         $undoRepeaterFake = Repeater::fake();
         $links = [
@@ -79,6 +100,7 @@ class TenantResourceTest extends TestCase
                 ->fillForm([
                     'display_name' => 'شعبهٔ نمونه',
                     'logo_path' => UploadedFile::fake()->image('logo.png'),
+                    'logo_6_path' => UploadedFile::fake()->image('logo-6.png'),
                     'phone' => '۰۲۱ ۱۲۳۴۵۶۷۸',
                     'address' => 'تهران، خیابان نمونه',
                     'social_links' => $links,
@@ -99,6 +121,7 @@ class TenantResourceTest extends TestCase
             Livewire::test(EditTenant::class, ['record' => $other->id])
                 ->assertSchemaStateSet(function (array $state) use ($other, $links): array {
                     $this->assertContains($other->logo_path, $state['logo_path']);
+                    $this->assertContains($other->logo_6_path, $state['logo_6_path']);
 
                     return [
                         'display_name' => 'شعبهٔ نمونه',
@@ -108,12 +131,13 @@ class TenantResourceTest extends TestCase
                         'social_links.1.url' => $links[1]['url'],
                     ];
                 })
-                ->fillForm(['logo_path' => null, 'social_links' => []])
+                ->fillForm(['logo_path' => null, 'logo_6_path' => null, 'social_links' => []])
                 ->call('save')
                 ->assertHasNoFormErrors();
 
-            $this->assertDatabaseHas('tenants', ['id' => $other->id, 'logo_path' => null]);
-            Storage::disk('local')->assertMissing($other->logo_path);
+            $this->assertDatabaseHas('tenants', ['id' => $other->id, 'logo_path' => null, 'logo_2_path' => $retainedLogo, 'logo_6_path' => null]);
+            Storage::disk('local')->assertMissing([$other->logo_path, $other->logo_6_path]);
+            Storage::disk('local')->assertExists($retainedLogo);
             $this->assertSame([], $other->fresh()->social_links);
         } finally {
             $undoRepeaterFake();
@@ -143,11 +167,59 @@ class TenantResourceTest extends TestCase
         $tenant = Tenant::factory()->create();
         $this->actingInPanel(User::factory()->superAdmin()->create(), $tenant);
 
-        Livewire::test(ManageTenants::class)
-            ->callAction(CreateAction::class, ['name' => 'شعبه مرزداران', 'slug' => 'marzdaran-1', 'is_active' => true])
-            ->assertHasNoFormErrors();
+        Livewire::test(CreateTenant::class)
+            ->fillForm(['name' => 'شعبه مرزداران', 'slug' => 'marzdaran-1', 'is_active' => true])
+            ->call('create')
+            ->assertHasNoFormErrors()
+            ->assertNotified()
+            ->assertRedirect("/cpadmin/{$tenant->slug}/tenants");
 
         $this->assertDatabaseHas('tenants', ['slug' => 'marzdaran-1', 'name' => 'شعبه مرزداران']);
+    }
+
+    public function test_super_admin_can_upload_six_logos_when_creating_a_tenant(): void
+    {
+        Storage::fake('local');
+        $tenant = Tenant::factory()->create();
+        $this->actingInPanel(User::factory()->superAdmin()->create(), $tenant);
+        $uploads = [
+            'logo_path' => UploadedFile::fake()->image('main.png'),
+            'logo_2_path' => UploadedFile::fake()->image('second.png'),
+            'logo_3_path' => UploadedFile::fake()->image('third.png'),
+            'logo_4_path' => UploadedFile::fake()->image('fourth.png'),
+            'logo_5_path' => UploadedFile::fake()->image('fifth.png'),
+            'logo_6_path' => UploadedFile::fake()->image('sixth.png'),
+        ];
+
+        Livewire::test(CreateTenant::class)
+            ->fillForm(['name' => 'شعبه نمونه', 'slug' => 'six-logos', ...$uploads])
+            ->call('create')
+            ->assertHasNoFormErrors()
+            ->assertRedirect("/cpadmin/{$tenant->slug}/tenants");
+
+        $branch = Tenant::query()->where('slug', 'six-logos')->sole();
+        $paths = array_values(array_filter($branch->only(array_keys($uploads))));
+        $this->assertCount(6, array_unique($paths));
+        Storage::disk('local')->assertExists($paths);
+        $this->assertSame([], array_intersect_key($branch->toArray(), $uploads));
+    }
+
+    public function test_an_additional_logo_cannot_reference_another_tenants_file(): void
+    {
+        Storage::fake('local');
+        $path = 'tenant-logos/other.png';
+        Storage::disk('local')->put($path, 'existing logo');
+        $tenant = Tenant::factory()->create(['logo_6_path' => $path]);
+        $other = Tenant::factory()->create();
+        $this->actingInPanel(User::factory()->superAdmin()->create(), $tenant);
+
+        Livewire::test(EditTenant::class, ['record' => $other->id])
+            ->set('data.logo_6_path', [$path])
+            ->call('save')
+            ->assertHasFormErrors(['logo_6_path']);
+
+        $this->assertNull($other->fresh()->logo_6_path);
+        Storage::disk('local')->assertExists($path);
     }
 
     public function test_super_admin_selects_a_palette_when_creating_a_tenant(): void
@@ -155,8 +227,9 @@ class TenantResourceTest extends TestCase
         $tenant = Tenant::factory()->create();
         $this->actingInPanel(User::factory()->superAdmin()->create(), $tenant);
 
-        Livewire::test(ManageTenants::class)
-            ->callAction(CreateAction::class, ['name' => 'دخترانه', 'slug' => 'girls', 'is_active' => true, 'primary_color' => '#ec4899'])
+        Livewire::test(CreateTenant::class)
+            ->fillForm(['name' => 'دخترانه', 'slug' => 'girls', 'is_active' => true, 'primary_color' => '#ec4899'])
+            ->call('create')
             ->assertHasNoFormErrors();
 
         $this->assertDatabaseHas('tenants', ['slug' => 'girls', 'primary_color' => '#ec4899']);
@@ -167,12 +240,14 @@ class TenantResourceTest extends TestCase
         $tenant = Tenant::factory()->create();
         $this->actingInPanel(User::factory()->superAdmin()->create(), $tenant);
 
-        Livewire::test(ManageTenants::class)
-            ->callAction(CreateAction::class, ['name' => 'x', 'slug' => 'bad-color', 'primary_color' => '#123456'])
+        Livewire::test(CreateTenant::class)
+            ->fillForm(['name' => 'x', 'slug' => 'bad-color', 'primary_color' => '#123456'])
+            ->call('create')
             ->assertHasFormErrors(['primary_color' => 'in']);
 
-        Livewire::test(ManageTenants::class)
-            ->callAction(CreateAction::class, ['name' => 'x', 'slug' => 'no-color', 'is_active' => true, 'primary_color' => 'default'])
+        Livewire::test(CreateTenant::class)
+            ->fillForm(['name' => 'x', 'slug' => 'no-color', 'is_active' => true, 'primary_color' => 'default'])
+            ->call('create')
             ->assertHasNoFormErrors();
 
         $this->assertDatabaseHas('tenants', ['slug' => 'no-color', 'primary_color' => null]);
@@ -211,12 +286,14 @@ class TenantResourceTest extends TestCase
         $tenant = Tenant::factory()->create(['slug' => 'taken']);
         $this->actingInPanel(User::factory()->superAdmin()->create(), $tenant);
 
-        Livewire::test(ManageTenants::class)
-            ->callAction(CreateAction::class, ['name' => 'x', 'slug' => 'Not Valid'])
+        Livewire::test(CreateTenant::class)
+            ->fillForm(['name' => 'x', 'slug' => 'Not Valid'])
+            ->call('create')
             ->assertHasFormErrors(['slug' => 'regex']);
 
-        Livewire::test(ManageTenants::class)
-            ->callAction(CreateAction::class, ['name' => 'x', 'slug' => 'taken'])
+        Livewire::test(CreateTenant::class)
+            ->fillForm(['name' => 'x', 'slug' => 'taken'])
+            ->call('create')
             ->assertHasFormErrors(['slug' => 'unique']);
     }
 
@@ -225,8 +302,9 @@ class TenantResourceTest extends TestCase
         $tenant = Tenant::factory()->create();
         $this->actingInPanel(User::factory()->superAdmin()->create(), $tenant);
 
-        Livewire::test(ManageTenants::class)
-            ->callAction(CreateAction::class, ['name' => 'x', 'slug' => 'cpadmin'])
+        Livewire::test(CreateTenant::class)
+            ->fillForm(['name' => 'x', 'slug' => 'cpadmin'])
+            ->call('create')
             ->assertHasFormErrors(['slug' => 'not_in']);
     }
 
@@ -261,8 +339,11 @@ class TenantResourceTest extends TestCase
 
     public function test_super_admin_deletes_a_tenant_with_its_roles(): void
     {
+        Storage::fake('local');
+        $logo = 'tenant-logos/deleted.png';
+        Storage::disk('local')->put($logo, 'logo');
         $tenant = Tenant::factory()->create();
-        $other = Tenant::factory()->create();
+        $other = Tenant::factory()->create(['logo_6_path' => $logo]);
         $staff = User::factory()->create();
         $this->makeStaff($staff, $other);
         $this->roleWithPermissions('manager', ['ViewAny:User']);
@@ -275,6 +356,7 @@ class TenantResourceTest extends TestCase
         $this->assertDatabaseMissing('tenants', ['id' => $other->id]);
         $this->assertDatabaseMissing('model_has_roles', ['tenant_id' => $other->id]);
         $this->assertDatabaseHas('tenants', ['id' => $tenant->id]);
+        Storage::disk('local')->assertMissing($logo);
     }
 
     public function test_the_primary_tenant_cannot_be_deleted(): void
