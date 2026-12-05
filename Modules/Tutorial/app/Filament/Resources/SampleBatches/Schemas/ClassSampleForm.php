@@ -8,7 +8,9 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\TimePicker;
 use Filament\Forms\Components\Toggle;
-use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Tabs;
+use Filament\Schemas\Components\Tabs\Tab;
+use Filament\Schemas\Components\Text;
 use Filament\Schemas\Components\Utilities\Get;
 use Modules\Class\Enums\ClassMode;
 use Modules\Class\Models\ClassRole;
@@ -35,13 +37,10 @@ class ClassSampleForm
         ];
     }
 
-    /**
-     * @return list<Section>
-     */
-    public static function components(): array
+    public static function tabs(): Tabs
     {
-        return [
-            Section::make('کلاس')
+        $tabs = [
+            Tab::make('کلاس')
                 ->columns(3)
                 ->schema(array_values(array_filter([
                     Select::make('tenant_id')
@@ -107,10 +106,11 @@ class ClassSampleForm
                         ->maxValue(5)
                         ->placeholder('0'),
                 ]))),
-            Section::make('اعضا')
-                ->description('برای هر نفر یک حساب تازه با نقش لازم در '.config('sarasystem.tenant_label').' ساخته می‌شود (بدون موبایل، پس پیامکی برایشان نمی‌رود). تعدادها برای هر کلاس است.')
+            Tab::make('اعضا')
                 ->columns(3)
                 ->schema([
+                    Text::make('برای هر نفر یک حساب تازه با نقش لازم در '.config('sarasystem.tenant_label').' ساخته می‌شود (بدون موبایل، پس پیامکی برایشان نمی‌رود). تعدادها برای هر کلاس است.')
+                        ->columnSpanFull(),
                     ...ClassRole::definedRoles()->get()->map(fn (ClassRole $role): TextInput => TextInput::make('members.'.$role->getKey())
                         ->label($role->title)
                         ->integer()
@@ -133,7 +133,7 @@ class ClassSampleForm
                         ->minLength(8)
                         ->maxLength(100),
                 ]),
-            Section::make('درس‌ها و برنامه‌ی هفتگی')
+            Tab::make('درس‌ها و برنامه‌ی هفتگی')
                 ->columns(3)
                 ->schema([
                     TextInput::make('subjects')
@@ -178,7 +178,7 @@ class ClassSampleForm
                         ->maxValue(5)
                         ->placeholder('1'),
                 ]),
-            Section::make('سابقه‌ی جلسه‌های گذشته')
+            Tab::make('سابقه‌ی جلسه‌های گذشته')
                 ->columns(3)
                 ->schema([
                     Toggle::make('attendance')
@@ -226,5 +226,9 @@ class ClassSampleForm
                         ->visible(fn (Get $get): bool => (bool) $get('content')),
                 ]),
         ];
+
+        return Tabs::make('class-sample')
+            ->columnSpanFull()
+            ->tabs($tabs);
     }
 }

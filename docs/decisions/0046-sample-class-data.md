@@ -19,6 +19,8 @@ To show a client how the system works, the person handing it over wants a class 
 - **Several classes** in one batch (added 2026-11-03) share the term, subjects and teaching plans; each has its own learners, room / link and code (`SMP-0001-1`, titles «… الف», «… ب»). With shared staff (default) the teacher, supporter, … made for the first class are put in every class, so one teacher's «کلاس‌های من» is full. Every class meets at its own time of the day (class after class, subject after subject, 15 minutes apart from the start time), so a shared teacher has no clash; a batch whose sessions would run past midnight is refused. Counts in the form are per class.
 - **Deleting** a batch ([SampleBatches](../../Modules/Tutorial/app/Services/SampleBatches.php)) deletes its rows newest first without events, then role assignments of its users, then the batch: the shared [RecordedRowsEraser](../../Modules/Tutorial/app/Services/RecordedRowsEraser.php), also used by «شروع دوباره» now. All or nothing.
 
+The sample creation dialog groups the form into four tabs: class, members, lessons and weekly schedule, and past session history. One submission uses settings from all four tabs.
+
 ## Consequences
 - Rows made later with the sample class (e.g. attendance taken by hand) are not recorded; most go with the class by cascade. A real row pointing at a sample row without cascade (a real class in the sample term) stops the deletion with a message.
 - The term, subjects and plans are made in the primary tenant and appear in every tenant's choices until the batch is deleted.

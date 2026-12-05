@@ -29,7 +29,7 @@ class ListSampleBatches extends ListRecords
                 ->modalWidth(Width::FiveExtraLarge)
                 ->modalSubmitActionLabel('بساز')
                 ->fillForm(fn (): array => ClassSampleForm::defaults())
-                ->schema(ClassSampleForm::components())
+                ->schema([ClassSampleForm::tabs()])
                 ->action(function (array $data, Action $action, ClassSampleGenerator $generator): void {
                     try {
                         $batch = $generator->generate($data, auth()->user());
