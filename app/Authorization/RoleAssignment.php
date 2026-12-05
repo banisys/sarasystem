@@ -68,7 +68,17 @@ class RoleAssignment
             ->distinct()
             ->pluck('role_id');
 
-        return $targetRoleIds->diff(static::assignableRoleIds($actor, $tenant))->isEmpty();
+        if ($targetRoleIds->diff(static::assignableRoleIds($actor, $tenant))->isNotEmpty()) {
+            return false;
+        }
+
+        $targetPermissionIds = DB::table(config('permission.table_names.model_has_permissions'))
+            ->where(config('permission.column_names.model_morph_key'), $target->getKey())
+            ->where('model_type', $target->getMorphClass())
+            ->distinct()
+            ->pluck(config('permission.column_names.permission_pivot_key') ?? 'permission_id');
+
+        return $targetPermissionIds->isEmpty() || $targetPermissionIds->diff(static::permissionIdsIn($actor, $tenant))->isEmpty();
     }
 
     /**

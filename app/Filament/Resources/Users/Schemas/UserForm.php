@@ -69,6 +69,7 @@ class UserForm
                             ->helperText(fn (string $operation): ?string => $operation === 'edit' ? 'برای تغییر ندادن، خالی بگذارید.' : null),
                     ]),
                 Section::make(fn (): string => 'نقش‌ها در '.Tenant::current()?->name)
+                    ->visibleOn('create')
                     ->schema([
                         static::rolesField(),
                     ]),
@@ -121,7 +122,12 @@ class UserForm
                 }
                 $chosen = collect($state ?? [])->map(fn ($id): int => (int) $id)->intersect($assignable);
 
-                $record->roles()->syncWithPivotValues($chosen->merge($kept)->unique()->all(), ['tenant_id' => Tenant::current()->getKey()]);
+                $roles = $chosen->merge($kept)->unique();
+                $record->roles()->syncWithPivotValues($roles->all(), ['tenant_id' => Tenant::current()->getKey()]);
+
+                if ($roles->isEmpty()) {
+                    $record->syncPermissions([]);
+                }
             })
             ->required(fn (string $operation): bool => $operation === 'create')
             ->helperText(fn (?User $record): string => static::isEditingOwnRoles($record)

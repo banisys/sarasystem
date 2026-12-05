@@ -4,12 +4,12 @@ namespace Tests\Feature\Admin;
 
 use App\Authorization\RoleAssignment;
 use App\Filament\Resources\Users\Pages\CreateUser;
-use App\Filament\Resources\Users\Pages\EditUser;
 use App\Filament\Resources\Users\Pages\ListUsers;
 use App\Models\Role;
 use App\Models\Tenant;
 use App\Models\User;
 use BezhanSalleh\FilamentShield\Support\Utils;
+use Filament\Actions\Testing\TestAction;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Tests\Concerns\InteractsWithTenants;
@@ -130,7 +130,8 @@ class RoleAssignmentTest extends TestCase
     {
         $this->actingInPanel($this->manager, $this->tenant);
 
-        Livewire::test(EditUser::class, ['record' => $this->manager->getRouteKey()])
+        Livewire::test(ListUsers::class)
+            ->mountAction(TestAction::make('editRoles')->table($this->manager))
             ->assertFormFieldIsDisabled('roles');
     }
 

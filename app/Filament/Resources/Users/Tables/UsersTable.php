@@ -3,9 +3,12 @@
 namespace App\Filament\Resources\Users\Tables;
 
 use App\Auth\Impersonation;
+use App\Filament\Resources\Roles\RoleResource;
 use App\Filament\Resources\Users\Pages\ListUsers;
+use App\Filament\Resources\Users\Schemas\UserForm;
 use App\Filament\Resources\Users\UserResource;
 use App\Filament\Support\TextFilter;
+use App\Models\Role;
 use App\Models\Tenant;
 use App\Models\User;
 use Closure;
@@ -48,7 +51,10 @@ class UsersTable
                     ->toggleable(),
                 TextColumn::make('roles.display_name')
                     ->label('نقش‌ها')
-                    ->badge(),
+                    ->badge()
+                    ->url(fn (?Role $relatedRecord): ?string => $relatedRecord && RoleResource::canEdit($relatedRecord)
+                        ? RoleResource::getUrl('edit', ['record' => $relatedRecord])
+                        : null),
                 TextColumn::make('tenant_names')
                     ->label(config('sarasystem.tenant_plural_label'))
                     ->state(fn (User $record): array => $record->tenants->sortBy('name')->pluck('name')->all())
@@ -86,6 +92,12 @@ class UsersTable
                         return $tenant ? UserResource::getUrl('edit', ['record' => $record], tenant: $tenant) : null;
                     })
                     ->visible(fn (Action $action): bool => filled($action->getUrl())),
+                static::editRolesAction(),
+                Action::make('directPermissions')
+                    ->label('دسترسی‌های مستقیم')
+                    ->icon(Heroicon::OutlinedKey)
+                    ->authorize(UserResource::canEditDirectPermissions(...))
+                    ->url(fn (User $record): string => UserResource::getUrl('permissions', ['record' => $record])),
                 static::impersonateAction(),
                 static::removeFromTenantAction(),
                 // Deleting is done here, not on the edit page (ADR 0006).
@@ -94,6 +106,33 @@ class UsersTable
                     ->modalDescription('حساب کاربری از سامانه و از همه‌ی '.config('sarasystem.tenant_plural_label').' حذف می‌شود. برای برداشتن فقط از این '.config('sarasystem.tenant_label').' «حذف از '.config('sarasystem.tenant_label').'» را بزنید.')
                     ->authorize(static::canDeleteAccount(...)),
             ]);
+    }
+
+    private static function editRolesAction(): Action
+    {
+        return Action::make('editRoles')
+            ->label('نقش‌ها')
+            ->icon(Heroicon::OutlinedShieldCheck)
+            ->modalHeading(fn (User $record): string => "نقش‌های {$record->name} در «".Tenant::current()->name.'»')
+            ->modalSubmitActionLabel('ذخیره')
+            ->authorize(static::canEditRoles(...))
+            ->schema([UserForm::rolesField()])
+            ->fillForm(fn (User $record): array => [
+                'roles' => $record->roles()->whereKey(array_keys(UserForm::assignableRoleOptions()))
+                    ->pluck('roles.id')->map(fn (int $id): string => (string) $id)->all(),
+            ])
+            ->databaseTransaction()
+            ->before(function (User $record): void {
+                $user = User::query()->lockForUpdate()->findOrFail($record->getKey());
+                abort_unless(static::canEditRoles($user), 403);
+            })
+            ->successNotificationTitle('نقش‌ها ذخیره شدند')
+            ->action(fn (Action $action) => $action->success());
+    }
+
+    private static function canEditRoles(User $record): bool
+    {
+        return static::isCurrentTenantMember($record) && UserResource::canEdit($record);
     }
 
     private static function canSearchAllBranches(): bool
@@ -187,8 +226,8 @@ class UsersTable
             ->color('danger')
             ->requiresConfirmation()
             ->modalDescription(fn (User $record): string => static::isCurrentTenantMember($record)
-                ? "همه‌ی نقش‌های {$record->name} در «".Tenant::current()->name.'» گرفته می‌شود. حساب کاربر و عضویت او در جاهای دیگر باقی می‌ماند.'
-                : "همه‌ی نقش‌های {$record->name} در ".config('sarasystem.tenant_label').' انتخاب‌شده گرفته می‌شود. حساب کاربر و عضویت او در جاهای دیگر باقی می‌ماند.')
+                ? "همه‌ی نقش‌ها و دسترسی‌های مستقیم {$record->name} در «".Tenant::current()->name.'» گرفته می‌شود. حساب کاربر و عضویت او در جاهای دیگر باقی می‌ماند.'
+                : "همه‌ی نقش‌ها و دسترسی‌های مستقیم {$record->name} در ".config('sarasystem.tenant_label').' انتخاب‌شده گرفته می‌شود. حساب کاربر و عضویت او در جاهای دیگر باقی می‌ماند.')
             ->schema(fn (User $record): array => static::isCurrentTenantMember($record) ? [] : [
                 Select::make('tenant_id')
                     ->label(config('sarasystem.tenant_label'))
@@ -196,12 +235,17 @@ class UsersTable
                     ->required(),
             ])
             ->authorize(fn (User $record): bool => $record->isNot(auth()->user()) && static::manageableTenants($record)->isNotEmpty())
+            ->databaseTransaction()
             ->action(function (User $record, array $data): void {
+                $record = User::query()->lockForUpdate()->findOrFail($record->getKey());
                 $tenantId = $data['tenant_id'] ?? Tenant::current()->getKey();
                 $tenant = static::manageableTenants($record)->firstWhere('id', $tenantId);
                 abort_unless($record->isNot(auth()->user()) && $tenant, 403);
 
-                $tenant->execute(fn () => $record->roles()->detach());
+                $tenant->execute(function () use ($record): void {
+                    $record->roles()->detach();
+                    $record->syncPermissions([]);
+                });
             });
     }
 }

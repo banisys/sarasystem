@@ -1,0 +1,23 @@
+# 0196 — Direct user permissions in a branch
+
+- **Date:** 2026-12-05
+- **Status:** accepted
+
+## Context
+
+A branch sometimes needs to grant an existing member an individual permission. Roles still provide the common permission sets.
+
+## Options considered
+
+- Create and assign a dedicated role for each exception.
+- Store individual grants in Spatie's existing branch-scoped direct-permission assignments.
+
+## Decision
+
+The «دسترسی‌های مستقیم» row action opens a dedicated page under the branch's users resource. Super admins can select registered web permissions for the member using Shield's permission groups. Checkboxes represent the account's direct grants in the current branch. Effective permissions include both these grants and the permissions inherited through roles.
+
+The editor preserves grants outside its displayed catalog. Removing a user's branch membership clears that branch's role assignments and direct grants. To protect privileged accounts whose identity is shared across branches, the permission-subset check in [ADR 0003](0003-role-assignment-rules.md) includes every direct grant the account holds.
+
+## Consequences
+
+An individual grant affects one member in one branch. Panel entry still requires the existing staff role or super-admin access. Granting another user the same exception requires a separate assignment.

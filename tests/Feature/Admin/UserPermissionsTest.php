@@ -1,0 +1,138 @@
+<?php
+
+namespace Tests\Feature\Admin;
+
+use App\Filament\Resources\Users\Pages\EditUserPermissions;
+use App\Filament\Resources\Users\Pages\ListUsers;
+use App\Filament\Resources\Users\UserResource;
+use App\Models\Tenant;
+use App\Models\User;
+use Filament\Actions\Testing\TestAction;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Livewire;
+use Spatie\Permission\Models\Permission;
+use Tests\Concerns\InteractsWithTenants;
+use Tests\TestCase;
+
+class UserPermissionsTest extends TestCase
+{
+    use InteractsWithTenants, RefreshDatabase;
+
+    public function test_super_admin_opens_the_users_permission_editor_from_the_list(): void
+    {
+        $tenant = Tenant::factory()->create(['name' => 'شعبه نمونه']);
+        $user = User::factory()->create(['name' => 'کاربر نمونه']);
+        $this->grantRole($user, $tenant, 'teacher');
+        $this->actingInPanel(User::factory()->superAdmin()->create(), $tenant);
+        $url = "/cpadmin/{$tenant->slug}/users/{$user->id}/permissions";
+
+        Livewire::test(ListUsers::class)
+            ->assertActionHasUrl(TestAction::make('directPermissions')->table($user), url($url));
+
+        $this->get($url)->assertOk()
+            ->assertSeeLivewire(EditUserPermissions::class)
+            ->assertSee('دسترسی‌های مستقیم کاربر نمونه')
+            ->assertSee('شعبه نمونه');
+    }
+
+    public function test_direct_permissions_are_saved_and_revoked_only_for_the_selected_user_and_branch(): void
+    {
+        $tenant = Tenant::factory()->create();
+        $other = Tenant::factory()->create();
+        $user = User::factory()->create();
+        $peer = User::factory()->create();
+        $role = $this->roleWithPermissions('teacher', ['ViewAny:User']);
+        $this->grantRole($user, $tenant, 'teacher');
+        $this->grantRole($user, $other, 'teacher');
+        $this->grantRole($peer, $tenant, 'teacher');
+        $permission = Permission::findOrCreate('Update:User', 'web');
+
+        $other->execute(fn () => $user->givePermissionTo($permission));
+        $this->actingInPanel(User::factory()->superAdmin()->create(), $tenant);
+
+        Livewire::test(EditUserPermissions::class, ['record' => $user->id])
+            ->assertSchemaStateSet([UserResource::class => []])
+            ->fillForm([UserResource::class => [$permission->name]])
+            ->call('save')
+            ->assertHasNoFormErrors()
+            ->assertNotified();
+
+        $this->assertSame([$permission->name], $this->directPermissionsIn($user, $tenant));
+        $this->assertSame([], $this->directPermissionsIn($peer, $tenant));
+
+        Livewire::test(EditUserPermissions::class, ['record' => $user->id])
+            ->assertSchemaStateSet([UserResource::class => [$permission->name]])
+            ->fillForm([UserResource::class => []])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $this->assertSame([], $this->directPermissionsIn($user, $tenant));
+        $this->assertSame([$permission->name], $this->directPermissionsIn($user, $other));
+        $this->assertSame(['ViewAny:User'], $role->fresh()->permissions->pluck('name')->all());
+    }
+
+    public function test_permission_editor_requires_super_admin_and_current_branch_membership(): void
+    {
+        $tenant = Tenant::factory()->create();
+        $other = Tenant::factory()->create();
+        $manager = User::factory()->create();
+        $user = User::factory()->create();
+        $outsider = User::factory()->create();
+        $this->roleWithPermissions('branch_manager', ['ViewAny:User', 'Update:User']);
+        $this->makeStaff($manager, $tenant);
+        $this->grantRole($manager, $tenant, 'branch_manager');
+        $this->grantRole($user, $tenant, 'teacher');
+        $this->grantRole($outsider, $other, 'teacher');
+
+        $this->actingInPanel($manager, $tenant);
+        Livewire::test(ListUsers::class)
+            ->assertActionHidden(TestAction::make('directPermissions')->table($user));
+        $this->get("/cpadmin/{$tenant->slug}/users/{$user->id}/permissions")->assertForbidden();
+
+        $this->actingAs(User::factory()->superAdmin()->create());
+        $this->get("/cpadmin/{$tenant->slug}/users/{$outsider->id}/permissions")->assertNotFound();
+    }
+
+    public function test_removing_a_branch_membership_revokes_its_direct_permissions(): void
+    {
+        $tenant = Tenant::factory()->create();
+        $other = Tenant::factory()->create();
+        $user = User::factory()->create();
+        $this->grantRole($user, $tenant, 'teacher');
+        $this->grantRole($user, $other, 'teacher');
+        $permission = Permission::findOrCreate('Update:User', 'web');
+        $tenant->execute(fn () => $user->givePermissionTo($permission));
+        $other->execute(fn () => $user->unsetRelation('permissions')->givePermissionTo($permission));
+        $this->actingInPanel(User::factory()->superAdmin()->create(), $tenant);
+
+        Livewire::test(ListUsers::class)
+            ->callAction(TestAction::make('removeFromTenant')->table($user))
+            ->assertHasNoActionErrors();
+
+        $this->assertSame([], $this->directPermissionsIn($user, $tenant));
+        $this->assertSame([$permission->name], $this->directPermissionsIn($user, $other));
+    }
+
+    public function test_direct_permissions_in_another_branch_protect_the_account_from_a_weaker_editor(): void
+    {
+        $tenant = Tenant::factory()->create();
+        $other = Tenant::factory()->create();
+        $manager = User::factory()->create();
+        $user = User::factory()->create();
+        $this->roleWithPermissions('branch_manager', ['ViewAny:User', 'Update:User']);
+        $this->makeStaff($manager, $tenant);
+        $this->grantRole($manager, $tenant, 'branch_manager');
+        $this->grantRole($user, $tenant, 'teacher');
+        $this->grantRole($user, $other, 'teacher');
+        $permission = Permission::findOrCreate('Delete:User', 'web');
+        $other->execute(fn () => $user->givePermissionTo($permission));
+
+        $this->actingAs($manager)->get("/cpadmin/{$tenant->slug}/users/{$user->id}/edit")->assertForbidden();
+    }
+
+    /** @return list<string> */
+    private function directPermissionsIn(User $user, Tenant $tenant): array
+    {
+        return $tenant->execute(fn (): array => $user->permissions()->pluck('name')->all());
+    }
+}

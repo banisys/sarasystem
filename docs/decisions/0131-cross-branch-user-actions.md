@@ -14,7 +14,9 @@ The [primary tenant's user search](0130-primary-tenant-user-search.md) finds acc
 
 ## Decision
 
-Keep direct edit routes scoped to members of the branch in the URL. For a result outside the primary tenant, edit links to the first branch by name where the operator has admin access and permission to edit the account. Membership removal requires selecting an authorized branch and removes roles only in that branch. Account deletion requires edit and delete rights in an eligible branch or installation-wide super-admin access.
+Keep direct edit routes scoped to members of the branch in the URL. For a result outside the primary tenant, edit links to the first branch by name where the operator has admin access and permission to edit the account. Membership removal requires selecting an authorized branch and clears roles and direct grants in that branch. Account deletion requires edit and delete rights in an eligible branch or installation-wide super-admin access.
+
+To change roles for an account outside the current branch, switch to an authorized branch where the account is a member and open «نقش‌ها» from its row ([ADR 0195](0195-user-roles-row-action.md)).
 
 Impersonation follows [ADR 0008](0008-impersonation.md). Leaving impersonation returns the operator to the filtered list.
 

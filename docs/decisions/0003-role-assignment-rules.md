@@ -22,6 +22,8 @@ For everyone except the super admin (who bypasses all rules):
 The rules are enforced on the server (the role options and saving both go through the same check), not only by hiding UI.
 
 ## Consequences
+- For an existing account, open «نقش‌ها» from its row in the users list ([ADR 0195](0195-user-roles-row-action.md)). These rules also apply when assigning roles during account creation.
+- The management boundary also covers direct permissions held in any branch ([ADR 0196](0196-direct-user-permissions.md)).
 - Implemented in `App\Authorization\RoleAssignment`. The user resource uses it for the role options, for saving, for `canEdit` and for the remove action.
 - A tenant needs at least one manager appointed by the super admin. From there, managers can appoint peers and lower staff.
 - A manager cannot edit someone who is a teacher in their branch but a manager in another branch. That is intended, and the super admin or the other branch's manager handles such accounts.

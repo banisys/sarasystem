@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Admin;
 
+use App\Filament\Resources\Roles\RoleResource;
 use App\Filament\Resources\Users\Pages\CreateUser;
 use App\Filament\Resources\Users\Pages\EditUser;
 use App\Filament\Resources\Users\Pages\ListUsers;
@@ -111,6 +112,7 @@ class UserResourceTest extends TestCase
         Livewire::test(ListUsers::class)
             ->filterTable('all_branches')
             ->assertSee($editUrl)
+            ->assertActionHidden(TestAction::make('editRoles')->table($outsider))
             ->assertActionVisible(TestAction::make('removeFromTenant')->table($outsider))
             ->assertActionHidden(TestAction::make('delete')->table($outsider))
             ->callAction(TestAction::make('removeFromTenant')->table($outsider), ['tenant_id' => $restrictedBranch->id])
@@ -181,6 +183,29 @@ class UserResourceTest extends TestCase
             ->assertCanSeeTableRecords([$teacher, $this->manager], inOrder: true);
     }
 
+    public function test_role_badges_link_to_each_role_editor_for_super_admins(): void
+    {
+        $user = User::factory()->create();
+        $this->grantRole($user, $this->tenant, 'teacher');
+        $this->grantRole($user, $this->tenant, 'manager');
+        $teacher = Role::findByName('teacher', 'web');
+        $manager = Role::findByName('manager', 'web');
+        $this->actingInPanel(User::factory()->superAdmin()->create(), $this->tenant);
+        $teacherUrl = RoleResource::getUrl('edit', ['record' => $teacher]);
+        $managerUrl = RoleResource::getUrl('edit', ['record' => $manager]);
+
+        Livewire::test(ListUsers::class)
+            ->assertSeeHtml('href="'.$teacherUrl.'"')
+            ->assertSeeHtml('href="'.$managerUrl.'"');
+
+        $this->actingInPanel($this->manager, $this->tenant);
+
+        Livewire::test(ListUsers::class)
+            ->assertSeeText($teacher->display_name)
+            ->assertDontSeeHtml('href="'.$teacherUrl.'"')
+            ->assertDontSeeHtml('href="'.$managerUrl.'"');
+    }
+
     public function test_the_edit_page_lists_the_users_tenants_and_roles_there(): void
     {
         $user = User::factory()->create();
@@ -189,6 +214,7 @@ class UserResourceTest extends TestCase
         $this->actingInPanel($this->manager, $this->tenant);
 
         Livewire::test(EditUser::class, ['record' => $user->getRouteKey()])
+            ->assertFormFieldIsHidden('roles')
             ->assertSee($this->tenant->name.' (همین '.config('sarasystem.tenant_label').'): Teacher')
             ->assertSee($this->otherTenant->name.': Teacher');
     }
@@ -237,10 +263,13 @@ class UserResourceTest extends TestCase
         $this->actingInPanel($this->manager, $this->tenant);
         $manager = Role::findByName('manager', 'web');
 
-        Livewire::test(EditUser::class, ['record' => $user->getRouteKey()])
-            ->fillForm(['roles' => [$manager->id]])
-            ->call('save')
-            ->assertHasNoFormErrors();
+        Livewire::test(ListUsers::class)
+            ->mountAction(TestAction::make('editRoles')->table($user))
+            ->assertActionDataSet(['roles' => [(string) Role::findByName('teacher', 'web')->id]])
+            ->setActionData(['roles' => [$manager->id]])
+            ->callMountedAction()
+            ->assertHasNoFormErrors()
+            ->assertNotified();
 
         $this->assertSame(['manager'], $this->roleNamesIn($user, $this->tenant));
         $this->assertSame(['teacher'], $this->roleNamesIn($user, $this->otherTenant));
@@ -263,9 +292,8 @@ class UserResourceTest extends TestCase
 
         $this->assertArrayNotHasKey($superAdminRole->id, UserForm::assignableRoleOptions());
 
-        Livewire::test(EditUser::class, ['record' => $user->getRouteKey()])
-            ->fillForm(['roles' => [$superAdminRole->id]])
-            ->call('save')
+        Livewire::test(ListUsers::class)
+            ->callAction(TestAction::make('editRoles')->table($user), ['roles' => [$superAdminRole->id]])
             ->assertHasFormErrors(['roles']);
 
         $this->assertFalse($user->fresh()->isSuperAdmin());
@@ -279,9 +307,8 @@ class UserResourceTest extends TestCase
         $this->actingInPanel($admin, $this->tenant);
         $superAdminRole = Role::findByName(Role::SUPER_ADMIN, 'web');
 
-        Livewire::test(EditUser::class, ['record' => $user->getRouteKey()])
-            ->fillForm(['roles' => [$superAdminRole->id]])
-            ->call('save')
+        Livewire::test(ListUsers::class)
+            ->callAction(TestAction::make('editRoles')->table($user), ['roles' => [$superAdminRole->id]])
             ->assertHasNoFormErrors();
 
         $this->assertTrue($user->fresh()->isSuperAdmin());
@@ -294,9 +321,8 @@ class UserResourceTest extends TestCase
         $headOffice = $admin->superAdminTenants->first();
         $this->actingInPanel($admin, $headOffice);
 
-        Livewire::test(EditUser::class, ['record' => $admin->getRouteKey()])
-            ->fillForm(['roles' => []])
-            ->call('save')
+        Livewire::test(ListUsers::class)
+            ->callAction(TestAction::make('editRoles')->table($admin), ['roles' => []])
             ->assertHasNoFormErrors();
 
         $this->assertTrue($admin->fresh()->isSuperAdmin());

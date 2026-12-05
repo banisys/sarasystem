@@ -24,6 +24,12 @@ Defining scope of the redesign: which LMS features to keep, drop and add.
 - Real SMS provider driver (choose provider: Kavenegar / Ghasedak / …; credentials from the user).
 
 ## Done
+- 2026-12-05 — Added a Shield-style page for a super admin to manage an individual user’s direct permissions in the current branch ([ADR 0196](decisions/0196-direct-user-permissions.md)). All 987 tests and Pint passed.
+- 2026-12-05 — Linked role badges in the users list to their respective role editors for authorized users. All 19 targeted tests and Pint passed.
+- 2026-12-05 — Translated the role form’s Team field label and placeholder to Persian.
+- 2026-12-05 — Moved editing existing user roles to the «نقش‌ها» dialog in the users list ([ADR 0195](decisions/0195-user-roles-row-action.md)). All 40 targeted tests and Pint passed.
+- 2026-12-05 — Moved «کاربران» into the «سطح دسترسی» admin sidebar group.
+- 2026-12-05 — Renamed the Persian admin sidebar group from “Filament Shield” to «سطح دسترسی».
 - 2026-12-04 — Added shared teaching schedules to the class calendar. Editors can choose several classes in the same branch, then edit their recurring schedule together. The sessions and attendance belong to each class ([ADR 0193](decisions/0193-shared-teaching-schedules.md)). Applied the local migration and checked the toggle and multi-select in the browser. All 980 tests and Pint passed.
 - 2026-12-04 — Lightened the pink palette’s filled buttons and used white icons in the header’s pink badges.
 - 2026-12-04 — Applied the pink button contrast to the public hero, header and careers form. Verified the hero and header labels in the browser.
@@ -829,6 +835,7 @@ Defining scope of the redesign: which LMS features to keep, drop and add.
 - 2026-10-22 — Project docs scaffold created.
 
 ## Known issues / tech debt
+- Parallel tests can hit Blade compilation errors when old `storage/framework/views/test_*` folders belong to another user. The full suite passed with `VIEW_COMPILED_PATH` set to a fresh writable temporary directory inside the container.
 - In the paused school's tutorial, turn on «تابع برنامهٔ درسی رسمی» before submitting the class creation form. The tutorial's auto-fill supplies the grade.
 - Deleting a grade or major uses database cascades for curriculum entries. Those cascades can leave the private book files in storage because curriculum model deletion events do not run.
 - The paused language-institute tutorial still refers to choosing the former blended mode when configuring Skyroom.
