@@ -12,6 +12,17 @@
 
 @source '../../../../resources/views/components/hierarchy-path-separator.blade.php';
 
+.fi-resource-shield-roles:is(.fi-resource-create-record-page, .fi-resource-edit-record-page) {
+    & > .fi-page-header-main-ctn {
+        @apply pb-0;
+    }
+
+    & .fi-sc-form > .fi-sc:last-child:has(.fi-sc-actions) {
+        @apply sticky bottom-0 z-10 rounded-t-xl border border-b-0 border-gray-200 bg-white px-4 pt-3 shadow-sm dark:border-white/10 dark:bg-gray-900;
+        padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+    }
+}
+
 [data-scene-fullscreen="embedded"]:fullscreen {
     @apply overflow-auto bg-white p-3 dark:bg-gray-950;
 }
