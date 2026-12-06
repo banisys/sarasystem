@@ -14,6 +14,7 @@ This file is loaded into every agent session. Keep it short; details live in `do
 | [docs/conventions.md](docs/conventions.md) | Writing code — style, naming, commands, testing |
 | [docs/glossary.md](docs/glossary.md) | Meeting a domain term you don't know |
 | [docs/legacy-lms.md](docs/legacy-lms.md) | Porting, comparing or looking up how something worked in `../LMS` |
+| [docs/demo-recording.md](docs/demo-recording.md) | Recording customer demos or preparing a repeatable recording script |
 | [docs/decisions/](docs/decisions/) | Before changing something that looks deliberate |
 
 ## Commands
