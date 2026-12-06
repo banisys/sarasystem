@@ -17,4 +17,5 @@
         <x-filament::button x-on:click="autoRotate = ! autoRotate; scene.setAutoRotate(autoRotate)" x-bind:aria-pressed="autoRotate" x-bind:class="autoRotate && '{{ $toggleOn }}'" color="gray" size="xs" icon="heroicon-m-arrow-path">چرخش خودکار</x-filament::button>
         <x-filament::button x-on:click="names = ! names; scene.setNames(names)" x-bind:aria-pressed="names" x-bind:class="names && '{{ $toggleOn }}'" color="gray" size="xs" icon="heroicon-m-tag">نام همه</x-filament::button>
     </div>
+    @include('filament.admin.scene-fullscreen-button')
 </div>

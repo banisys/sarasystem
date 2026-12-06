@@ -12,6 +12,18 @@
 
 @source '../../../../resources/views/components/hierarchy-path-separator.blade.php';
 
+[data-scene-fullscreen="embedded"]:fullscreen {
+    @apply overflow-auto bg-white p-3 dark:bg-gray-950;
+}
+
+[data-scene-fullscreen="embedded"]:fullscreen > [data-scene-viewport] {
+    @apply min-h-48 flex-1;
+}
+
+[data-scene-fullscreen="embedded"]:fullscreen > [data-scene-viewport] > [data-scene] {
+    @apply absolute inset-0 h-full min-h-0;
+}
+
 .fi-main-sidebar .fi-sidebar-item:has(> .sara-nav-pin) {
     position: relative;
 }

@@ -24,6 +24,7 @@ Defining scope of the redesign: which LMS features to keep, drop and add.
 - Real SMS provider driver (choose provider: Kavenegar / Ghasedak / …; credentials from the user).
 
 ## Done
+- 2026-12-06 — Added «تمام‌صفحه» to the organization map, branch buildings, role and staff pyramids, workflows, and session and exam rooms ([ADR 0201](decisions/0201-fullscreen-3d-views.md)). Verified each viewer in Chrome and checked the map at desktop and mobile widths. All 996 tests, Pint, and the frontend build passed.
 - 2026-12-05 — Recorded a one-minute Persian walkthrough of the branch editor using «مدرسه پیچک» and checked the captions against the recorded steps. Delivered the WebM and editable SRT in the Codex chat, then recorded and verified a separate OBS take as an MP4 with its own SRT.
 - 2026-12-05 — Created the local «مدرسه پیچک» demo branch with an emerald palette, fictional contact details, six logo variants, and 13 example social links.
 - 2026-12-05 — Added 13 optional URL fields with brand icons to the branch social links tab and kept existing custom links editable ([ADR 0200](decisions/0200-branch-social-network-presets.md)). Checked the form in the browser and passed all 21 targeted tests and Pint.

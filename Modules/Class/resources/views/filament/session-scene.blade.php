@@ -30,6 +30,10 @@
                 }
             },
             hide() {
+                if (document.fullscreenElement === this.$refs.fullscreenView) {
+                    document.exitFullscreen().catch(console.error);
+                }
+
                 this.scene?.dispose();
                 this.scene = null;
                 this.state = 'closed';
@@ -60,8 +64,10 @@
                 x-cloak
                 x-show="state === 'open'"
                 x-trap.noscroll="state === 'open'"
+                x-ref="fullscreenView"
+                data-scene-fullscreen
                 @if ($isExam)
-                    x-on:keydown.escape.stop="hide()"
+                    x-on:keydown.escape.stop="if (document.fullscreenElement !== $el) hide()"
                 @endif
                 role="dialog"
                 aria-modal="true"
@@ -103,6 +109,7 @@
                             <x-filament::button x-on:click="names = ! names; scene.setNames(names)" x-bind:aria-pressed="names" x-bind:class="names && '{{ $toggleOn }}'" color="gray" size="xs" icon="heroicon-m-tag">نام همه</x-filament::button>
                             <x-filament::button x-on:click="walls = ! walls; scene.setWalls(walls)" x-bind:aria-pressed="walls" x-bind:class="walls && '{{ $toggleOn }}'" color="gray" size="xs" icon="heroicon-m-home-modern">دیوارها</x-filament::button>
                         </div>
+                        @include('filament.admin.scene-fullscreen-button')
                     </div>
 
                     <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-gray-600 dark:text-gray-300">

@@ -68,8 +68,8 @@
 >
     <p x-show="state === 'loading'" class="text-sm text-gray-500 dark:text-gray-400">در حال بارگذاری…</p>
 
-    <div x-cloak x-show="state === 'open'" class="flex flex-col gap-2">
-        <div class="relative">
+    <div x-cloak x-show="state === 'open'" data-scene-fullscreen="embedded" class="flex flex-col gap-2">
+        <div data-scene-viewport class="relative">
             {{-- Where the played case is. --}}
             <div x-cloak x-show="stop" role="status" class="absolute inset-x-3 top-3 z-20 mx-auto max-w-2xl rounded-xl border border-gray-200 bg-white/95 p-3 text-sm shadow-lg dark:border-white/10 dark:bg-gray-900/95">
                 <template x-if="stop">
