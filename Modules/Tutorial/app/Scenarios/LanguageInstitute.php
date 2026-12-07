@@ -112,7 +112,7 @@ class LanguageInstitute extends Scenario
                     ])
                     ->url(fn (): string => TenantResource::getUrl('index', panel: 'admin', tenant: Tenant::primary()))
                     ->fill(fn (): array => ['name' => 'شعبه ونک', 'slug' => 'vanak'])
-                    ->perform(fn (): Tenant => Tenant::query()->create(['name' => 'شعبه ونک', 'slug' => 'vanak', 'is_active' => true]))
+                    ->perform(fn (): Tenant => self::makeBranch(['name' => 'شعبه ونک', 'slug' => 'vanak']))
                     ->doneWhen(fn (TutorialRun $run): bool => self::branch($run) !== null),
                 Mission::make('registrar', 'ثبت کارمند (کارشناس ثبت‌نام)')
                     ->steps([

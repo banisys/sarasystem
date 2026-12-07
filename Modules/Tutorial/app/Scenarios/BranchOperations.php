@@ -120,8 +120,8 @@ class BranchOperations extends Scenario
                     ->url(fn (): string => TenantResource::getUrl('index', panel: 'admin', tenant: Tenant::primary()))
                     ->fill(fn (TutorialRun $run): array => self::branch($run, 1) === null ? ['name' => 'شعبه پونک', 'slug' => 'pounak'] : ['name' => 'شعبه تجریش', 'slug' => 'tajrish'])
                     ->perform(function (): void {
-                        Tenant::query()->create(['name' => 'شعبه پونک', 'slug' => 'pounak', 'is_active' => true]);
-                        Tenant::query()->create(['name' => 'شعبه تجریش', 'slug' => 'tajrish', 'is_active' => true]);
+                        self::makeBranch(['name' => 'شعبه پونک', 'slug' => 'pounak']);
+                        self::makeBranch(['name' => 'شعبه تجریش', 'slug' => 'tajrish']);
                     })
                     ->doneWhen(fn (TutorialRun $run): bool => self::branch($run, 2) !== null),
                 Mission::make('officers', "کارشناس آموزش هر {$tenant}")

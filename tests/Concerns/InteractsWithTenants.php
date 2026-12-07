@@ -29,7 +29,8 @@ trait InteractsWithTenants
     }
 
     /**
-     * Give a (global) role the given permissions, creating both if needed.
+     * Give a (global) role the given permissions in every existing tenant
+     * (role permissions are per tenant, ADR 0202), creating both if needed.
      *
      * @param  list<string>  $permissions  e.g. ['ViewAny:User', 'Create:User']
      */
@@ -39,9 +40,15 @@ trait InteractsWithTenants
         setPermissionsTeamId(null);
 
         $model = Role::findOrCreate($role, 'web');
-        $model->givePermissionTo(array_map(fn (string $name) => Permission::findOrCreate($name, 'web'), $permissions));
+        $permissionModels = array_map(fn (string $name) => Permission::findOrCreate($name, 'web'), $permissions);
+
+        foreach (Tenant::query()->pluck('id') as $tenantId) {
+            setPermissionsTeamId($tenantId);
+            $model->unsetRelation('permissions')->givePermissionTo($permissionModels);
+        }
 
         setPermissionsTeamId($previousTeam);
+        $model->unsetRelation('permissions');
 
         return $model;
     }

@@ -7,13 +7,15 @@ use BezhanSalleh\FilamentShield\Support\Utils;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Support\Str;
 use Spatie\Permission\Models\Role as BaseRole;
 
 /**
  * A role definition. tenant_id NULL means a global role (e.g. "teacher")
  * that can be assigned in any tenant; a set tenant_id limits the role to
- * that tenant. Assignments are always per tenant (model_has_roles.tenant_id).
+ * that tenant. Assignments are always per tenant (model_has_roles.tenant_id),
+ * and so are the role's permissions (role_has_permissions.tenant_id, ADR 0202).
  */
 class Role extends BaseRole
 {
@@ -43,6 +45,37 @@ class Role extends BaseRole
     private static function isSystemRoleName(?string $name, mixed $tenantId): bool
     {
         return $tenantId === null && (in_array($name, [self::SUPER_ADMIN, Utils::getPanelUserRoleName()], true) || app(DefaultRoles::class)->isDefaultRoleName($name));
+    }
+
+    /**
+     * The role's permissions in the current permissions team (tenant). Reads
+     * and writes (givePermissionTo, syncPermissions, …) both use that tenant;
+     * without a current tenant the role has none.
+     */
+    public function permissions(): BelongsToMany
+    {
+        $teamKey = config('permission.column_names.team_foreign_key');
+        $team = getPermissionsTeamId();
+
+        return $team === null
+            ? parent::permissions()->wherePivotNull($teamKey)
+            : parent::permissions()->withPivotValue($teamKey, $team);
+    }
+
+    /**
+     * The role's permission names in each tenant.
+     *
+     * @return array<int, list<string>> tenant id => permission names
+     */
+    public function permissionNamesByTenant(): array
+    {
+        $teamKey = config('permission.column_names.team_foreign_key');
+
+        return parent::permissions()
+            ->get(['name', config('permission.table_names.role_has_permissions').'.'.$teamKey.' as permission_tenant_id'])
+            ->groupBy('permission_tenant_id')
+            ->map(fn ($permissions): array => $permissions->pluck('name')->sort()->values()->all())
+            ->all();
     }
 
     /**

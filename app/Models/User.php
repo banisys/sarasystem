@@ -23,6 +23,7 @@ use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Collection as SupportCollection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Spatie\Permission\Contracts\Permission;
 use Spatie\Permission\Traits\HasRoles;
 
 /**
@@ -54,6 +55,16 @@ class User extends Authenticatable implements FilamentUser, HasTenants
     public function guardians(): BelongsToMany
     {
         return $this->belongsToMany(User::class, 'guardianships', 'ward_id', 'guardian_id')->withPivot(['relationship', 'receives_sms'])->withTimestamps();
+    }
+
+    /**
+     * Spatie checks the roles cached with the permission, which ignore the
+     * tenant of a role's permissions. Roles grant only the permissions they
+     * have in the current tenant (ADR 0202).
+     */
+    protected function hasPermissionViaRole(Permission $permission): bool
+    {
+        return $this->getPermissionsViaRoles()->contains(fn (Model $granted): bool => $granted->getKey() === $permission->getKey());
     }
 
     /**

@@ -78,6 +78,7 @@ class UserResourceTest extends TestCase
     public function test_search_results_respect_permissions_in_the_users_branch(): void
     {
         $primary = Tenant::factory()->create(['is_primary' => true]);
+        $this->roleWithPermissions('manager', ['ViewAny:User', 'View:User', 'Create:User', 'Update:User']);
         $this->makeStaff($this->manager, $primary);
         $this->grantRole($this->manager, $primary, 'manager');
         $member = User::factory()->create(['name' => 'آتنا احمدی']);

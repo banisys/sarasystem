@@ -67,7 +67,7 @@ class GuardiansTest extends TestCase
 
     public function test_the_actor_must_be_allowed_to_give_the_guardian_role(): void
     {
-        $this->guardians->role()->givePermissionTo(Permission::findOrCreate('ViewAny:User', 'web'));
+        $this->west->execute(fn () => $this->guardians->role()->givePermissionTo(Permission::findOrCreate('ViewAny:User', 'web')));
         $clerk = User::factory()->create();
         $this->grantRole($clerk, $this->west, 'clerk');
 

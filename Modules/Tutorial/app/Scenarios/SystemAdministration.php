@@ -20,6 +20,7 @@ use App\Workflow\StepAction;
 use App\Workflow\WorkflowEngine;
 use App\Workflow\WorkflowStep;
 use BezhanSalleh\FilamentShield\Support\Utils;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Modules\Employee\Enums\Gender;
 use Modules\Employee\Filament\Resources\JobPositions\JobPositionResource;
@@ -82,8 +83,8 @@ class SystemAdministration extends Scenario
                         ? ['name' => 'شعبه غرب', 'slug' => 'west', 'primary_color' => '#2563eb']
                         : ['name' => 'شعبه شرق', 'slug' => 'east', 'primary_color' => '#ec4899'])
                     ->perform(function (): void {
-                        Tenant::query()->create(['name' => 'شعبه شرق', 'slug' => 'east', 'is_active' => true, 'primary_color' => '#ec4899']);
-                        Tenant::query()->create(['name' => 'شعبه غرب', 'slug' => 'west', 'is_active' => true, 'primary_color' => '#2563eb']);
+                        self::makeBranch(['name' => 'شعبه شرق', 'slug' => 'east', 'primary_color' => '#ec4899']);
+                        self::makeBranch(['name' => 'شعبه غرب', 'slug' => 'west', 'primary_color' => '#2563eb']);
                     })
                     ->doneWhen(fn (TutorialRun $run): bool => self::west($run) !== null),
             ],
@@ -119,9 +120,14 @@ class SystemAdministration extends Scenario
                     ])
                     ->url(fn (): string => RoleResource::getUrl('index', panel: 'admin', tenant: Tenant::primary()))
                     ->fill(fn (): array => ['name' => self::LIBRARIAN, 'label' => 'مسئول کتابخانه'])
-                    ->perform(function (): void {
-                        Role::query()->create(['name' => self::LIBRARIAN, 'label' => 'مسئول کتابخانه', 'guard_name' => 'web', 'tenant_id' => null])
-                            ->givePermissionTo(array_map(fn (string $name): Permission => Permission::findOrCreate($name, 'web'), self::LIBRARIAN_PERMISSIONS));
+                    ->perform(function (TutorialRun $run): void {
+                        $role = Role::query()->create(['name' => self::LIBRARIAN, 'label' => 'مسئول کتابخانه', 'guard_name' => 'web', 'tenant_id' => null]);
+                        $permissions = array_map(fn (string $name): Permission => Permission::findOrCreate($name, 'web'), self::LIBRARIAN_PERMISSIONS);
+
+                        // Role permissions are per branch (ADR 0202).
+                        foreach ([self::east($run), self::west($run)] as $branch) {
+                            $branch?->execute(fn () => $role->unsetRelation('permissions')->givePermissionTo($permissions));
+                        }
                     })
                     ->doneWhen(fn (TutorialRun $run): bool => self::customRole($run) !== null),
                 Mission::make('two-tenants', "یک نفر در دو {$tenant}")
@@ -326,7 +332,9 @@ class SystemAdministration extends Scenario
 
     private static function customRole(TutorialRun $run): ?Role
     {
-        return $run->made(Role::class)->has('permissions')->oldest('id')->first();
+        return $run->made(Role::class)
+            ->whereIn('id', DB::table(config('permission.table_names.role_has_permissions'))->select('role_id'))
+            ->oldest('id')->first();
     }
 
     /**

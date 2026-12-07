@@ -16,8 +16,9 @@ class DefaultRolesTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_install_makes_the_default_roles_with_labels_and_permissions(): void
+    public function test_install_makes_the_default_roles_with_labels_and_permissions_in_every_tenant(): void
     {
+        [$first, $second] = Tenant::factory()->count(2)->create();
         $this->artisan('roles:install-defaults')->assertSuccessful();
 
         $roles = Role::query()->whereNull('tenant_id')->pluck('label', 'name');
@@ -26,11 +27,15 @@ class DefaultRolesTest extends TestCase
         $this->assertSame(config('sarasystem.learner_label'), $roles['learner']);
         $this->assertSame(config('sarasystem.guardian_role_label'), $roles[config('sarasystem.guardian_role')]);
 
-        $this->assertTrue(Role::findByName('finance_officer')->hasPermissionTo('Update:Contract'));
-        $this->assertTrue(Role::findByName('registrar')->hasPermissionTo('Create:Student'));
-        $this->assertTrue(Role::findByName('education_officer')->hasPermissionTo('Update:Classroom'));
-        $this->assertSame([], Role::findByName('instructor')->permissions->pluck('name')->all());
-        $this->assertSame([], Role::findByName('learner')->permissions->pluck('name')->all());
+        foreach ([$first, $second] as $tenant) {
+            $tenant->execute(function (): void {
+                $this->assertTrue(Role::findByName('finance_officer')->hasPermissionTo('Update:Contract'));
+                $this->assertTrue(Role::findByName('registrar')->hasPermissionTo('Create:Student'));
+                $this->assertTrue(Role::findByName('education_officer')->hasPermissionTo('Update:Classroom'));
+                $this->assertSame([], Role::findByName('instructor')->permissions->pluck('name')->all());
+                $this->assertSame([], Role::findByName('learner')->permissions->pluck('name')->all());
+            });
+        }
     }
 
     public function test_every_role_has_the_permissions_of_the_roles_below_it(): void
@@ -51,6 +56,8 @@ class DefaultRolesTest extends TestCase
 
     public function test_install_leaves_existing_roles_as_they_are_unless_asked(): void
     {
+        $tenant = Tenant::factory()->create();
+        $tenant->makeCurrent();
         app(DefaultRoles::class)->install();
         $registrar = Role::findByName('registrar');
         $registrar->update(['label' => 'پذیرش']);
@@ -61,6 +68,7 @@ class DefaultRolesTest extends TestCase
         $this->assertFalse($registrar->fresh()->hasPermissionTo('Delete:Student'));
 
         $this->artisan('roles:install-defaults --add-missing-permissions')->assertSuccessful();
+        $tenant->makeCurrent();
         $this->assertSame('پذیرش', $registrar->fresh()->label);
         $this->assertTrue($registrar->fresh()->hasPermissionTo('Delete:Student'));
     }
@@ -69,6 +77,7 @@ class DefaultRolesTest extends TestCase
     {
         $existing = Permission::create(['name' => 'Delete:Student', 'guard_name' => 'web']);
         app(PermissionRegistrar::class)->getPermissions();
+        Tenant::factory()->create()->makeCurrent();
 
         app(DefaultRoles::class)->install();
 
@@ -82,6 +91,7 @@ class DefaultRolesTest extends TestCase
     {
         $permissions = count(app(DefaultRoles::class)->permissionsFor(DefaultRoles::ORG_ADMIN));
         $this->assertGreaterThan(100, $permissions);
+        Tenant::factory()->create();
 
         DB::enableQueryLog();
         app(DefaultRoles::class)->install();

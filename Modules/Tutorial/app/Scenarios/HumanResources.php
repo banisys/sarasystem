@@ -109,7 +109,7 @@ class HumanResources extends Scenario
                         ? ['name' => 'شعبه مرکزی', 'slug' => 'markazi']
                         : ['national_code' => '0100120105', 'name' => 'بهرام قاسمی', 'mobile' => '09120000031', 'job_title' => 'مدیر شعبه', 'role_ids' => self::roleIds(DefaultRoles::TENANT_MANAGER), 'panel_access' => true])
                     ->perform(function (TutorialRun $run, User $owner): void {
-                        $branch = Tenant::query()->create(['name' => 'شعبه مرکزی', 'slug' => 'markazi', 'is_active' => true]);
+                        $branch = self::makeBranch(['name' => 'شعبه مرکزی', 'slug' => 'markazi']);
                         app(RegisterEmployee::class)->register(
                             $owner,
                             $branch,

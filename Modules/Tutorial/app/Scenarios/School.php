@@ -146,7 +146,7 @@ class School extends Scenario
                     ])
                     ->url(fn (): string => TenantResource::getUrl('index', panel: 'admin', tenant: Tenant::primary()))
                     ->fill(fn (): array => ['name' => 'دبیرستان نمونه', 'slug' => 'nemooneh'])
-                    ->perform(fn (): Tenant => Tenant::query()->create(['name' => 'دبیرستان نمونه', 'slug' => 'nemooneh', 'is_active' => true]))
+                    ->perform(fn (): Tenant => self::makeBranch(['name' => 'دبیرستان نمونه', 'slug' => 'nemooneh']))
                     ->doneWhen(fn (TutorialRun $run): bool => self::school($run) !== null),
                 Mission::make('officer', 'ثبت معاون آموزشی')
                     ->steps([
