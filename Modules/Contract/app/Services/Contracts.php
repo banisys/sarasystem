@@ -52,6 +52,17 @@ class Contracts
     }
 
     /**
+     * An unsaved draft for rendering the template before any terms are entered.
+     */
+    public function draftForPreview(ContractType $type, Model $record): Contract
+    {
+        return $this->newDraft($type, $record, null)
+            ->fill(['tenant_id' => $record->getAttribute('tenant_id')])
+            ->setRelation('contractType', $type)
+            ->setRelation('contractable', $record);
+    }
+
+    /**
      * Creates or changes a draft from the terms form's state: the
      * built-in fields and `custom.{key}` answers (ADR 0017). New drafts
      * made here are contracts of their own; see draftAmendment() and

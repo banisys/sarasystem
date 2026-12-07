@@ -14,6 +14,7 @@ use Filament\Forms\Components\Select;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Notifications\Notification;
 use Filament\Schemas\Components\Fieldset;
+use Filament\Schemas\Components\Html;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Text;
 use Filament\Support\Icons\Heroicon;
@@ -109,17 +110,29 @@ class ContractStepExtension extends StepExtension
             ->fillForm(fn (WorkflowCase $record): array => self::types(self::ids($record->currentStep()))
                 ->mapWithKeys(fn (ContractType $type): array => [self::path($type) => Contracts::state(app(Contracts::class)->openOf($record->subject, $type))])
                 ->all())
-            ->schema(fn (WorkflowCase $record): array => self::types(self::ids($record->currentStep()))
-                ->map(function (ContractType $type) use ($record): Fieldset {
-                    $contract = app(Contracts::class)->openOf($record->subject, $type);
+            ->schema(fn (WorkflowCase $record, Contracts $contracts): array => self::types(self::ids($record->currentStep()))
+                ->map(function (ContractType $type) use ($record, $contracts): Fieldset {
+                    $contract = $contracts->openOf($record->subject, $type);
+                    $editable = $contract === null || $contract->isDraft();
 
                     // Only a draft can be changed; an issued one is shown as it is.
                     return Fieldset::make($type->title)
                         ->statePath(self::path($type))
                         ->columns(2)
-                        ->schema($contract === null || $contract->isDraft()
-                            ? ContractActions::termsFields($type)
-                            : [Text::make('این قرارداد صادر شده است: '.$contract->status->getLabel())]);
+                        ->schema([
+                            ...($editable
+                                ? ContractActions::termsFields($type)
+                                : [Text::make('این قرارداد صادر شده است: '.$contract->status->getLabel())]),
+                            Section::make('متن قرارداد')
+                                ->description($editable ? 'ویرایش فیلدهای بالا پس از ذخیره در متن دیده می‌شود.' : null)
+                                ->compact()
+                                ->columnSpanFull()
+                                ->schema([
+                                    Html::make(fn (): HtmlString => ContractActions::html(
+                                        $contract ?? $contracts->draftForPreview($type, $record->subject),
+                                    )),
+                                ]),
+                        ]);
                 })
                 ->all())
             ->action(function (WorkflowCase $record, array $data, Contracts $contracts, WorkflowEngine $engine): void {

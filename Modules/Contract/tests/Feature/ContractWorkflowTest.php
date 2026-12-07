@@ -129,6 +129,31 @@ class ContractWorkflowTest extends TestCase
         $this->assertSame(950000000, Contract::withoutTenantScope()->sole()->amount);
     }
 
+    public function test_the_preparation_form_previews_the_contract_before_and_after_saving(): void
+    {
+        $this->employment->update([
+            'body' => '<p>طرف قرارداد: <span data-type="mergeTag" data-id="person_name"></span></p><p>مبلغ توافق: <span data-type="mergeTag" data-id="amount"></span> ریال</p>',
+        ]);
+        $case = $this->startCase();
+        $path = "type_{$this->employment->id}";
+        $this->actingInPanel($this->recruiter, $this->primary);
+
+        $page = Livewire::test(ViewWorkflowCase::class, ['record' => $case->getRouteKey()])
+            ->mountAction('prepareContracts')
+            ->assertMountedActionModalSeeHtml([
+                '<span data-type="mergeTag" data-id="person_name">'.e($case->subject->fullName()).'</span>',
+                '<span data-type="mergeTag" data-id="amount">..................</span>',
+            ]);
+
+        $this->assertDatabaseCount('contracts', 0);
+
+        $page->setActionData([$path => ['starts_on' => '2026-11-01', 'amount' => 900000000]])
+            ->callMountedAction()
+            ->assertHasNoActionErrors()
+            ->mountAction('prepareContracts')
+            ->assertMountedActionModalSeeHtml('<span data-type="mergeTag" data-id="amount">900,000,000</span>');
+    }
+
     public function test_hiring_moves_the_contract_to_the_employee_and_issues_it(): void
     {
         $case = $this->startCase();
