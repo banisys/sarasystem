@@ -199,8 +199,10 @@ class EditUserPermissions extends EditRecord
     {
         return $schema->components([
             Section::make('دسترسی‌ها')
+                // Direct grants are ticked in red (theme.css), role permissions in gray.
+                ->extraAttributes(['class' => 'direct-permissions'])
                 ->description(new HtmlString(
-                    '<span style="display:inline-flex;align-items:center;gap:.4rem;margin-inline-end:1rem"><span style="width:.9rem;height:.9rem;border-radius:.25rem;background:var(--primary-600)"></span>دسترسی مستقیم (قابل تغییر)</span>'
+                    '<span style="display:inline-flex;align-items:center;gap:.4rem;margin-inline-end:1rem"><span style="width:.9rem;height:.9rem;border-radius:.25rem;background:var(--danger-600)"></span>دسترسی مستقیم (قابل تغییر)</span>'
                     .'<span style="display:inline-flex;align-items:center;gap:.4rem"><span style="width:.9rem;height:.9rem;border-radius:.25rem;background:var(--gray-500)"></span>از نقش‌های کاربر در این شعبه (در فرم نقش تغییر می‌کند)</span>'
                 ))
                 ->schema([

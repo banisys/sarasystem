@@ -546,3 +546,16 @@ html.dark .fi-ta-ctn .table-row-pinned {
         @apply gap-2;
     }
 }
+
+/* «دسترسی‌های مستقیم»: direct grants in red; role permissions stay gray (disabled). */
+.direct-permissions input[type='checkbox'].fi-checkbox-input:checked:not(:disabled) {
+    background-color: var(--danger-600);
+
+    &:focus {
+        --tw-ring-color: color-mix(in oklab, var(--danger-500) 50%, transparent);
+    }
+}
+
+html.dark .direct-permissions input[type='checkbox'].fi-checkbox-input:checked:not(:disabled) {
+    background-color: var(--danger-500);
+}

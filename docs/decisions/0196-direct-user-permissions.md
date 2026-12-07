@@ -23,5 +23,5 @@ The editor preserves grants outside its displayed catalog. Removing a user's bra
 An individual grant affects one account in one branch. Direct web grants can admit a user to that branch’s admin panel ([ADR 0198](0198-admin-entry-with-direct-permissions.md)). Granting another user the same exception requires a separate assignment.
 
 ## Update 2026-12-07
-The editor also shows the permissions the account has through its roles in the selected branch. These permissions are checked, locked and gray, and you change them in the role form. Direct grants keep the panel's primary color, and a legend explains both colors. Role permissions are never saved as direct grants. If a permission is both a role permission and a direct grant, the direct grant remains editable.
+The editor also shows the permissions the account has through its roles in the selected branch. These permissions are checked, locked and gray, and you change them in the role form. Direct grants are red (`.direct-permissions` in the admin theme), and a legend explains both colors. Role permissions are never saved as direct grants. If a permission is both a role permission and a direct grant, the direct grant remains editable.
 
