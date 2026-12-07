@@ -18,6 +18,16 @@ class EditRole extends EditRecord
     protected static string $resource = RoleResource::class;
 
     /**
+     * Shares the floating save bar of the permission editors (theme.css).
+     *
+     * @return array<string>
+     */
+    public function getPageClasses(): array
+    {
+        return [...parent::getPageClasses(), 'fi-permission-editor-page'];
+    }
+
+    /**
      * Only the role's attributes; its permissions are saved per tenant (ADR 0202).
      */
     #[Override]

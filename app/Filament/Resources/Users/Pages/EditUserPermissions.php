@@ -34,6 +34,16 @@ class EditUserPermissions extends EditRecord
 
     protected ?bool $hasDatabaseTransactions = true;
 
+    /**
+     * Shares the floating save bar of the permission editors (theme.css).
+     *
+     * @return array<string>
+     */
+    public function getPageClasses(): array
+    {
+        return [...parent::getPageClasses(), 'fi-permission-editor-page'];
+    }
+
     /** The slug of the branch whose direct permissions the form shows; kept in the URL. */
     #[Url(as: 'permission_branch')]
     public ?string $permissionBranchSlug = null;
