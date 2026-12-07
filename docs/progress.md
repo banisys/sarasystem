@@ -24,6 +24,7 @@ Defining scope of the redesign: which LMS features to keep, drop and add.
 - Real SMS provider driver (choose provider: Kavenegar / Ghasedak / …; credentials from the user).
 
 ## Done
+- 2026-12-07 — «تنظیم قرارداد» now updates its text preview as staff enter dates, amounts and custom terms.
 - 2026-12-07 — «تنظیم قرارداد» shows the contract text below the terms, including before a draft has been saved.
 - 2026-12-07 — «ایجاد نوع قرارداد» opens a dedicated page and returns to the type list after saving ([ADR 0204](decisions/0204-contract-type-creation-page.md)).
 - 2026-12-07 — The branch selector on «نقشه‌ی دسترسی» and the roles list shows the current branch name, like «انواع مدرک».

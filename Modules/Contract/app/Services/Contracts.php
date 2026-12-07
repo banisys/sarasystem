@@ -52,12 +52,20 @@ class Contracts
     }
 
     /**
-     * An unsaved draft for rendering the template before any terms are entered.
+     * A rendering snapshot with unsaved form terms, or the original issued text.
+     *
+     * @param  array<string, mixed>  $state
      */
-    public function draftForPreview(ContractType $type, Model $record): Contract
+    public function withPreviewTerms(?Contract $contract, ContractType $type, Model $record, array $state): Contract
     {
-        return $this->newDraft($type, $record, null)
-            ->fill(['tenant_id' => $record->getAttribute('tenant_id')])
+        if ($contract !== null && ! $contract->isDraft()) {
+            return $contract;
+        }
+
+        $draft = $contract === null ? $this->newDraft($type, $record, null) : clone $contract;
+        $this->applyTerms($draft, $type, $record, $state);
+
+        return $draft
             ->setRelation('contractType', $type)
             ->setRelation('contractable', $record);
     }
@@ -316,6 +324,22 @@ class Contracts
      */
     private function fillTerms(Contract $contract, ContractType $type, Model $record, array $state): Contract
     {
+        $this->applyTerms($contract, $type, $record, $state);
+
+        if ($contract->starts_on !== null && $contract->ends_on !== null && $contract->ends_on->lessThan($contract->starts_on)) {
+            throw new ContractException('تاریخ پایان قرارداد پیش از تاریخ شروع آن است.');
+        }
+
+        $contract->save();
+
+        return $contract;
+    }
+
+    /**
+     * @param  array<string, mixed>  $state
+     */
+    private function applyTerms(Contract $contract, ContractType $type, Model $record, array $state): void
+    {
         $party = ContractParties::forRecord($record);
         $form = ContractForm::for($type);
 
@@ -327,14 +351,6 @@ class Contracts
             'amount' => ($amount = self::builtIn($form, $state, 'amount')) === null ? null : (int) $amount,
             'answers' => CustomFieldInputs::answers($form, (array) ($state[ResolvedForm::INPUT] ?? []), $contract->answers),
         ]);
-
-        if ($contract->starts_on !== null && $contract->ends_on !== null && $contract->ends_on->lessThan($contract->starts_on)) {
-            throw new ContractException('تاریخ پایان قرارداد پیش از تاریخ شروع آن است.');
-        }
-
-        $contract->save();
-
-        return $contract;
     }
 
     /**

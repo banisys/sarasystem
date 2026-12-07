@@ -10,6 +10,8 @@ use App\Workflow\WorkflowActionDenied;
 use App\Workflow\WorkflowEngine;
 use App\Workflow\WorkflowStep;
 use Filament\Actions\Action;
+use Filament\Forms\Components\CheckboxList;
+use Filament\Forms\Components\Field;
 use Filament\Forms\Components\Select;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Notifications\Notification;
@@ -19,6 +21,8 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Text;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\HtmlString;
 use Livewire\Component as Livewire;
 use Modules\Contract\Filament\Actions\ContractActions;
@@ -114,6 +118,10 @@ class ContractStepExtension extends StepExtension
                 ->map(function (ContractType $type) use ($record, $contracts): Fieldset {
                     $contract = $contracts->openOf($record->subject, $type);
                     $editable = $contract === null || $contract->isDraft();
+                    $fields = $editable ? array_map(
+                        fn (Field $field): Field => $field->live(debounce: 350),
+                        ContractActions::termsFields($type),
+                    ) : [];
 
                     // Only a draft can be changed; an issued one is shown as it is.
                     return Fieldset::make($type->title)
@@ -121,15 +129,14 @@ class ContractStepExtension extends StepExtension
                         ->columns(2)
                         ->schema([
                             ...($editable
-                                ? ContractActions::termsFields($type)
+                                ? $fields
                                 : [Text::make('این قرارداد صادر شده است: '.$contract->status->getLabel())]),
                             Section::make('متن قرارداد')
-                                ->description($editable ? 'ویرایش فیلدهای بالا پس از ذخیره در متن دیده می‌شود.' : null)
                                 ->compact()
                                 ->columnSpanFull()
                                 ->schema([
                                     Html::make(fn (): HtmlString => ContractActions::html(
-                                        $contract ?? $contracts->draftForPreview($type, $record->subject),
+                                        $contracts->withPreviewTerms($contract, $type, $record->subject, self::previewTerms($fields)),
                                     )),
                                 ]),
                         ]);
@@ -167,6 +174,37 @@ class ContractStepExtension extends StepExtension
 
                 Notification::make()->title('قرارداد ذخیره شد')->success()->send();
             });
+    }
+
+    /**
+     * Read valid fields independently so incomplete inputs stay blank in the preview.
+     *
+     * @param  list<Field>  $fields
+     * @return array<string, mixed>
+     */
+    private static function previewTerms(array $fields): array
+    {
+        $terms = [];
+
+        foreach ($fields as $field) {
+            $value = $field->mutateStateForValidation($field->getState());
+            $path = $field->getStatePath();
+            $rules = [];
+            $field->dehydrateValidationRules($rules);
+
+            if ($field instanceof CheckboxList) {
+                $rules[$path][] = 'array';
+                $rules[$path.'.*'][] = 'string';
+            } elseif (! is_scalar($value) && $value !== null) {
+                continue;
+            }
+
+            if (Validator::make(Arr::undot([$path => $value]), $rules)->passes()) {
+                Arr::set($terms, $field->getName(), $value);
+            }
+        }
+
+        return $terms;
     }
 
     private function previewAction(): Action

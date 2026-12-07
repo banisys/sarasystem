@@ -5,6 +5,7 @@ namespace Modules\Contract\Tests\Feature;
 use App\Filament\Resources\WorkflowCases\Pages\ViewWorkflowCase;
 use App\Filament\Resources\WorkflowCases\WorkflowCaseResource;
 use App\Filament\Resources\Workflows\WorkflowResource;
+use App\Models\FormCustomization;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workflow;
@@ -16,6 +17,7 @@ use App\Workflow\WorkflowEngine;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Modules\Contract\Enums\ContractStatus;
+use Modules\Contract\Forms\ContractForm;
 use Modules\Contract\Models\Contract;
 use Modules\Contract\Models\ContractType;
 use Modules\Contract\Tests\Concerns\MakesContracts;
@@ -132,7 +134,18 @@ class ContractWorkflowTest extends TestCase
     public function test_the_preparation_form_previews_the_contract_before_and_after_saving(): void
     {
         $this->employment->update([
-            'body' => '<p>طرف قرارداد: <span data-type="mergeTag" data-id="person_name"></span></p><p>مبلغ توافق: <span data-type="mergeTag" data-id="amount"></span> ریال</p>',
+            'body' => '<p><span data-type="mergeTag" data-id="person_name"></span></p>'
+                .'<p><span data-type="mergeTag" data-id="starts_on"></span></p>'
+                .'<p><span data-type="mergeTag" data-id="amount"></span></p>'
+                .'<p><span data-type="mergeTag" data-id="fwork"></span></p>',
+        ]);
+        FormCustomization::query()->create([
+            'tenant_id' => $this->primary->id,
+            'form' => ContractForm::KEY,
+            'owner_type' => $this->employment->getMorphClass(),
+            'owner_id' => $this->employment->id,
+            'field_modes' => [],
+            'fields' => [['key' => 'fwork', 'label' => 'شرح همکاری', 'type' => 'text', 'section' => 'terms']],
         ]);
         $case = $this->startCase();
         $path = "type_{$this->employment->id}";
@@ -145,9 +158,22 @@ class ContractWorkflowTest extends TestCase
                 '<span data-type="mergeTag" data-id="amount">..................</span>',
             ]);
 
+        $page->setActionData([$path => [
+            'starts_on' => '2026-11-01',
+            'amount' => '900,000,000',
+            'custom' => ['fwork' => 'تدریس'],
+        ]])->assertMountedActionModalSeeHtml([
+            '<span data-type="mergeTag" data-id="starts_on">1405/08/10</span>',
+            '<span data-type="mergeTag" data-id="amount">900,000,000</span>',
+            '<span data-type="mergeTag" data-id="fwork">تدریس</span>',
+        ]);
+
+        $page->setActionData([$path.'.amount' => ''])
+            ->assertMountedActionModalSeeHtml('<span data-type="mergeTag" data-id="amount">..................</span>');
+
         $this->assertDatabaseCount('contracts', 0);
 
-        $page->setActionData([$path => ['starts_on' => '2026-11-01', 'amount' => 900000000]])
+        $page->setActionData([$path.'.amount' => '900,000,000'])
             ->callMountedAction()
             ->assertHasNoActionErrors()
             ->mountAction('prepareContracts')
