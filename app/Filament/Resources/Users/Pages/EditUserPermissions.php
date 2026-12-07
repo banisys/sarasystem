@@ -26,6 +26,7 @@ class EditUserPermissions extends EditRecord
 {
     use HasShieldFormComponents {
         getCheckboxListFormComponent as private shieldCheckboxList;
+        getResourceEntitiesSchema as private shieldResourceEntitiesSchema;
     }
 
     protected static string $resource = UserResource::class;
@@ -119,16 +120,35 @@ class EditUserPermissions extends EditRecord
     public function form(Schema $schema): Schema
     {
         return $schema->components([
-            Section::make()->schema([static::getSelectAllFormComponent()])->columnSpanFull(),
-            static::getShieldFormComponents(),
+            Section::make('دسترسی‌ها')
+                ->schema([
+                    static::getSelectAllFormComponent()
+                        ->helperText('همه‌ی دسترسی‌های فهرست را برای این کاربر در این شعبه فعال کن.'),
+                    static::getShieldFormComponents(),
+                ])
+                ->columnSpanFull(),
         ]);
+    }
+
+    /**
+     * Shield's permission sections without the technical model path, as in the role form.
+     *
+     * @return array<int, Section>
+     */
+    public static function getResourceEntitiesSchema(): ?array
+    {
+        return array_map(fn (Section $section): Section => $section->description(null), static::shieldResourceEntitiesSchema() ?? []);
     }
 
     public static function getCheckboxListFormComponent(string $name, array $options, bool $searchable = true, array|int|string|null $columns = null, array|int|string|null $columnSpan = null): Component
     {
         $registered = once(fn (): array => Permission::query()->where('guard_name', 'web')->pluck('name')->flip()->all());
 
-        return static::shieldCheckboxList($name, array_intersect_key($options, $registered), $searchable, $columns, $columnSpan);
+        /** @var CheckboxList $field */
+        $field = static::shieldCheckboxList($name, array_intersect_key($options, $registered), $searchable, $columns, $columnSpan);
+
+        // Sent with the next request instead of on every click, as in the role form.
+        return $field->live(false);
     }
 
     public static function setPermissionStateForRecordPermissions(Component $component, string $operation, array $permissions, ?Model $record): void
