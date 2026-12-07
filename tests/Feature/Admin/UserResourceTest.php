@@ -191,13 +191,22 @@ class UserResourceTest extends TestCase
         $this->grantRole($user, $this->tenant, 'manager');
         $teacher = Role::findByName('teacher', 'web');
         $manager = Role::findByName('manager', 'web');
-        $this->actingInPanel(User::factory()->superAdmin()->create(), $this->tenant);
+        $this->tenant->makePrimary();
+        $superAdmin = User::factory()->superAdmin()->create();
+        $this->actingInPanel($superAdmin, $this->tenant);
         $teacherUrl = RoleResource::getUrl('edit', ['record' => $teacher]);
         $managerUrl = RoleResource::getUrl('edit', ['record' => $manager]);
 
         Livewire::test(ListUsers::class)
             ->assertSeeHtml('href="'.$teacherUrl.'"')
             ->assertSeeHtml('href="'.$managerUrl.'"');
+
+        $this->grantRole($user, $this->otherTenant, 'teacher');
+        $this->actingInPanel($superAdmin, $this->otherTenant);
+
+        Livewire::test(ListUsers::class)
+            ->assertSeeText($teacher->display_name)
+            ->assertDontSeeHtml('/shield/roles/');
 
         $this->actingInPanel($this->manager, $this->tenant);
 

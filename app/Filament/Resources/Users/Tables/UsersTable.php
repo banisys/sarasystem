@@ -52,7 +52,7 @@ class UsersTable
                 TextColumn::make('roles.display_name')
                     ->label('نقش‌ها')
                     ->badge()
-                    ->url(fn (?Role $relatedRecord): ?string => $relatedRecord && RoleResource::canEdit($relatedRecord)
+                    ->url(fn (?Role $relatedRecord): ?string => $relatedRecord && RoleResource::canAccess() && RoleResource::canEdit($relatedRecord)
                         ? RoleResource::getUrl('edit', ['record' => $relatedRecord])
                         : null),
                 TextColumn::make('tenant_names')

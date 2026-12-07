@@ -55,14 +55,17 @@ class AdminPanelTenancyTest extends TestCase
         $this->assertSame([$staffIn->id], $tenants->pluck('id')->all());
     }
 
-    public function test_super_admin_can_manage_roles_from_inside_a_tenant(): void
+    public function test_super_admin_manages_roles_only_in_the_primary_tenant(): void
     {
-        $tenant = Tenant::factory()->create();
+        $primary = Tenant::factory()->create(['is_primary' => true]);
+        $branch = Tenant::factory()->create();
         $admin = User::factory()->superAdmin()->create();
-        $this->grantRole(User::factory()->create(), $tenant, 'teacher');
+        $this->grantRole(User::factory()->create(), $branch, 'teacher');
 
-        $this->actingAs($admin)->get("/cpadmin/{$tenant->slug}/shield/roles")->assertOk()->assertSee('Teacher');
-        $this->actingAs($admin)->get("/cpadmin/{$tenant->slug}/shield/roles/create")->assertOk();
+        $this->actingAs($admin)->get("/cpadmin/{$primary->slug}/shield/roles")->assertOk()->assertSee('Teacher');
+        $this->actingAs($admin)->get("/cpadmin/{$primary->slug}/shield/roles/create")->assertOk();
+        $this->actingAs($admin)->get("/cpadmin/{$branch->slug}/shield/roles")->assertForbidden();
+        $this->actingAs($admin)->get("/cpadmin/{$branch->slug}/shield/roles/create")->assertForbidden();
     }
 
     public function test_the_panel_uses_the_project_font_and_ui_hooks(): void

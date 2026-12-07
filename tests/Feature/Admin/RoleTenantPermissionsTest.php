@@ -49,6 +49,7 @@ class RoleTenantPermissionsTest extends TestCase
 
     public function test_the_form_saves_the_permissions_chosen_in_each_tenant_tab(): void
     {
+        $this->east->makePrimary();
         $this->actingInPanel(User::factory()->superAdmin()->create(), $this->east);
 
         Livewire::test(CreateRole::class)
@@ -76,6 +77,7 @@ class RoleTenantPermissionsTest extends TestCase
         $role = Role::create(['name' => 'clerk', 'tenant_id' => null]);
         $this->east->execute(fn () => $role->givePermissionTo(Permission::findOrCreate('ViewAny:User', 'web')));
         $this->west->execute(fn () => $role->unsetRelation('permissions')->givePermissionTo(Permission::findOrCreate('Update:User', 'web')));
+        $this->west->makePrimary();
         $this->actingInPanel(User::factory()->superAdmin()->create(), $this->west);
 
         Livewire::test(EditRole::class, ['record' => $role->getRouteKey()])
@@ -96,6 +98,7 @@ class RoleTenantPermissionsTest extends TestCase
     {
         $role = Role::create(['name' => 'clerk', 'tenant_id' => null]);
         $this->west->execute(fn () => $role->givePermissionTo(Permission::findOrCreate('Update:User', 'web')));
+        $this->east->makePrimary();
         $this->actingInPanel(User::factory()->superAdmin()->create(), $this->east);
 
         Livewire::withQueryParams(['branch' => (string) $this->west->id])
@@ -109,6 +112,7 @@ class RoleTenantPermissionsTest extends TestCase
         $role = Role::create(['name' => 'clerk', 'tenant_id' => null]);
         $this->east->execute(fn () => $role->givePermissionTo(Permission::findOrCreate('ViewAny:User', 'web')));
         $this->west->execute(fn () => $role->unsetRelation('permissions')->givePermissionTo(Permission::findOrCreate('Update:User', 'web')));
+        $this->west->makePrimary();
         $this->actingInPanel(User::factory()->superAdmin()->create(), $this->west);
 
         Livewire::test(EditRole::class, ['record' => $role->getRouteKey()])

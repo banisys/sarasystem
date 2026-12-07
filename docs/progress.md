@@ -24,6 +24,7 @@ Defining scope of the redesign: which LMS features to keep, drop and add.
 - Real SMS provider driver (choose provider: Kavenegar / Ghasedak / …; credentials from the user).
 
 ## Done
+- 2026-12-07 — Limited the roles page (`shield/roles`) to the primary tenant (head office), like «انواع مدرک»; branches get 403 and no sidebar link, and role badges in the users list link only in the head office. All 188 admin, tenancy and Campus tests passed.
 - 2026-12-07 — Moved «صفحات» and «دسترسی‌های سفارشی» to the end of the permission sections.
 - 2026-12-07 — Removed Shield’s tabs from the role form and «دسترسی‌های مستقیم». «دسترسی‌های سفارشی» and «صفحات» are now sections beside the resources. All 132 admin tests and the frontend build passed.
 - 2026-12-07 — Role page titles and breadcrumbs now show the role’s Persian label instead of its technical name.

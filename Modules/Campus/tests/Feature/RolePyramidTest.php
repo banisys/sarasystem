@@ -99,7 +99,7 @@ class RolePyramidTest extends TestCase
         $this->role('officer', ['View:A']);
         $admin = User::factory()->create();
         $admin->makeSuperAdmin(Tenant::primary());
-        $this->actingInPanel($admin, $this->west);
+        $this->actingInPanel($admin, Tenant::primary());
 
         Livewire::test(ListRoles::class)
             ->assertActionVisible('rolePyramid')

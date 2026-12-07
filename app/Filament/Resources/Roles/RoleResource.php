@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\Roles;
 
+use App\Filament\Concerns\OnlyInPrimaryTenant;
 use App\Filament\Resources\Roles\Pages\CreateRole;
 use App\Filament\Resources\Roles\Pages\EditRole;
 use App\Filament\Resources\Roles\Pages\ListRoles;
@@ -47,6 +48,10 @@ use Illuminate\Validation\Rules\Unique;
 use Livewire\Component as Livewire;
 use Override;
 
+/**
+ * Roles are organization-wide, so they are managed in the head office's
+ * panel only, like other organization-wide definitions.
+ */
 class RoleResource extends Resource implements IndependentOfTenant
 {
     use Essentials\BelongsToParent;
@@ -59,6 +64,7 @@ class RoleResource extends Resource implements IndependentOfTenant
         getCheckboxListFormComponent as private shieldCheckboxListFormComponent;
         getResourceEntitiesSchema as private shieldResourceEntitiesSchema;
     }
+    use OnlyInPrimaryTenant;
 
     protected static ?string $recordTitleAttribute = 'name';
 

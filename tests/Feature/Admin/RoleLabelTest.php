@@ -26,7 +26,7 @@ class RoleLabelTest extends TestCase
 
     public function test_super_admin_creates_a_global_role_with_a_label(): void
     {
-        $tenant = Tenant::factory()->create();
+        $tenant = Tenant::factory()->create(['is_primary' => true]);
         $this->actingInPanel(User::factory()->superAdmin()->create(), $tenant);
 
         Livewire::test(CreateRole::class)
@@ -43,7 +43,7 @@ class RoleLabelTest extends TestCase
 
     public function test_super_admin_changes_a_role_label(): void
     {
-        $tenant = Tenant::factory()->create();
+        $tenant = Tenant::factory()->create(['is_primary' => true]);
         $role = Role::create(['name' => 'teacher', 'label' => 'معلم']);
         $this->actingInPanel(User::factory()->superAdmin()->create(), $tenant);
 
@@ -58,7 +58,7 @@ class RoleLabelTest extends TestCase
 
     public function test_the_users_list_shows_role_labels(): void
     {
-        $tenant = Tenant::factory()->create();
+        $tenant = Tenant::factory()->create(['is_primary' => true]);
         Role::create(['name' => 'teacher', 'label' => 'معلم']);
         $teacher = User::factory()->create();
         $this->grantRole($teacher, $tenant, 'teacher');
@@ -69,7 +69,7 @@ class RoleLabelTest extends TestCase
 
     public function test_the_edit_page_title_uses_the_role_label(): void
     {
-        $tenant = Tenant::factory()->create();
+        $tenant = Tenant::factory()->create(['is_primary' => true]);
         $role = Role::create(['name' => 'teacher', 'label' => 'معلم']);
         $this->actingInPanel(User::factory()->superAdmin()->create(), $tenant);
 

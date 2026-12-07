@@ -36,7 +36,7 @@ class SidebarNavigationTest extends TestCase
     public function test_user_management_groups_users_roles_and_the_access_map_for_super_admins(): void
     {
         app()->setLocale('fa');
-        $this->actingInPanel(User::factory()->superAdmin()->create(), Tenant::factory()->create());
+        $this->actingInPanel(User::factory()->superAdmin()->create(), Tenant::factory()->create(['is_primary' => true]));
 
         $group = collect(Filament::getNavigation())
             ->first(fn (NavigationGroup $group): bool => $group->getLabel() === 'مدیریت کاربران');
