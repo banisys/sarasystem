@@ -24,6 +24,7 @@ Defining scope of the redesign: which LMS features to keep, drop and add.
 - Real SMS provider driver (choose provider: Kavenegar / Ghasedak / …; credentials from the user).
 
 ## Done
+- 2026-12-07 — «دسترسی‌های مستقیم» now shows the account’s role permissions in the branch as locked gray ticks, next to direct grants in the primary color, with a legend ([ADR 0196](decisions/0196-direct-user-permissions.md#update-2026-12-07)). Checked a rendered screenshot. All 129 admin tests and Pint passed.
 - 2026-12-07 — Replaced the «تغییر شعبهٔ دسترسی» button on «دسترسی‌های مستقیم» with branch tabs ([ADR 0197](decisions/0197-cross-branch-direct-permissions.md#update-2026-12-07)). The open tab stays in the URL, and one save stores the changes for every opened branch. All 8 direct-permission tests and Pint passed.
 - 2026-12-07 — Matched the «دسترسی‌های مستقیم» page to the role form. It now has a «دسترسی‌ها» section and a user-specific «انتخاب همه» hint, shows no model paths, and does not send a request for each checkbox. All 7 direct-permission tests and Pint passed.
 - 2026-12-07 — Reorganized the role form into «مشخصات نقش» and «دسترسی‌ها». The branch tabs, «انتخاب همه», and the copy button now sit together; permission sections appear in up to three columns without model paths; «نام گارد» is hidden; and checking a box no longer sends a request. Checked a rendered page screenshot. All 1001 tests and Pint passed.

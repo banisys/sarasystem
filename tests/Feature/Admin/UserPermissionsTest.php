@@ -50,9 +50,11 @@ class UserPermissionsTest extends TestCase
         $other->execute(fn () => $user->givePermissionTo($permission));
         $this->actingInPanel(User::factory()->superAdmin()->create(), $tenant);
 
+        // The role's permission is shown ticked but is never saved as a direct grant.
         Livewire::test(EditUserPermissions::class, ['record' => $user->id])
-            ->assertSchemaStateSet([UserResource::class => []])
-            ->fillForm([UserResource::class => [$permission->name]])
+            ->assertSchemaStateSet([UserResource::class => ['ViewAny:User']])
+            ->assertSet('rolePermissionNames', ['ViewAny:User'])
+            ->fillForm([UserResource::class => ['ViewAny:User', $permission->name]])
             ->call('save')
             ->assertHasNoFormErrors()
             ->assertNotified();
@@ -61,8 +63,8 @@ class UserPermissionsTest extends TestCase
         $this->assertSame([], $this->directPermissionsIn($peer, $tenant));
 
         Livewire::test(EditUserPermissions::class, ['record' => $user->id])
-            ->assertSchemaStateSet([UserResource::class => [$permission->name]])
-            ->fillForm([UserResource::class => []])
+            ->assertSchemaStateSet([UserResource::class => ['ViewAny:User', $permission->name]])
+            ->fillForm([UserResource::class => ['ViewAny:User']])
             ->call('save')
             ->assertHasNoFormErrors();
 
