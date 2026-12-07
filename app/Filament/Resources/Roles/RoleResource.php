@@ -21,6 +21,7 @@ use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\CheckboxList;
+use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Panel;
@@ -52,7 +53,10 @@ class RoleResource extends Resource implements IndependentOfTenant
     use Essentials\HasGlobalSearch;
     use Essentials\HasLabels;
     use Essentials\HasNavigation;
-    use HasShieldFormComponents;
+    use HasShieldFormComponents {
+        getCheckboxListFormComponent as private shieldCheckboxListFormComponent;
+        getResourceEntitiesSchema as private shieldResourceEntitiesSchema;
+    }
 
     protected static ?string $recordTitleAttribute = 'name';
 
@@ -85,47 +89,47 @@ class RoleResource extends Resource implements IndependentOfTenant
     {
         return $schema
             ->components([
-                Grid::make()
+                Section::make('مشخصات نقش')
                     ->schema([
-                        Section::make()
+                        TextInput::make('name')
+                            ->label(__('filament-shield::filament-shield.field.name'))
+                            ->unique(
+                                ignoreRecord: true, /** @phpstan-ignore-next-line */
+                                modifyRuleUsing: fn (Unique $rule): Unique => $rule->whereNull(Utils::getTenantModelForeignKey())
+                            )
+                            ->required()
+                            ->maxLength(255)
+                            ->disabled(fn (?Role $record): bool => (bool) $record?->isSystemRole())
+                            ->helperText('کلید فنی انگلیسی که در کد استفاده می‌شود؛ مثلاً teacher')
+                            ->extraInputAttributes(['dir' => 'ltr']),
+
+                        TextInput::make('label')
+                            ->label('عنوان')
+                            ->helperText('نامی که کاربران می‌بینند؛ مثلاً «معلم»')
+                            ->maxLength(255),
+
+                        // Always the panel's guard; kept out of sight.
+                        Hidden::make('guard_name')
+                            ->default(Utils::getFilamentAuthGuard()),
+                    ])
+                    ->columns(['sm' => 2])
+                    ->columnSpanFull(),
+                Section::make('دسترسی‌ها')
+                    ->description(fn (Page $livewire): ?string => method_exists($livewire, 'activePermissionTenant')
+                        ? 'دسترسی‌های این نقش در «'.CreateRole::permissionTenants()->get((int) $livewire->activePermissionTenant()).'». برای شعبه‌ی دیگر، تب آن را باز کنید.'
+                        : null)
+                    ->schema([
+                        static::getPermissionTenantTabs(),
+                        Grid::make(['default' => 1, 'sm' => 2])
                             ->schema([
-                                TextInput::make('name')
-                                    ->label(__('filament-shield::filament-shield.field.name'))
-                                    ->unique(
-                                        ignoreRecord: true, /** @phpstan-ignore-next-line */
-                                        modifyRuleUsing: fn (Unique $rule): Unique => $rule->whereNull(Utils::getTenantModelForeignKey())
-                                    )
-                                    ->required()
-                                    ->maxLength(255)
-                                    ->disabled(fn (?Role $record): bool => (bool) $record?->isSystemRole())
-                                    ->helperText('کلید فنی انگلیسی که در کد استفاده می‌شود؛ مثلاً teacher')
-                                    ->extraInputAttributes(['dir' => 'ltr']),
-
-                                TextInput::make('label')
-                                    ->label('عنوان')
-                                    ->helperText('نامی که کاربران می‌بینند؛ مثلاً «معلم»')
-                                    ->maxLength(255),
-
-                                TextInput::make('guard_name')
-                                    ->label(__('filament-shield::filament-shield.field.guard_name'))
-                                    ->default(Utils::getFilamentAuthGuard())
-                                    ->nullable()
-                                    ->maxLength(255)
-                                    ->disabled(fn (?Role $record): bool => (bool) $record?->isSystemRole()),
-
                                 static::getSelectAllFormComponent(),
-
-                            ])
-                            ->columns([
-                                'sm' => 2,
-                                'lg' => 3,
-                            ])
-                            ->columnSpanFull(),
+                                Actions::make([static::copyPermissionsAction()])
+                                    ->key('copyPermissionsActions')
+                                    ->alignEnd(),
+                            ]),
+                        static::getShieldFormComponents(),
                     ])
                     ->columnSpanFull(),
-                static::getPermissionTenantTabs(),
-                Actions::make([static::copyPermissionsAction()])->key('copyPermissionsActions')->columnSpanFull(),
-                static::getShieldFormComponents(),
             ]);
     }
 
@@ -200,6 +204,28 @@ class RoleResource extends Resource implements IndependentOfTenant
     {
         /** @phpstan-ignore-next-line */
         return collect($livewire->form->getFlatComponents(withActions: false))->whereInstanceOf(CheckboxList::class)->values();
+    }
+
+    /**
+     * Shield's permission sections without the technical model path.
+     *
+     * @return array<int, Section>
+     */
+    public static function getResourceEntitiesSchema(): ?array
+    {
+        return array_map(fn (Section $section): Section => $section->description(null), static::shieldResourceEntitiesSchema() ?? []);
+    }
+
+    /**
+     * Shield's checkbox list, sent with the next request instead of on every
+     * click, so ticking a permission doesn't re-render the whole form.
+     */
+    public static function getCheckboxListFormComponent(string $name, array $options, bool $searchable = true, array|int|string|null $columns = null, array|int|string|null $columnSpan = null): Component
+    {
+        /** @var CheckboxList $field */
+        $field = static::shieldCheckboxListFormComponent($name, $options, $searchable, $columns, $columnSpan);
+
+        return $field->live(false);
     }
 
     /**

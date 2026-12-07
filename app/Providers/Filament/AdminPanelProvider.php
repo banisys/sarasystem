@@ -146,7 +146,11 @@ class AdminPanelProvider extends PanelProvider
                 // team field) and assigned per tenant; the list is not tenant-scoped.
                 FilamentShieldPlugin::make()
                     ->centralApp()
-                    ->scopeToTenant(false),
+                    ->scopeToTenant(false)
+                    // Permission sections side by side, so the long list stays short.
+                    ->gridColumns(['default' => 1, 'lg' => 2, '2xl' => 3])
+                    ->sectionColumnSpan(1)
+                    ->resourceCheckboxListColumns(['default' => 1, 'sm' => 2]),
                 FilamentApexChartsPlugin::make(),
             ]);
     }

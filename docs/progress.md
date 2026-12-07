@@ -24,6 +24,7 @@ Defining scope of the redesign: which LMS features to keep, drop and add.
 - Real SMS provider driver (choose provider: Kavenegar / Ghasedak / …; credentials from the user).
 
 ## Done
+- 2026-12-07 — Reorganized the role form into «مشخصات نقش» and «دسترسی‌ها». The branch tabs, «انتخاب همه», and the copy button now sit together; permission sections appear in up to three columns without model paths; «نام گارد» is hidden; and checking a box no longer sends a request. Checked a rendered page screenshot. All 1001 tests and Pint passed.
 - 2026-12-07 — Restored the role form’s permission sections to open by default.
 - 2026-12-07 — Added «کپی دسترسی‌ها از شعبه‌ی دیگر» to the role form. It fills the open branch tab with another branch’s permissions until the form is saved ([ADR 0202](decisions/0202-role-permissions-per-tenant.md)). All 128 admin tests and Pint passed.
 - 2026-12-07 — Made role permissions per branch ([ADR 0202](decisions/0202-role-permissions-per-tenant.md)). The role form no longer has a «شعبه» field. It has one tab per active branch, which loads that branch’s permissions into the sections below. Applied the local migration, which copied each global role’s permissions to every branch and made `counselor` global with its permissions in «مدرسه مهرگان». All 999 tests and Pint passed.
