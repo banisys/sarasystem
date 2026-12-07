@@ -90,4 +90,16 @@ class RoleTenantPermissionsTest extends TestCase
             $this->west->id => ['Update:User'],
         ], $role->permissionNamesByTenant());
     }
+
+    public function test_the_tenant_tab_in_the_url_opens_after_a_reload(): void
+    {
+        $role = Role::create(['name' => 'clerk', 'tenant_id' => null]);
+        $this->west->execute(fn () => $role->givePermissionTo(Permission::findOrCreate('Update:User', 'web')));
+        $this->actingInPanel(User::factory()->superAdmin()->create(), $this->east);
+
+        Livewire::withQueryParams(['branch' => (string) $this->west->id])
+            ->test(EditRole::class, ['record' => $role->getRouteKey()])
+            ->assertSet('permissionTenant', (string) $this->west->id)
+            ->assertFormSet([UserResource::class => ['Update:User']]);
+    }
 }

@@ -32,7 +32,6 @@ use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Schema;
 use Filament\Support\Enums\FontFamily;
 use Filament\Support\Enums\FontWeight;
-use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
@@ -142,7 +141,7 @@ class RoleResource extends Resource implements IndependentOfTenant
             })
             ->tabPanels(false)
             ->tabs(fn (): array => CreateRole::permissionTenants()
-                ->map(fn (string $name): Tab => Tab::make($name)->icon(Heroicon::OutlinedBuildingOffice2))
+                ->map(fn (string $name): Tab => Tab::make($name))
                 ->all())
             ->columnSpanFull();
     }

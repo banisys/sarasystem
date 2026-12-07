@@ -11,6 +11,7 @@ use Filament\Facades\Filament;
 use Filament\Forms\Components\CheckboxList;
 use Illuminate\Support\Collection;
 use Livewire\Attributes\Locked;
+use Livewire\Attributes\Url;
 use Spatie\Permission\PermissionRegistrar;
 
 /**
@@ -20,7 +21,8 @@ use Spatie\Permission\PermissionRegistrar;
  */
 trait EditsPermissionsByTenant
 {
-    /** The tenant whose permissions the form shows. */
+    /** The tenant whose permissions the form shows; kept in the URL so a reload reopens its tab. */
+    #[Url(as: 'branch')]
     public ?string $permissionTenant = null;
 
     /** @var array<int|string, list<string>> tenant id => selected permission names, for the tabs opened */
