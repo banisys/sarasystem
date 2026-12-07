@@ -8,6 +8,7 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
+use Modules\Contract\Filament\Resources\ContractTypes\Pages\CreateContractType;
 use Modules\Contract\Filament\Resources\ContractTypes\Pages\ListContractTypes;
 use Modules\Contract\Filament\Resources\ContractTypes\Schemas\ContractTypeForm;
 use Modules\Contract\Filament\Resources\ContractTypes\Tables\ContractTypesTable;
@@ -16,7 +17,7 @@ use UnitEnum;
 
 /**
  * The kinds of contracts, defined once in the primary tenant for the whole
- * organization (ADR 0020); created and edited in a modal.
+ * organization (ADR 0020).
  */
 class ContractTypeResource extends Resource
 {
@@ -56,6 +57,7 @@ class ContractTypeResource extends Resource
     {
         return [
             'index' => ListContractTypes::route('/'),
+            'create' => CreateContractType::route('/create'),
         ];
     }
 }

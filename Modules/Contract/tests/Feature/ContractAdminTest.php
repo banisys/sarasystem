@@ -16,6 +16,7 @@ use Modules\Contract\Enums\SignedVia;
 use Modules\Contract\Filament\Resources\Contracts\ContractResource;
 use Modules\Contract\Filament\Resources\Contracts\Pages\ListContracts;
 use Modules\Contract\Filament\Resources\ContractTypes\ContractTypeResource;
+use Modules\Contract\Filament\Resources\ContractTypes\Pages\CreateContractType;
 use Modules\Contract\Filament\Resources\ContractTypes\Pages\ListContractTypes;
 use Modules\Contract\Forms\ContractForm;
 use Modules\Contract\Models\Contract;
@@ -65,21 +66,46 @@ class ContractAdminTest extends TestCase
 
         $this->get(ContractTypeResource::getUrl('index', tenant: $this->primary))->assertOk();
         $this->get(ContractTypeResource::getUrl('index', tenant: $this->branch))->assertForbidden();
+        $this->get(ContractTypeResource::getUrl('create', tenant: $this->primary))
+            ->assertOk()
+            ->assertSeeLivewire(CreateContractType::class);
+        $this->get(ContractTypeResource::getUrl('create', tenant: $this->branch))->assertForbidden();
+    }
+
+    public function test_a_type_viewer_cannot_open_the_creation_page(): void
+    {
+        $user = User::factory()->create();
+        $this->makeStaff($user, $this->primary);
+        $this->roleWithPermissions('type_viewer', ['ViewAny:ContractType']);
+        $this->grantRole($user, $this->primary, 'type_viewer');
+
+        $this->actingAs($user)->get(ContractTypeResource::getUrl('create', tenant: $this->primary))
+            ->assertForbidden();
+    }
+
+    public function test_the_create_action_links_to_the_creation_page(): void
+    {
+        $this->actingInPanel($this->admin, $this->primary);
+
+        Livewire::test(ListContractTypes::class)
+            ->assertActionHasUrl('create', ContractTypeResource::getUrl('create', tenant: $this->primary));
     }
 
     public function test_a_type_is_created_with_its_text(): void
     {
         $this->actingInPanel($this->admin, $this->primary);
 
-        Livewire::test(ListContractTypes::class)
-            ->callAction('create', data: [
+        Livewire::test(CreateContractType::class)
+            ->fillForm([
                 'title' => 'قرارداد کارمند',
                 'signature_method' => SignatureMethod::Paper->value,
                 'number_prefix' => 'K-',
                 'body' => '<p>طرف قرارداد: <span data-type="mergeTag" data-id="person_name"></span></p>',
                 'is_active' => true,
             ])
-            ->assertHasNoActionErrors();
+            ->call('create')
+            ->assertHasNoFormErrors()
+            ->assertRedirect(ContractTypeResource::getUrl('index', tenant: $this->primary));
 
         $type = ContractType::query()->sole();
         $this->assertSame($this->primary->id, $type->tenant_id);

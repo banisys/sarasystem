@@ -16,7 +16,7 @@ class ListContractTypes extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
-            CreateAction::make()->modalWidth('5xl'),
+            CreateAction::make()->modal(false),
         ];
     }
 
