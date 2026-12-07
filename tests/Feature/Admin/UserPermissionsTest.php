@@ -83,10 +83,6 @@ class UserPermissionsTest extends TestCase
         $this->actingInPanel(User::factory()->superAdmin()->create(), $source);
         $url = "/cpadmin/{$source->slug}/users/{$user->id}/permissions?permission_branch={$target->slug}";
 
-        Livewire::test(EditUserPermissions::class, ['record' => $user->id])
-            ->callAction('selectPermissionBranch', ['branch' => $target->slug])
-            ->assertRedirect($url);
-
         $this->get($url)->assertOk()->assertSee('شعبه مقصد');
 
         Livewire::withQueryParams(['permission_branch' => $target->slug])
@@ -173,6 +169,31 @@ class UserPermissionsTest extends TestCase
         $other->execute(fn () => $user->givePermissionTo($permission));
 
         $this->actingAs($manager)->get("/cpadmin/{$tenant->slug}/users/{$user->id}/edit")->assertForbidden();
+    }
+
+    public function test_branch_tabs_keep_each_branchs_changes_until_saved(): void
+    {
+        $source = Tenant::factory()->create();
+        $target = Tenant::factory()->create();
+        $user = User::factory()->create();
+        $this->makeStaff($user, $source);
+        $sourcePermission = Permission::findOrCreate('ViewAny:User', 'web');
+        $targetPermission = Permission::findOrCreate('Update:User', 'web');
+        $this->actingInPanel(User::factory()->superAdmin()->create(), $source);
+
+        Livewire::test(EditUserPermissions::class, ['record' => $user->id])
+            ->assertSet('permissionBranchSlug', $source->slug)
+            ->fillForm([UserResource::class => [$sourcePermission->name]])
+            ->set('permissionBranchSlug', $target->slug)
+            ->assertSchemaStateSet([UserResource::class => []])
+            ->fillForm([UserResource::class => [$targetPermission->name]])
+            ->set('permissionBranchSlug', $source->slug)
+            ->assertSchemaStateSet([UserResource::class => [$sourcePermission->name]])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $this->assertSame([$sourcePermission->name], $this->directPermissionsIn($user, $source));
+        $this->assertSame([$targetPermission->name], $this->directPermissionsIn($user, $target));
     }
 
     /** @return list<string> */
