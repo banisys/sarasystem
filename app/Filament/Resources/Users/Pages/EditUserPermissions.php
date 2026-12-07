@@ -149,7 +149,7 @@ class EditUserPermissions extends EditRecord
     #[Override]
     public function getSubheading(): string
     {
-        return 'مجوزهای انتخاب‌شده برای «'.$this->permissionBranch->name.'» در کنار دسترسی‌های نقش‌ها اعمال می‌شوند.';
+        return 'مجوزهای هر شعبه فقط در همان شعبه و در کنار دسترسی‌های نقش‌های کاربر اعمال می‌شوند.';
     }
 
     #[Override]
