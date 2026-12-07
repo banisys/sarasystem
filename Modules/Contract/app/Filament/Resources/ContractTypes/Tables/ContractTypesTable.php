@@ -45,7 +45,7 @@ class ContractTypesTable
                 TernaryFilter::make('is_amendment')->label('الحاقیه'),
             ])
             ->recordActions([
-                EditAction::make()->modalWidth('5xl'),
+                EditAction::make()->modal(false),
                 // Dates, amount and the type's own fields (ADR 0017).
                 CustomizeFormAction::make('customizeForm', new ContractForm, perRecord: true)
                     ->label('فیلدهای قرارداد')

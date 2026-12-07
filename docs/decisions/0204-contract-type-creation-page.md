@@ -1,4 +1,4 @@
-# 0204 — Dedicated contract type creation page
+# 0204 — Dedicated contract type create and edit pages
 
 - **Date:** 2026-12-07
 - **Status:** accepted
@@ -18,4 +18,8 @@ Staff write the contract template and insert merge tags when creating a contract
 
 ## Consequences
 
-The create page supports bookmarks and reloads through its direct URL. Old create-modal references expire on reload. Editing and field customization still open from the list.
+The create page supports bookmarks and reloads through its direct URL. Old create-modal references expire on reload.
+
+## Update 2026-12-07
+
+The row action «ویرایش» now opens [EditContractType](../../Modules/Contract/app/Filament/Resources/ContractTypes/Pages/EditContractType.php) at `/cpadmin/{tenant}/contract-types/{record}/edit` in the current tab. The edit page uses the same form as creation, requires permission to update the type in the primary tenant, and returns to the list after saving. Field customization is available from the row action «فیلدهای قرارداد».

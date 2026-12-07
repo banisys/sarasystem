@@ -17,6 +17,7 @@ use Modules\Contract\Filament\Resources\Contracts\ContractResource;
 use Modules\Contract\Filament\Resources\Contracts\Pages\ListContracts;
 use Modules\Contract\Filament\Resources\ContractTypes\ContractTypeResource;
 use Modules\Contract\Filament\Resources\ContractTypes\Pages\CreateContractType;
+use Modules\Contract\Filament\Resources\ContractTypes\Pages\EditContractType;
 use Modules\Contract\Filament\Resources\ContractTypes\Pages\ListContractTypes;
 use Modules\Contract\Forms\ContractForm;
 use Modules\Contract\Models\Contract;
@@ -62,6 +63,8 @@ class ContractAdminTest extends TestCase
 
     public function test_types_are_managed_in_the_primary_tenant_only(): void
     {
+        $type = $this->contractType($this->primary);
+        $branchType = $this->contractType($this->branch);
         $this->actingAs($this->admin);
 
         $this->get(ContractTypeResource::getUrl('index', tenant: $this->primary))->assertOk();
@@ -70,16 +73,24 @@ class ContractAdminTest extends TestCase
             ->assertOk()
             ->assertSeeLivewire(CreateContractType::class);
         $this->get(ContractTypeResource::getUrl('create', tenant: $this->branch))->assertForbidden();
+        $this->get(ContractTypeResource::getUrl('edit', ['record' => $type], tenant: $this->primary))
+            ->assertOk()
+            ->assertSeeLivewire(EditContractType::class);
+        $this->get(ContractTypeResource::getUrl('edit', ['record' => $type], tenant: $this->branch))->assertNotFound();
+        $this->get(ContractTypeResource::getUrl('edit', ['record' => $branchType], tenant: $this->branch))->assertForbidden();
     }
 
-    public function test_a_type_viewer_cannot_open_the_creation_page(): void
+    public function test_a_type_viewer_cannot_open_the_creation_or_edit_page(): void
     {
+        $type = $this->contractType($this->primary);
         $user = User::factory()->create();
         $this->makeStaff($user, $this->primary);
         $this->roleWithPermissions('type_viewer', ['ViewAny:ContractType']);
         $this->grantRole($user, $this->primary, 'type_viewer');
 
         $this->actingAs($user)->get(ContractTypeResource::getUrl('create', tenant: $this->primary))
+            ->assertForbidden();
+        $this->get(ContractTypeResource::getUrl('edit', ['record' => $type], tenant: $this->primary))
             ->assertForbidden();
     }
 
@@ -111,6 +122,30 @@ class ContractAdminTest extends TestCase
         $this->assertSame($this->primary->id, $type->tenant_id);
         $this->assertSame(SignatureMethod::Paper, $type->signature_method);
         $this->assertStringContainsString('data-id="person_name"', $type->body);
+    }
+
+    public function test_the_edit_action_links_to_the_edit_page(): void
+    {
+        $type = $this->contractType($this->primary);
+        $this->actingInPanel($this->admin, $this->primary);
+
+        Livewire::test(ListContractTypes::class)
+            ->assertTableActionHasUrl('edit', ContractTypeResource::getUrl('edit', ['record' => $type], tenant: $this->primary), $type);
+    }
+
+    public function test_a_type_can_be_updated_on_the_edit_page(): void
+    {
+        $type = $this->contractType($this->primary);
+        $this->actingInPanel($this->admin, $this->primary);
+
+        Livewire::test(EditContractType::class, ['record' => $type->getRouteKey()])
+            ->assertSchemaStateSet(['title' => $type->title])
+            ->fillForm(['title' => 'قرارداد به‌روز'])
+            ->call('save')
+            ->assertHasNoFormErrors()
+            ->assertRedirect(ContractTypeResource::getUrl('index', tenant: $this->primary));
+
+        $this->assertSame('قرارداد به‌روز', $type->refresh()->title);
     }
 
     public function test_merge_tags_include_every_partys_tags_and_the_types_added_fields(): void

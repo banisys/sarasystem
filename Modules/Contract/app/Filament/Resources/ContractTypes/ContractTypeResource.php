@@ -9,6 +9,7 @@ use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
 use Modules\Contract\Filament\Resources\ContractTypes\Pages\CreateContractType;
+use Modules\Contract\Filament\Resources\ContractTypes\Pages\EditContractType;
 use Modules\Contract\Filament\Resources\ContractTypes\Pages\ListContractTypes;
 use Modules\Contract\Filament\Resources\ContractTypes\Schemas\ContractTypeForm;
 use Modules\Contract\Filament\Resources\ContractTypes\Tables\ContractTypesTable;
@@ -58,6 +59,7 @@ class ContractTypeResource extends Resource
         return [
             'index' => ListContractTypes::route('/'),
             'create' => CreateContractType::route('/create'),
+            'edit' => EditContractType::route('/{record}/edit'),
         ];
     }
 }
