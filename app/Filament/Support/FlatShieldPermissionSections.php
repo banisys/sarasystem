@@ -22,9 +22,9 @@ trait FlatShieldPermissionSections
 
         return Grid::make()
             ->schema([
-                static::extraPermissionSection('custom_permissions_tab', 'دسترسی‌های سفارشی', $custom, Utils::isCustomPermissionTabEnabled()),
-                static::extraPermissionSection('pages_tab', 'صفحات', $pages, Utils::isPageTabEnabled()),
                 ...(Utils::isResourceTabEnabled() ? static::getResourceEntitiesSchema() ?? [] : []),
+                static::extraPermissionSection('pages_tab', 'صفحات', $pages, Utils::isPageTabEnabled()),
+                static::extraPermissionSection('custom_permissions_tab', 'دسترسی‌های سفارشی', $custom, Utils::isCustomPermissionTabEnabled()),
             ])
             ->columns(static::shield()->getGridColumns())
             ->columnSpanFull();
