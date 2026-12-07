@@ -24,8 +24,9 @@ Defining scope of the redesign: which LMS features to keep, drop and add.
 - Real SMS provider driver (choose provider: Kavenegar / Ghasedak / …; credentials from the user).
 
 ## Done
+- 2026-12-07 — Restored the role form’s permission sections to open by default.
 - 2026-12-07 — Added «کپی دسترسی‌ها از شعبه‌ی دیگر» to the role form. It fills the open branch tab with another branch’s permissions until the form is saved ([ADR 0202](decisions/0202-role-permissions-per-tenant.md)). All 128 admin tests and Pint passed.
-- 2026-12-07 — Made role permissions per branch ([ADR 0202](decisions/0202-role-permissions-per-tenant.md)). The role form no longer has a «شعبه» field. It has one tab per active branch, which loads that branch’s permissions into collapsed sections. Applied the local migration, which copied each global role’s permissions to every branch and made `counselor` global with its permissions in «مدرسه مهرگان». All 999 tests and Pint passed.
+- 2026-12-07 — Made role permissions per branch ([ADR 0202](decisions/0202-role-permissions-per-tenant.md)). The role form no longer has a «شعبه» field. It has one tab per active branch, which loads that branch’s permissions into the sections below. Applied the local migration, which copied each global role’s permissions to every branch and made `counselor` global with its permissions in «مدرسه مهرگان». All 999 tests and Pint passed.
 - 2026-12-06 — Extended the role editor's sticky action footer to the create role form. Verified all three create actions at desktop and mobile widths in Chrome and passed the frontend build.
 - 2026-12-06 — Kept the role editor's «ذخیره» and «لغو» buttons at the bottom of the viewport while scrolling. Verified the footer in Chrome at desktop and mobile widths. All 4 role-label tests and the frontend build passed.
 - 2026-12-06 — Added «تمام‌صفحه» to the organization map, branch buildings, role and staff pyramids, workflows, and session and exam rooms ([ADR 0201](decisions/0201-fullscreen-3d-views.md)). Verified each viewer in Chrome and checked the map at desktop and mobile widths. All 996 tests, Pint, and the frontend build passed.

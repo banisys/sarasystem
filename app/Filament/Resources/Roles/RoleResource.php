@@ -52,9 +52,7 @@ class RoleResource extends Resource implements IndependentOfTenant
     use Essentials\HasGlobalSearch;
     use Essentials\HasLabels;
     use Essentials\HasNavigation;
-    use HasShieldFormComponents {
-        getResourceEntitiesSchema as private shieldResourceEntitiesSchema;
-    }
+    use HasShieldFormComponents;
 
     protected static ?string $recordTitleAttribute = 'name';
 
@@ -202,16 +200,6 @@ class RoleResource extends Resource implements IndependentOfTenant
     {
         /** @phpstan-ignore-next-line */
         return collect($livewire->form->getFlatComponents(withActions: false))->whereInstanceOf(CheckboxList::class)->values();
-    }
-
-    /**
-     * Shield's permission sections, collapsed until opened.
-     *
-     * @return array<int, Section>
-     */
-    public static function getResourceEntitiesSchema(): ?array
-    {
-        return array_map(fn (Section $section): Section => $section->collapsed(), static::shieldResourceEntitiesSchema() ?? []);
     }
 
     /**
