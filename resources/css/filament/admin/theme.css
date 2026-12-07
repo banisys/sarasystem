@@ -547,8 +547,8 @@ html.dark .fi-ta-ctn .table-row-pinned {
     }
 }
 
-/* «دسترسی‌های مستقیم»: direct grants in red; role permissions stay gray (disabled). */
-.direct-permissions input[type='checkbox'].fi-checkbox-input:checked:not(:disabled) {
+/* «دسترسی‌های مستقیم»: direct grants in red, in light and dark mode; role permissions are gray (below). */
+.direct-permissions .fi-fo-checkbox-list-option:not(:has(.role-permission)) input[type='checkbox'].fi-checkbox-input:checked:not(:disabled) {
     background-color: var(--danger-600);
 
     &:focus {
@@ -556,7 +556,7 @@ html.dark .fi-ta-ctn .table-row-pinned {
     }
 }
 
-html.dark .direct-permissions input[type='checkbox'].fi-checkbox-input:checked:not(:disabled) {
+html.dark .direct-permissions .fi-fo-checkbox-list-option:not(:has(.role-permission)) input[type='checkbox'].fi-checkbox-input:checked:not(:disabled) {
     background-color: var(--danger-500);
 }
 
