@@ -79,7 +79,31 @@ trait EditsPermissionsByTenant
 
     public function updatedPermissionTenant(): void
     {
-        $names = $this->permissionNamesFor($this->activePermissionTenant());
+        $this->showPermissions($this->permissionNamesFor($this->activePermissionTenant()));
+    }
+
+    /**
+     * Replaces the open tab's selections with another tenant's permissions.
+     * They are saved with the form.
+     */
+    public function copyPermissionsFrom(string $sourceTenantId): void
+    {
+        if (! static::permissionTenants()->has((int) $sourceTenantId) || $sourceTenantId === $this->activePermissionTenant()) {
+            return;
+        }
+
+        $this->rememberShownPermissions();
+        $this->showPermissions($this->permissionNamesFor($sourceTenantId));
+        $this->rememberShownPermissions();
+    }
+
+    /**
+     * Ticks the given permissions in the checkboxes of the open tab.
+     *
+     * @param  list<string>  $names
+     */
+    protected function showPermissions(array $names): void
+    {
         $allSelected = true;
 
         foreach ($this->permissionCheckboxLists() as $field) {

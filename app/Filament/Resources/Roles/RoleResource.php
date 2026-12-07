@@ -20,22 +20,29 @@ use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
+use Filament\Forms\Components\CheckboxList;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Panel;
 use Filament\Resources\Pages\Page;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Actions;
 use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Filament\Support\Enums\FontFamily;
 use Filament\Support\Enums\FontWeight;
+use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Collection;
 use Illuminate\Validation\Rules\Unique;
+use Livewire\Component as Livewire;
 use Override;
 
 class RoleResource extends Resource implements IndependentOfTenant
@@ -119,6 +126,7 @@ class RoleResource extends Resource implements IndependentOfTenant
                     ])
                     ->columnSpanFull(),
                 static::getPermissionTenantTabs(),
+                Actions::make([static::copyPermissionsAction()])->key('copyPermissionsActions')->columnSpanFull(),
                 static::getShieldFormComponents(),
             ]);
     }
@@ -144,6 +152,56 @@ class RoleResource extends Resource implements IndependentOfTenant
                 ->map(fn (string $name): Tab => Tab::make($name))
                 ->all())
             ->columnSpanFull();
+    }
+
+    /**
+     * Fills the open tenant tab with another tenant's permissions (ADR 0202).
+     */
+    public static function copyPermissionsAction(): Action
+    {
+        return Action::make('copyPermissions')
+            ->label('کپی دسترسی‌ها از شعبه‌ی دیگر')
+            ->icon(Heroicon::OutlinedDocumentDuplicate)
+            ->color('gray')
+            ->visible(fn (string $operation): bool => $operation !== 'view' && CreateRole::permissionTenants()->count() > 1)
+            ->modalHeading(fn (Page $livewire): string => 'کپی دسترسی‌ها به «'.CreateRole::permissionTenants()->get((int) $livewire->activePermissionTenant()).'»')
+            ->modalDescription('دسترسی‌های این تب با دسترسی‌های شعبه‌ی انتخاب‌شده جایگزین می‌شوند. برای ثبت، فرم را ذخیره کنید.')
+            ->modalSubmitActionLabel('کپی')
+            ->schema([
+                Select::make('source')
+                    ->label('شعبه‌ی مبدأ')
+                    ->options(fn (Page $livewire): array => CreateRole::permissionTenants()->except((int) $livewire->activePermissionTenant())->all())
+                    ->required(),
+            ])
+            ->action(fn (array $data, Page $livewire) => $livewire->copyPermissionsFrom((string) $data['source']));
+    }
+
+    /**
+     * Shield's version, without the form's actions (the copy button).
+     */
+    public static function toggleSelectAllViaEntities(Livewire $livewire, Set $set): void
+    {
+        $set('select_all', static::permissionCheckboxLists($livewire)
+            ->every(fn (CheckboxList $field): bool => count($field->getOptions()) === count(array_unique((array) $field->getState()))));
+    }
+
+    /**
+     * Shield's version, without the form's actions (the copy button).
+     */
+    public static function toggleEntitiesViaSelectAll(Livewire $livewire, Set $set, bool $state): void
+    {
+        static::permissionCheckboxLists($livewire)->each(fn (CheckboxList $field) => $state
+            ? $set($field->getName(), array_keys($field->getOptions()))
+            : $field->state([]));
+    }
+
+    /**
+     * @return Collection<int, CheckboxList>
+     */
+    private static function permissionCheckboxLists(Livewire $livewire): Collection
+    {
+        /** @phpstan-ignore-next-line */
+        return collect($livewire->form->getFlatComponents(withActions: false))->whereInstanceOf(CheckboxList::class)->values();
     }
 
     /**
