@@ -24,6 +24,7 @@ Defining scope of the redesign: which LMS features to keep, drop and add.
 - Real SMS provider driver (choose provider: Kavenegar / Ghasedak / …; credentials from the user).
 
 ## Done
+- 2026-12-07 — Optimized the cartable case page with a horizontal step progress bar (done / current / rejected), the case status and who it waits for, and a timeline for the history; the shared components also improve «همه‌ی پرونده‌ها» and the subject pages. Workflow tests: 70 passed; frontend build passed.
 - 2026-12-07 — Highlighted automatically populated values in the «تنظیم قرارداد» text preview.
 - 2026-12-07 — Removed the draft label and repeated title from the inline text preview in «تنظیم قرارداد».
 - 2026-12-07 — «تنظیم قرارداد» now updates its text preview as staff enter dates, amounts and custom terms.

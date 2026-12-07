@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\AllWorkflowCases\Schemas;
 
 use App\Filament\Resources\WorkflowCases\Schemas\WorkflowCaseInfolist;
+use App\Filament\Workflow\CaseSteps;
 use App\Models\WorkflowCase;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Section;
@@ -32,12 +33,7 @@ class AllWorkflowCaseInfolist
                             ->visible(fn (WorkflowCase $record): bool => $record->isInProgress()),
                         TextEntry::make('created_at')->label('شروع')->jalaliDateTime(),
                         TextEntry::make('finished_at')->label('پایان')->jalaliDateTime()->placeholder('—'),
-                        TextEntry::make('steps')
-                            ->label('مرحله‌ها')
-                            ->state(fn (WorkflowCase $record): string => collect($record->stepList())
-                                ->map(fn ($step, int $index): string => $record->isInProgress() && $index === $record->current_step ? "[{$step->name}]" : $step->name)
-                                ->implode(' ← '))
-                            ->columnSpanFull(),
+                        CaseSteps::make(),
                     ]),
                 ...WorkflowCaseInfolist::details(),
             ])

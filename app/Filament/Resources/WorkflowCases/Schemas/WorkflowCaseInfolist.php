@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\WorkflowCases\Schemas;
 
 use App\Filament\Workflow\CaseHistory;
+use App\Filament\Workflow\CaseSteps;
 use App\Models\WorkflowCase;
 use App\Workflow\WorkflowStepExtensions;
 use App\Workflow\WorkflowSubjects;
@@ -20,17 +21,17 @@ class WorkflowCaseInfolist
                     ->columns(4)
                     ->schema([
                         TextEntry::make('workflow_name')->label('فرایند'),
+                        TextEntry::make('status')->label('وضعیت')->badge(),
                         TextEntry::make('current_step')
                             ->label('مرحله‌ی فعلی')
                             ->state(fn (WorkflowCase $record): ?string => $record->currentStep()?->name),
-                        TextEntry::make('step_started_at')->label('رسیده در')->jalaliDateTime(),
+                        TextEntry::make('assignee')
+                            ->label('در انتظار')
+                            ->state(fn (WorkflowCase $record): ?string => $record->assigneeName())
+                            ->placeholder('—'),
+                        TextEntry::make('step_started_at')->label('رسیده در')->jalaliDateTime()->placeholder('—'),
                         TextEntry::make('claimedBy.name')->label('برداشته‌شده توسط')->placeholder('—'),
-                        TextEntry::make('steps')
-                            ->label('مرحله‌ها')
-                            ->state(fn (WorkflowCase $record): string => collect($record->stepList())
-                                ->map(fn ($step, int $index): string => $index === $record->current_step ? "[{$step->name}]" : $step->name)
-                                ->implode(' ← '))
-                            ->columnSpanFull(),
+                        CaseSteps::make(),
                     ]),
                 ...self::details(),
             ])
