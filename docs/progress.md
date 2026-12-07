@@ -24,6 +24,7 @@ Defining scope of the redesign: which LMS features to keep, drop and add.
 - Real SMS provider driver (choose provider: Kavenegar / Ghasedak / …; credentials from the user).
 
 ## Done
+- 2026-12-07 — Removed Shield’s tabs from the role form and «دسترسی‌های مستقیم». «دسترسی‌های سفارشی» and «صفحات» are now sections beside the resources. All 132 admin tests and the frontend build passed.
 - 2026-12-07 — Role page titles and breadcrumbs now show the role’s Persian label instead of its technical name.
 - 2026-12-07 — Turned the role form’s sticky save bar into a compact floating bar with a save hint, and added it to «دسترسی‌های مستقیم». Checked a rendered screenshot. The targeted tests and the frontend build passed.
 - 2026-12-07 — Super admins can take a role permission away from one account in one branch on «دسترسی‌های مستقیم» ([ADR 0203](decisions/0203-taking-role-permissions-from-an-account.md)). Unchecking a gray role permission saves a denial, and the permission appears crossed out. Applied the local migration. All 1004 tests, Pint and the frontend build passed.

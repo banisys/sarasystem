@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Users\Pages;
 
 use App\Filament\Resources\Users\UserResource;
+use App\Filament\Support\FlatShieldPermissionSections;
 use App\Models\Tenant;
 use App\Models\User;
 use BezhanSalleh\FilamentShield\Traits\HasShieldFormComponents;
@@ -25,6 +26,7 @@ use Spatie\Permission\Models\Permission;
 /** @extends EditRecord<User> */
 class EditUserPermissions extends EditRecord
 {
+    use FlatShieldPermissionSections;
     use HasShieldFormComponents {
         getCheckboxListFormComponent as private shieldCheckboxList;
         getResourceEntitiesSchema as private shieldResourceEntitiesSchema;
@@ -239,6 +241,14 @@ class EditUserPermissions extends EditRecord
                 ])
                 ->columnSpanFull(),
         ]);
+    }
+
+    /**
+     * The permissions without Shield's tabs (FlatShieldPermissionSections).
+     */
+    public static function getShieldFormComponents(): Component
+    {
+        return static::flatShieldPermissionSections();
     }
 
     /**

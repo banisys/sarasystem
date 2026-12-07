@@ -8,6 +8,7 @@ use App\Filament\Resources\Roles\Pages\CreateRole;
 use App\Filament\Resources\Roles\Pages\EditRole;
 use App\Filament\Resources\Roles\Pages\ListRoles;
 use App\Filament\Resources\Roles\Pages\ViewRole;
+use App\Filament\Support\FlatShieldPermissionSections;
 use App\Filament\Support\IndependentOfTenant;
 use App\Filament\Support\TextFilter;
 use App\Models\Role;
@@ -53,6 +54,7 @@ class RoleResource extends Resource implements IndependentOfTenant
     use Essentials\HasGlobalSearch;
     use Essentials\HasLabels;
     use Essentials\HasNavigation;
+    use FlatShieldPermissionSections;
     use HasShieldFormComponents {
         getCheckboxListFormComponent as private shieldCheckboxListFormComponent;
         getResourceEntitiesSchema as private shieldResourceEntitiesSchema;
@@ -139,6 +141,14 @@ class RoleResource extends Resource implements IndependentOfTenant
                     ])
                     ->columnSpanFull(),
             ]);
+    }
+
+    /**
+     * The permissions without Shield's tabs (FlatShieldPermissionSections).
+     */
+    public static function getShieldFormComponents(): Component
+    {
+        return static::flatShieldPermissionSections();
     }
 
     /**
