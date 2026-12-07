@@ -24,7 +24,7 @@ class AccessMapTest extends TestCase
     {
         parent::setUp();
 
-        $this->north = Tenant::factory()->create(['name' => 'شعبه شمال']);
+        $this->north = Tenant::factory()->create(['name' => 'شعبه شمال', 'is_primary' => true]);
         $this->west = Tenant::factory()->create(['name' => 'شعبه غرب']);
         $this->admin = User::factory()->superAdmin()->create();
     }
@@ -36,6 +36,11 @@ class AccessMapTest extends TestCase
 
         $this->actingAs($manager)->get("/cpadmin/{$this->north->slug}/access-map")->assertForbidden();
         $this->actingAs($this->admin)->get("/cpadmin/{$this->north->slug}/access-map")->assertOk();
+    }
+
+    public function test_it_opens_only_in_the_primary_tenant(): void
+    {
+        $this->actingAs($this->admin)->get("/cpadmin/{$this->west->slug}/access-map")->assertForbidden();
     }
 
     public function test_every_view_shows_users_with_their_roles_in_each_tenant(): void

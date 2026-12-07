@@ -9,6 +9,7 @@ use App\Models\Tenant;
 use App\Models\User;
 use BackedEnum;
 use BezhanSalleh\FilamentShield\Support\Utils;
+use Filament\Facades\Filament;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Database\Eloquent\Collection;
@@ -81,9 +82,14 @@ class AccessMap extends Page implements IndependentOfTenant
         return __('filament-shield::filament-shield.nav.group');
     }
 
+    /**
+     * Super admins only, and in the head office (primary tenant) only.
+     */
     public static function canAccess(): bool
     {
-        return (bool) auth()->user()?->isSuperAdmin();
+        $tenant = Filament::getTenant();
+
+        return $tenant instanceof Tenant && $tenant->is_primary && (bool) auth()->user()?->isSuperAdmin();
     }
 
     /**
