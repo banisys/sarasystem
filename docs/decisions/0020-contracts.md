@@ -71,7 +71,8 @@ The user chose:
   - A signature block under the text says how and when the contract was signed.
 - **Workflow steps** (`ContractStepExtension`, `extensions.contracts.prepare`):
   - A step can name contract types to prepare.
-  - Its assignee fills in each contract in the cartable («تنظیم قرارداد»). The dialog renders the text below its fields with the subject's data and updates it as staff change the terms. Missing or invalid inputs are blank until a valid value is entered. «ذخیره» saves the draft.
+  - Its assignee fills in each contract in the cartable («تنظیم قرارداد»). The dialog renders the text below its fields with the subject's data and updates it as staff change the terms. The contract type is named above the fields, so the inline preview omits the generated title and draft label. Missing or invalid inputs are blank until a valid value is entered. «ذخیره» saves the draft.
+  - The inline preview highlights populated tags from existing records or the system. Staff-entered terms use the normal text style.
   - The step can't be approved until each named contract is prepared.
   - When the applicant is accepted, the drafts move to the member, their tenant and user, and are issued.
 - **Permissions:**

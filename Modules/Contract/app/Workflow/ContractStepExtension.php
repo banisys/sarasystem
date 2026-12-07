@@ -132,11 +132,14 @@ class ContractStepExtension extends StepExtension
                                 ? $fields
                                 : [Text::make('این قرارداد صادر شده است: '.$contract->status->getLabel())]),
                             Section::make('متن قرارداد')
+                                ->description($editable ? 'مقادیر برجسته از اطلاعات سامانه پر شده‌اند.' : null)
                                 ->compact()
                                 ->columnSpanFull()
                                 ->schema([
                                     Html::make(fn (): HtmlString => ContractActions::html(
                                         $contracts->withPreviewTerms($contract, $type, $record->subject, self::previewTerms($fields)),
+                                        showHeading: false,
+                                        highlightAutomatic: true,
                                     )),
                                 ]),
                         ]);

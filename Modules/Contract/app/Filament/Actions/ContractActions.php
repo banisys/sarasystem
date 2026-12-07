@@ -226,9 +226,9 @@ class ContractActions
     /**
      * The contract's text and signature block, for a modal.
      */
-    public static function html(Contract $contract): HtmlString
+    public static function html(Contract $contract, bool $showHeading = true, bool $highlightAutomatic = false): HtmlString
     {
-        return new HtmlString('<div class="fi-prose" dir="rtl">'.app(ContractRenderer::class)->document($contract).'</div>');
+        return new HtmlString('<div class="fi-prose" dir="rtl">'.app(ContractRenderer::class)->document($contract, $showHeading, $highlightAutomatic).'</div>');
     }
 
     /**

@@ -9,6 +9,7 @@ use App\Support\PersianPdf;
 use Ariaieboy\Jalali\CalendarUtils;
 use Carbon\CarbonInterface;
 use Filament\Forms\Components\RichEditor\RichContentRenderer;
+use Illuminate\Support\HtmlString;
 use Modules\Contract\Enums\ContractKind;
 use Modules\Contract\Enums\SignedVia;
 use Modules\Contract\Models\Contract;
@@ -44,7 +45,7 @@ class ContractRenderer
     /**
      * The text: as issued, or (for a draft) from the type's current text.
      */
-    public function body(Contract $contract): string
+    public function body(Contract $contract, bool $highlightAutomatic = false): string
     {
         if ($contract->body !== null) {
             return $contract->body;
@@ -52,7 +53,7 @@ class ContractRenderer
 
         return RichContentRenderer::make($contract->contractType->body ?? '')
             ->plugins([new AdminRichEditorPlugin])
-            ->mergeTags($this->values($contract))
+            ->mergeTags($this->values($contract, $highlightAutomatic))
             ->toHtml();
     }
 
@@ -60,18 +61,20 @@ class ContractRenderer
      * The text, the signature block and, for a draft, a «پیش‌نویس» mark,
      * as one HTML fragment.
      */
-    public function document(Contract $contract): string
+    public function document(Contract $contract, bool $showHeading = true, bool $highlightAutomatic = false): string
     {
-        $title = e($contract->contractType->title);
+        $title = $showHeading ? '<h1 class="contract-title">'.e($contract->contractType->title).'</h1>' : '';
         $number = $contract->number === null ? '' : '<p class="contract-number">شماره: '.e($contract->number).'</p>';
         $parent = match (true) {
             $contract->parent === null => '',
             $contract->kind === ContractKind::Amendment => '<p class="contract-number">الحاقیه‌ی قرارداد '.e((string) $contract->parent->number).'</p>',
             default => '<p class="contract-number">در ادامه‌ی قرارداد '.e((string) $contract->parent->number).'</p>',
         };
-        $draft = $contract->isDraft() ? '<p class="contract-draft">پیش‌نویس</p>' : '';
+        $draft = $showHeading && $contract->isDraft() ? '<p class="contract-draft">پیش‌نویس</p>' : '';
 
-        return "{$draft}<h1 class=\"contract-title\">{$title}</h1>{$number}{$parent}<div class=\"contract-body\">{$this->body($contract)}</div>{$this->signatureBlock($contract)}";
+        $body = $this->body($contract, $highlightAutomatic);
+
+        return "{$draft}{$title}{$number}{$parent}<div class=\"contract-body\">{$body}</div>{$this->signatureBlock($contract)}";
     }
 
     /**
@@ -101,23 +104,19 @@ class ContractRenderer
      * Values of the type's merge tags; unknown ones are blanks to fill in
      * by hand.
      *
-     * @return array<string, string>
+     * @return array<string, string|HtmlString>
      */
-    public function values(Contract $contract): array
+    public function values(Contract $contract, bool $highlightAutomatic = false): array
     {
         $type = $contract->contractType;
         $record = $contract->contractable;
         $party = $contract->partyDescriptor();
 
-        $values = [
+        $automatic = [
             'contract_title' => $type->title,
             'contract_number' => $contract->number,
             'issued_on' => self::date($contract->issued_at ?? now()),
             'tenant_name' => $contract->tenant?->name,
-            'starts_on' => self::date($contract->starts_on),
-            'ends_on' => self::date($contract->ends_on),
-            'amount' => $contract->amount === null ? null : number_format($contract->amount),
-            'amount_words' => $contract->amount === null ? null : PersianNumberWords::convert($contract->amount).' ریال',
             'parent_number' => $contract->parent?->number,
             'parent_title' => $contract->parent?->contractType->title,
             'parent_starts_on' => self::date($contract->parent?->starts_on),
@@ -125,12 +124,31 @@ class ContractRenderer
             ...($record !== null && $party !== null ? $party->values($record) : []),
         ];
 
+        $terms = [
+            'starts_on' => self::date($contract->starts_on),
+            'ends_on' => self::date($contract->ends_on),
+            'amount' => $contract->amount === null ? null : number_format($contract->amount),
+            'amount_words' => $contract->amount === null ? null : PersianNumberWords::convert($contract->amount).' ریال',
+        ];
+
         foreach ($contract->answers ?? [] as $answer) {
-            $values[$answer['key']] = CustomField::fromArray($answer)->display($answer['value'] ?? null);
+            $terms[$answer['key']] = CustomField::fromArray($answer)->display($answer['value'] ?? null);
         }
 
+        $values = [...$automatic, ...$terms];
+
         return collect($type->mergeTags())
-            ->mapWithKeys(fn (string $label, string $key): array => [$key => filled($values[$key] ?? null) ? (string) $values[$key] : self::BLANK])
+            ->mapWithKeys(function (string $label, string $key) use ($values, $terms, $highlightAutomatic): array {
+                $value = $values[$key] ?? null;
+
+                if (blank($value)) {
+                    return [$key => self::BLANK];
+                }
+
+                return [$key => $highlightAutomatic && ! array_key_exists($key, $terms)
+                    ? new HtmlString('<mark class="contract-auto-value">'.e((string) $value).'</mark>')
+                    : (string) $value];
+            })
             ->all();
     }
 
