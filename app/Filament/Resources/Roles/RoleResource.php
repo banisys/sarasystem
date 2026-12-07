@@ -84,6 +84,14 @@ class RoleResource extends Resource implements IndependentOfTenant
         return collect(static::$headerActionFactories)->flatMap(fn (Closure $callback): iterable => $callback())->values()->all();
     }
 
+    /**
+     * Page titles and breadcrumbs show the role's Persian label, not its key.
+     */
+    public static function getRecordTitle(?Model $record): ?string
+    {
+        return $record instanceof Role ? $record->display_name : null;
+    }
+
     #[Override]
     public static function form(Schema $schema): Schema
     {

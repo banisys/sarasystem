@@ -66,4 +66,15 @@ class RoleLabelTest extends TestCase
 
         Livewire::test(ListUsers::class)->assertSee('معلم');
     }
+
+    public function test_the_edit_page_title_uses_the_role_label(): void
+    {
+        $tenant = Tenant::factory()->create();
+        $role = Role::create(['name' => 'teacher', 'label' => 'معلم']);
+        $this->actingInPanel(User::factory()->superAdmin()->create(), $tenant);
+
+        Livewire::test(EditRole::class, ['record' => $role->getRouteKey()])
+            ->assertSee('ویرایش معلم')
+            ->assertDontSee('ویرایش teacher');
+    }
 }
