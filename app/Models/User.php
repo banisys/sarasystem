@@ -35,7 +35,14 @@ use Spatie\Permission\Traits\HasRoles;
 class User extends Authenticatable implements FilamentUser, HasTenants
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, HasRoles, Notifiable;
+    use HasFactory, Notifiable;
+
+    use HasRoles {
+        getPermissionsViaRoles as private spatiePermissionsViaRoles;
+    }
+
+    /** @var array<int, list<int>> tenant id => ids of the role permissions denied there (ADR 0203) */
+    private array $deniedPermissionIdsByTenant = [];
 
     /**
      * The users this user is a parent or guardian of (ADR 0027).
@@ -65,6 +72,64 @@ class User extends Authenticatable implements FilamentUser, HasTenants
     protected function hasPermissionViaRole(Permission $permission): bool
     {
         return $this->getPermissionsViaRoles()->contains(fn (Model $granted): bool => $granted->getKey() === $permission->getKey());
+    }
+
+    /**
+     * The permissions the user's roles give in the current tenant, without
+     * those taken away from this account there (ADR 0203).
+     */
+    public function getPermissionsViaRoles(): SupportCollection
+    {
+        $denied = $this->deniedPermissionIds();
+
+        return $this->permissionsGrantedByRoles()
+            ->reject(fn (Model $permission): bool => in_array($permission->getKey(), $denied, true))
+            ->values();
+    }
+
+    /**
+     * Everything the user's roles give in the current tenant, denials included.
+     */
+    public function permissionsGrantedByRoles(): SupportCollection
+    {
+        return $this->spatiePermissionsViaRoles();
+    }
+
+    /**
+     * Ids of the role permissions taken away from this account in the current tenant.
+     *
+     * @return list<int>
+     */
+    public function deniedPermissionIds(): array
+    {
+        $tenantId = getPermissionsTeamId();
+
+        if ($tenantId === null) {
+            return [];
+        }
+
+        return $this->deniedPermissionIdsByTenant[(int) $tenantId] ??= DB::table('user_permission_denials')
+            ->where('user_id', $this->getKey())
+            ->where('tenant_id', $tenantId)
+            ->pluck('permission_id')->map(fn (mixed $id): int => (int) $id)->all();
+    }
+
+    /**
+     * Replaces the role permissions taken away from this account in the current tenant.
+     *
+     * @param  iterable<int>  $permissionIds
+     */
+    public function syncDeniedPermissions(iterable $permissionIds): void
+    {
+        $tenantId = getPermissionsTeamId();
+        $now = now();
+
+        DB::table('user_permission_denials')->where('user_id', $this->getKey())->where('tenant_id', $tenantId)->delete();
+        DB::table('user_permission_denials')->insert(collect($permissionIds)->unique()->map(fn (int $id): array => [
+            'user_id' => $this->getKey(), 'permission_id' => $id, 'tenant_id' => $tenantId, 'created_at' => $now, 'updated_at' => $now,
+        ])->values()->all());
+
+        $this->deniedPermissionIdsByTenant = [];
     }
 
     /**

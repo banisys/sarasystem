@@ -559,3 +559,15 @@ html.dark .fi-ta-ctn .table-row-pinned {
 html.dark .direct-permissions input[type='checkbox'].fi-checkbox-input:checked:not(:disabled) {
     background-color: var(--danger-500);
 }
+
+/* Role permissions on «دسترسی‌های مستقیم» (ADR 0203): gray when ticked, crossed out when taken away. */
+.direct-permissions .fi-fo-checkbox-list-option:has(.role-permission) {
+    & input[type='checkbox'].fi-checkbox-input:checked {
+        background-color: var(--gray-500);
+    }
+
+    &:has(input[type='checkbox']:not(:checked)) .role-permission {
+        text-decoration: line-through;
+        color: var(--danger-600);
+    }
+}

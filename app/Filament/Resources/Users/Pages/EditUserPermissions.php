@@ -6,23 +6,19 @@ use App\Filament\Resources\Users\UserResource;
 use App\Models\Tenant;
 use App\Models\User;
 use BezhanSalleh\FilamentShield\Traits\HasShieldFormComponents;
-use Filament\Actions\Action;
 use Filament\Forms\Components\CheckboxList;
 use Filament\Resources\Pages\EditRecord;
 use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
-use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 use Illuminate\Support\HtmlString;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Url;
-use Livewire\Component as Livewire;
 use Override;
 use Spatie\Permission\Models\Permission;
 
@@ -77,15 +73,16 @@ class EditUserPermissions extends EditRecord
     }
 
     /**
-     * The direct grants selected in the open tab: its unsaved changes, or the
-     * account's saved direct grants in that branch.
+     * The ticks in the open tab: its unsaved changes, or the account's
+     * direct grants and the role permissions not taken away (ADR 0203).
      *
      * @return list<string>
      */
     #[Computed]
-    public function directPermissionNames(): array
+    public function shownPermissionNames(): array
     {
-        return $this->branchPermissions[$this->permissionBranchSlug] ?? $this->savedDirectPermissionNames;
+        return $this->branchPermissions[$this->permissionBranchSlug]
+            ?? array_values(array_diff(array_unique([...$this->savedDirectPermissionNames, ...$this->allRolePermissionNames]), $this->deniedPermissionNames));
     }
 
     /** @return list<string> */
@@ -97,34 +94,43 @@ class EditUserPermissions extends EditRecord
     }
 
     /**
-     * Permissions the account has in the open tab's branch only through its
-     * roles there. They are shown ticked and locked; roles are edited in the role form.
+     * Everything the account's roles give in the open tab's branch,
+     * including what was taken away.
+     *
+     * @return list<string>
+     */
+    #[Computed]
+    public function allRolePermissionNames(): array
+    {
+        $user = $this->getRecord();
+
+        try {
+            return $this->permissionBranch->execute(fn (): array => $user->unsetRelation('roles')->permissionsGrantedByRoles()
+                ->where('guard_name', 'web')->pluck('name')->unique()->values()->all());
+        } finally {
+            $user->unsetRelation('roles');
+        }
+    }
+
+    /**
+     * Role permissions that aren't also direct grants: gray when ticked,
+     * crossed out when unticked (taken away).
      *
      * @return list<string>
      */
     #[Computed]
     public function rolePermissionNames(): array
     {
-        $user = $this->getRecord();
-
-        try {
-            $names = $this->permissionBranch->execute(fn (): array => $user->unsetRelation('roles')->getPermissionsViaRoles()
-                ->where('guard_name', 'web')->pluck('name')->unique()->values()->all());
-        } finally {
-            $user->unsetRelation('roles');
-        }
-
-        return array_values(array_diff($names, $this->savedDirectPermissionNames));
+        return array_values(array_diff($this->allRolePermissionNames, $this->savedDirectPermissionNames));
     }
 
-    /**
-     * The ticks shown in the open tab: direct grants and role permissions.
-     *
-     * @return list<string>
-     */
-    public function shownPermissionNames(): array
+    /** @return list<string> */
+    #[Computed]
+    public function deniedPermissionNames(): array
     {
-        return array_values(array_unique([...$this->directPermissionNames, ...$this->rolePermissionNames]));
+        $ids = $this->permissionBranch->execute(fn (): array => $this->getRecord()->deniedPermissionIds());
+
+        return Permission::query()->whereKey($ids)->pluck('name')->all();
     }
 
     public function updatingPermissionBranchSlug(?string $slug): void
@@ -136,12 +142,12 @@ class EditUserPermissions extends EditRecord
 
     public function updatedPermissionBranchSlug(): void
     {
-        unset($this->permissionBranch, $this->directPermissionNames, $this->savedDirectPermissionNames, $this->rolePermissionNames);
+        $this->forgetBranchState();
         $allSelected = true;
 
         foreach ($this->permissionCheckboxLists() as $field) {
             $options = array_keys($field->getOptions());
-            $selected = array_values(array_intersect($options, $this->shownPermissionNames()));
+            $selected = array_values(array_intersect($options, $this->shownPermissionNames));
             $field->state($selected);
             $allSelected = $allSelected && count($selected) === count($options);
         }
@@ -156,8 +162,12 @@ class EditUserPermissions extends EditRecord
     {
         $this->branchPermissions[$this->permissionBranchSlug] = $this->permissionCheckboxLists()
             ->flatMap(fn (CheckboxList $field): array => array_values(array_intersect(array_keys($field->getOptions()), (array) $field->getState())))
-            ->diff($this->rolePermissionNames)
             ->unique()->values()->all();
+    }
+
+    private function forgetBranchState(): void
+    {
+        unset($this->permissionBranch, $this->shownPermissionNames, $this->savedDirectPermissionNames, $this->allRolePermissionNames, $this->rolePermissionNames, $this->deniedPermissionNames);
     }
 
     /**
@@ -202,8 +212,9 @@ class EditUserPermissions extends EditRecord
                 // Direct grants are ticked in red (theme.css), role permissions in gray.
                 ->extraAttributes(['class' => 'direct-permissions'])
                 ->description(new HtmlString(
-                    '<span style="display:inline-flex;align-items:center;gap:.4rem;margin-inline-end:1rem"><span style="width:.9rem;height:.9rem;border-radius:.25rem;background:var(--danger-600)"></span>دسترسی مستقیم (قابل تغییر)</span>'
-                    .'<span style="display:inline-flex;align-items:center;gap:.4rem"><span style="width:.9rem;height:.9rem;border-radius:.25rem;background:var(--gray-500)"></span>از نقش‌های کاربر در این شعبه (در فرم نقش تغییر می‌کند)</span>'
+                    '<span style="display:inline-flex;align-items:center;gap:.4rem;margin-inline-end:1rem"><span style="width:.9rem;height:.9rem;border-radius:.25rem;background:var(--danger-600)"></span>دسترسی مستقیم</span>'
+                    .'<span style="display:inline-flex;align-items:center;gap:.4rem;margin-inline-end:1rem"><span style="width:.9rem;height:.9rem;border-radius:.25rem;background:var(--gray-500)"></span>از نقش‌های کاربر در این شعبه</span>'
+                    .'<span style="display:inline-flex;align-items:center;gap:.4rem"><s>نمایش</s> دسترسی نقش که از این کاربر گرفته شده</span>'
                 ))
                 ->schema([
                     Tabs::make('permissionBranches')
@@ -234,14 +245,22 @@ class EditUserPermissions extends EditRecord
     {
         $registered = once(fn (): array => Permission::query()->where('guard_name', 'web')->pluck('name')->flip()->all());
 
+        $available = array_intersect_key($options, $registered);
+
         /** @var CheckboxList $field */
-        $field = static::shieldCheckboxList($name, array_intersect_key($options, $registered), $searchable, $columns, $columnSpan);
+        $field = static::shieldCheckboxList($name, $available, $searchable, $columns, $columnSpan);
 
         // Sent with the next request instead of on every click, as in the role form.
-        // Role permissions are ticked but locked (gray); only direct grants are editable.
+        // Role permissions are marked so theme.css shows them gray, or crossed out when taken away.
         return $field->live(false)
-            ->disableOptionWhen(fn (string $value, mixed $livewire): bool => $livewire instanceof self && in_array($value, $livewire->rolePermissionNames, true))
-            ->in(fn (CheckboxList $component): array => array_keys($component->getOptions()));
+            ->allowHtml()
+            ->options(fn (mixed $livewire): array => collect($available)
+                ->map(fn (string $label, string $value): HtmlString => new HtmlString(
+                    $livewire instanceof self && in_array($value, $livewire->rolePermissionNames, true)
+                        ? '<span class="role-permission" title="از نقش‌های کاربر">'.e($label).'</span>'
+                        : e($label)
+                ))
+                ->all());
     }
 
     public static function setPermissionStateForRecordPermissions(Component $component, string $operation, array $permissions, ?Model $record): void
@@ -249,38 +268,8 @@ class EditUserPermissions extends EditRecord
         $page = $component->getLivewire();
 
         if ($page instanceof self && $record instanceof User && $component->isVisible()) {
-            $component->state(array_values(array_intersect(array_keys($permissions), $page->shownPermissionNames())));
+            $component->state(array_values(array_intersect(array_keys($permissions), $page->shownPermissionNames)));
         }
-    }
-
-    /**
-     * Shield's «انتخاب همه / لغو انتخاب همه», keeping the locked role permissions ticked.
-     */
-    public static function bulkToggleableAction(Action $action, Component $component, Livewire $livewire, Set $set, bool $resetState = false): void
-    {
-        $action
-            ->livewireClickHandlerEnabled(true)
-            ->action(function () use ($component, $livewire, $set, $resetState): void {
-                $options = array_keys($component->getOptions());
-                /** @phpstan-ignore-next-line */
-                $component->state($resetState ? array_values(array_intersect($options, $livewire->rolePermissionNames)) : $options);
-                static::toggleSelectAllViaEntities($livewire, $set);
-            });
-    }
-
-    /**
-     * Shield's «انتخاب همه» toggle, keeping the locked role permissions ticked.
-     */
-    public static function toggleEntitiesViaSelectAll(Livewire $livewire, Set $set, bool $state): void
-    {
-        /** @phpstan-ignore-next-line */
-        collect($livewire->form->getFlatComponents(withActions: false))
-            ->whereInstanceOf(CheckboxList::class)
-            ->each(function (CheckboxList $field) use ($livewire, $set, $state): void {
-                $options = array_keys($field->getOptions());
-                /** @phpstan-ignore-next-line */
-                $set($field->getName(), $state ? $options : array_values(array_intersect($options, $livewire->rolePermissionNames)));
-            });
     }
 
     #[Override]
@@ -290,8 +279,9 @@ class EditUserPermissions extends EditRecord
     }
 
     /**
-     * Saves the direct grants of every branch whose tab was opened. Grants
-     * outside the form's catalog stay as they are.
+     * Saves every branch whose tab was opened (ADR 0203). A ticked permission
+     * the roles don't give becomes a direct grant; an unticked role permission
+     * is taken away from the account. Grants outside the form's catalog stay.
      */
     #[Override]
     protected function handleRecordUpdate(Model $record, array $data): Model
@@ -306,17 +296,24 @@ class EditUserPermissions extends EditRecord
             $branch = Tenant::query()->active()->where('slug', $slug)->first();
 
             $branch?->execute(function () use ($user, $editable, $names): void {
-                $retained = $user->unsetRelation('permissions')->permissions()
-                    ->where(fn (Builder $query): Builder => $query->where('guard_name', '!=', 'web')->orWhereNotIn('name', $editable))
-                    ->get();
-                $granted = Permission::query()->where('guard_name', 'web')->whereIn('name', $editable->intersect($names))->get();
+                $selected = $editable->intersect($names);
+                $fromRoles = $user->unsetRelation('roles')->permissionsGrantedByRoles()->where('guard_name', 'web')->pluck('name');
+                $current = $user->unsetRelation('permissions')->permissions()->get();
 
+                $retained = $current->filter(fn (Permission $permission): bool => $permission->guard_name !== 'web' || ! $editable->contains($permission->name));
+                // Kept: direct grants still ticked, even when a role also gives them.
+                $directNames = $selected->diff($fromRoles)->merge($current->pluck('name')->intersect($selected));
+                $granted = Permission::query()->where('guard_name', 'web')->whereIn('name', $directNames)->get();
                 $user->syncPermissions($retained->concat($granted));
+
+                $denied = Permission::query()->where('guard_name', 'web')->whereIn('name', $fromRoles->intersect($editable)->diff($selected))->pluck('id');
+                $user->syncDeniedPermissions($denied->map(fn (mixed $id): int => (int) $id));
+                $user->unsetRelation('roles')->unsetRelation('permissions');
             });
         }
 
-        $user->unsetRelation('permissions');
-        unset($this->directPermissionNames, $this->savedDirectPermissionNames, $this->rolePermissionNames);
+        $this->branchPermissions = [];
+        $this->forgetBranchState();
 
         return $user;
     }

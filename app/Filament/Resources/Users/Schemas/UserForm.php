@@ -127,6 +127,7 @@ class UserForm
 
                 if ($roles->isEmpty()) {
                     $record->syncPermissions([]);
+                    $record->syncDeniedPermissions([]);
                 }
             })
             ->required(fn (string $operation): bool => $operation === 'create')

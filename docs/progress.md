@@ -24,6 +24,7 @@ Defining scope of the redesign: which LMS features to keep, drop and add.
 - Real SMS provider driver (choose provider: Kavenegar / Ghasedak / …; credentials from the user).
 
 ## Done
+- 2026-12-07 — Super admins can take a role permission away from one account in one branch on «دسترسی‌های مستقیم» ([ADR 0203](decisions/0203-taking-role-permissions-from-an-account.md)). Unchecking a gray role permission saves a denial, and the permission appears crossed out. Applied the local migration. All 1004 tests, Pint and the frontend build passed.
 - 2026-12-07 — «دسترسی‌های مستقیم» now shows the account’s role permissions in the branch as locked gray ticks, next to direct grants in red, with a legend ([ADR 0196](decisions/0196-direct-user-permissions.md#update-2026-12-07)). Checked a rendered screenshot. All 129 admin tests and Pint passed.
 - 2026-12-07 — Replaced the «تغییر شعبهٔ دسترسی» button on «دسترسی‌های مستقیم» with branch tabs ([ADR 0197](decisions/0197-cross-branch-direct-permissions.md#update-2026-12-07)). The open tab stays in the URL, and one save stores the changes for every opened branch. All 8 direct-permission tests and Pint passed.
 - 2026-12-07 — Matched the «دسترسی‌های مستقیم» page to the role form. It now has a «دسترسی‌ها» section and a user-specific «انتخاب همه» hint, shows no model paths, and does not send a request for each checkbox. All 7 direct-permission tests and Pint passed.

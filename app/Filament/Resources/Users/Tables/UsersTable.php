@@ -245,6 +245,7 @@ class UsersTable
                 $tenant->execute(function () use ($record): void {
                     $record->roles()->detach();
                     $record->syncPermissions([]);
+                    $record->syncDeniedPermissions([]);
                 });
             });
     }

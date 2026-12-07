@@ -17,6 +17,7 @@ Domain terms used in this project. Include the Persian term when the UI or users
 | Tenant | مدرسه / شعبه / واحد | One organizational unit of the installation: a school, a branch or a department ([ADR 0002](decisions/0002-tenancy-model.md)). The UI label is configurable per installation. Head office is a tenant too. Replaces LMS's instance + school. |
 | Default role | نقش پیش‌فرض | One of the nine global roles every installation starts with, whatever the organization is (`org_admin`, `tenant_manager`, `education_officer`, `registrar`, `finance_officer`, `instructor`, `learner`, guardian, `staff`). Fixed key, changeable label and permissions; can't be deleted ([ADR 0039](decisions/0039-default-roles.md)). |
 | Direct permission | دسترسی مستقیم | A permission granted to one account in a specific branch, in addition to the permissions from its roles ([ADR 0196](decisions/0196-direct-user-permissions.md)). |
+| Taken-away permission | دسترسی گرفته‌شده | A role permission denied to one account in one branch, without changing the role ([ADR 0203](decisions/0203-taking-role-permissions-from-an-account.md)). |
 | Instance | | (legacy LMS) A site in LMS's multi-site setup. Each school branch is one instance; most data has `instance_id`. Maps to Tenant. |
 | School | مدرسه | (legacy LMS) `schl_schools`, tied to an instance. In SaraSystem a school is simply a Tenant. |
 | Academic year | سال تحصیلی | `schl_years`, from about 1 Shahrivar to 31 Mordad. Most operational data is year-scoped. |

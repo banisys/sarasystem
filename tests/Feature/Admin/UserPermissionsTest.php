@@ -198,6 +198,56 @@ class UserPermissionsTest extends TestCase
         $this->assertSame([$targetPermission->name], $this->directPermissionsIn($user, $target));
     }
 
+    public function test_a_role_permission_can_be_taken_away_from_one_account_in_one_branch(): void
+    {
+        $tenant = Tenant::factory()->create();
+        $other = Tenant::factory()->create();
+        $this->roleWithPermissions('teacher', ['ViewAny:User', 'View:User']);
+        $user = User::factory()->create();
+        $peer = User::factory()->create();
+        foreach ([$user, $peer] as $member) {
+            $this->grantRole($member, $tenant, 'teacher');
+            $this->grantRole($member, $other, 'teacher');
+        }
+        $this->actingInPanel(User::factory()->superAdmin()->create(), $tenant);
+
+        Livewire::test(EditUserPermissions::class, ['record' => $user->id])
+            ->assertSchemaStateSet([UserResource::class => ['ViewAny:User', 'View:User']])
+            ->fillForm([UserResource::class => ['View:User']])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $can = fn (User $member, Tenant $branch): bool => $branch->execute(fn (): bool => User::query()->findOrFail($member->id)->can('ViewAny:User'));
+        $this->assertFalse($can($user, $tenant));
+        $this->assertTrue($can($user, $other), 'Only the branch edited loses the permission.');
+        $this->assertTrue($can($peer, $tenant), 'The role itself is unchanged.');
+        $this->assertSame([], $this->directPermissionsIn($user, $tenant), 'Taking away is not a direct grant.');
+
+        Livewire::test(EditUserPermissions::class, ['record' => $user->id])
+            ->assertSchemaStateSet([UserResource::class => ['View:User']])
+            ->fillForm([UserResource::class => ['ViewAny:User', 'View:User']])
+            ->call('save');
+
+        $this->assertTrue($can($user, $tenant), 'Ticking it again gives it back.');
+        $this->assertSame([], $this->directPermissionsIn($user, $tenant));
+    }
+
+    public function test_removing_a_branch_membership_clears_its_taken_away_permissions(): void
+    {
+        $tenant = Tenant::factory()->create();
+        $this->roleWithPermissions('teacher', ['ViewAny:User']);
+        $user = User::factory()->create();
+        $this->grantRole($user, $tenant, 'teacher');
+        $tenant->execute(fn () => $user->syncDeniedPermissions([Permission::findOrCreate('ViewAny:User', 'web')->id]));
+        $this->actingInPanel(User::factory()->superAdmin()->create(), $tenant);
+
+        Livewire::test(ListUsers::class)
+            ->callAction(TestAction::make('removeFromTenant')->table($user))
+            ->assertHasNoActionErrors();
+
+        $this->assertDatabaseMissing('user_permission_denials', ['user_id' => $user->id]);
+    }
+
     /** @return list<string> */
     private function directPermissionsIn(User $user, Tenant $tenant): array
     {
