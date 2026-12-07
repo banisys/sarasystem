@@ -35,7 +35,10 @@ class AccessMapTest extends TestCase
         $this->makeStaff($manager, $this->north);
 
         $this->actingAs($manager)->get("/cpadmin/{$this->north->slug}/access-map")->assertForbidden();
-        $this->actingAs($this->admin)->get("/cpadmin/{$this->north->slug}/access-map")->assertOk();
+        $this->actingAs($this->admin)->get("/cpadmin/{$this->north->slug}/access-map")
+            ->assertOk()
+            ->assertSeeInOrder(['class="fi-tenant-menu-trigger-tenant-name"', $this->north->name], escape: false)
+            ->assertDontSee('مستقل از شعبه');
     }
 
     public function test_it_opens_only_in_the_primary_tenant(): void

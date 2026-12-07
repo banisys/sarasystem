@@ -6,12 +6,13 @@ namespace App\Filament\Resources\Roles\Pages;
 
 use App\Filament\Resources\Roles\Pages\Concerns\EditsPermissionsByTenant;
 use App\Filament\Resources\Roles\RoleResource;
+use App\Filament\Support\IndependentOfTenant;
 use App\Models\Role;
 use Filament\Resources\Pages\EditRecord;
 use Illuminate\Support\Arr;
 use Override;
 
-class EditRole extends EditRecord
+class EditRole extends EditRecord implements IndependentOfTenant
 {
     use EditsPermissionsByTenant;
 

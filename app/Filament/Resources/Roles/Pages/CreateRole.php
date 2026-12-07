@@ -6,12 +6,13 @@ namespace App\Filament\Resources\Roles\Pages;
 
 use App\Filament\Resources\Roles\Pages\Concerns\EditsPermissionsByTenant;
 use App\Filament\Resources\Roles\RoleResource;
+use App\Filament\Support\IndependentOfTenant;
 use App\Models\Role;
 use Filament\Resources\Pages\CreateRecord;
 use Illuminate\Support\Arr;
 use Override;
 
-class CreateRole extends CreateRecord
+class CreateRole extends CreateRecord implements IndependentOfTenant
 {
     use EditsPermissionsByTenant;
 

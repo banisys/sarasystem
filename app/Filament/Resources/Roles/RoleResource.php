@@ -10,7 +10,6 @@ use App\Filament\Resources\Roles\Pages\EditRole;
 use App\Filament\Resources\Roles\Pages\ListRoles;
 use App\Filament\Resources\Roles\Pages\ViewRole;
 use App\Filament\Support\FlatShieldPermissionSections;
-use App\Filament\Support\IndependentOfTenant;
 use App\Filament\Support\TextFilter;
 use App\Models\Role;
 use BezhanSalleh\FilamentShield\FilamentShieldPlugin;
@@ -52,7 +51,7 @@ use Override;
  * Roles are organization-wide, so they are managed in the head office's
  * panel only, like other organization-wide definitions.
  */
-class RoleResource extends Resource implements IndependentOfTenant
+class RoleResource extends Resource
 {
     use Essentials\BelongsToParent;
     use Essentials\BelongsToTenant;

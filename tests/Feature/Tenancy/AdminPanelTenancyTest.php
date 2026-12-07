@@ -62,8 +62,15 @@ class AdminPanelTenancyTest extends TestCase
         $admin = User::factory()->superAdmin()->create();
         $this->grantRole(User::factory()->create(), $branch, 'teacher');
 
-        $this->actingAs($admin)->get("/cpadmin/{$primary->slug}/shield/roles")->assertOk()->assertSee('Teacher');
-        $this->actingAs($admin)->get("/cpadmin/{$primary->slug}/shield/roles/create")->assertOk();
+        $this->actingAs($admin)->get("/cpadmin/{$primary->slug}/shield/roles")
+            ->assertOk()
+            ->assertSee('Teacher')
+            ->assertSeeInOrder(['class="fi-tenant-menu-trigger-tenant-name"', $primary->name], escape: false)
+            ->assertDontSee('مستقل از شعبه');
+        $this->actingAs($admin)->get("/cpadmin/{$primary->slug}/shield/roles/create")
+            ->assertOk()
+            ->assertSeeHtml('class="fi-tenant-menu-trigger"')
+            ->assertSee('مستقل از شعبه');
         $this->actingAs($admin)->get("/cpadmin/{$branch->slug}/shield/roles")->assertForbidden();
         $this->actingAs($admin)->get("/cpadmin/{$branch->slug}/shield/roles/create")->assertForbidden();
     }

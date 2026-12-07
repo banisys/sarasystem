@@ -12,11 +12,13 @@ Some admin pages show installation-wide data even though their URLs contain a te
 - Mark independent resources and standalone pages explicitly — makes the display scope part of their declaration and covers their resource pages automatically.
 
 ## Decision
-Resources and standalone pages with installation-wide data implement [IndependentOfTenant](../../app/Filament/Support/IndependentOfTenant.php). Initially these are tenants, roles and the access map. [PanelPageContext](../../app/Filament/Support/PanelPageContext.php) resolves the current page or its resource, including the original page during Livewire requests.
+Resources and pages opt in to the independent label with [IndependentOfTenant](../../app/Filament/Support/IndependentOfTenant.php). Mark a resource when all its pages use the label, or mark individual pages when their labels differ. [PanelPageContext](../../app/Filament/Support/PanelPageContext.php) resolves the current page or its resource, including the original page during Livewire requests.
 
-The [tenant-menu view override](../../resources/views/vendor/filament-panels/components/tenant-menu.blade.php) displays «مستقل از شعبه» and a globe in the trigger on those pages, including its collapsed-sidebar tooltip. The native dropdown still lists tenants by their real names and supports switching. Other pages retain the current tenant's name and avatar. Primary-tenant-only resources remain tenant-dependent.
+The [tenant-menu view override](../../resources/views/vendor/filament-panels/components/tenant-menu.blade.php) displays «مستقل از شعبه» and a globe in the trigger on marked pages, including its collapsed-sidebar tooltip. The native dropdown lists tenants by their real names and supports switching. Other pages show the current tenant's name and avatar.
+
+The access map and role list use the standard switcher with the current tenant's name, like the document types list. The role create, edit and view pages continue to show the independent label.
 
 ## Consequences
 - This marker changes presentation only; it does not change queries, authorization, the current tenant or URLs.
-- New global resources/pages must opt in with the interface.
+- Pages that display the independent label opt in with the interface.
 - The overridden view is based on Filament 5.10.3. Compare it with the upstream tenant-menu component on Filament upgrades to retain menu improvements.
