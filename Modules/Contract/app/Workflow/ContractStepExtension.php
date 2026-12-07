@@ -132,7 +132,7 @@ class ContractStepExtension extends StepExtension
                                 ? $fields
                                 : [Text::make('این قرارداد صادر شده است: '.$contract->status->getLabel())]),
                             Section::make('متن قرارداد')
-                                ->description($editable ? 'مقادیر برجسته از اطلاعات سامانه پر شده‌اند.' : null)
+                                ->description($editable ? 'خط نقطه‌چین یعنی مقدار از اطلاعات سامانه آمده است، مثل نام و کد ملی. مقادیری مثل مبلغ و تاریخ شروع را در فیلدهای بالا وارد کنید.' : null)
                                 ->compact()
                                 ->columnSpanFull()
                                 ->schema([

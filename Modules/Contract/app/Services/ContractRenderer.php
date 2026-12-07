@@ -146,7 +146,7 @@ class ContractRenderer
                 }
 
                 return [$key => $highlightAutomatic && ! array_key_exists($key, $terms)
-                    ? new HtmlString('<mark class="contract-auto-value">'.e((string) $value).'</mark>')
+                    ? new HtmlString('<span class="contract-auto-value" style="text-decoration: underline dotted; text-underline-offset: 0.2em;">'.e((string) $value).'</span>')
                     : (string) $value];
             })
             ->all();

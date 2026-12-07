@@ -154,7 +154,7 @@ class ContractWorkflowTest extends TestCase
         $page = Livewire::test(ViewWorkflowCase::class, ['record' => $case->getRouteKey()])
             ->mountAction('prepareContracts')
             ->assertMountedActionModalSeeHtml([
-                '<mark class="contract-auto-value">'.e($case->subject->fullName()).'</mark>',
+                '<span class="contract-auto-value" style="text-decoration: underline dotted; text-underline-offset: 0.2em;">'.e($case->subject->fullName()).'</span>',
                 '<span data-type="mergeTag" data-id="amount">..................</span>',
             ]);
 
