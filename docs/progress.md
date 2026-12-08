@@ -24,6 +24,7 @@ Defining scope of the redesign: which LMS features to keep, drop and add.
 - Real SMS provider driver (choose provider: Kavenegar / Ghasedak / …; credentials from the user).
 
 ## Done
+- 2026-12-08 — Added employee row actions that open «اطلاعات» and the available employee detail tabs directly ([ADR 0209](decisions/0209-employee-tab-actions.md)).
 - 2026-12-08 — Unified «همه‌ی پرونده‌ها» across branches where the user may list cases, with case details and flowcharts opening in the owner branch ([ADR 0208](decisions/0208-all-workflow-cases-across-branches.md)).
 - 2026-12-08 — Unified «کارتابل من» across accessible branches, including its count and follow-up cases. Each row opens the case in the branch of its current step ([ADR 0207](decisions/0207-cartable-across-branches.md)).
 - 2026-12-08 — Added optional workflow step deadlines and overdue follow-up for a role or person in the step's branch, with a bell notification and a read-only cartable entry ([ADR 0205](decisions/0205-workflow-step-deadlines.md)). Applied the local migration, checked the form in the browser, and passed all 1019 tests.

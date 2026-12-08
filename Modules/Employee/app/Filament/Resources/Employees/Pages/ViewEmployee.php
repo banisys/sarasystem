@@ -10,6 +10,8 @@ use Modules\Employee\Models\Employee;
 
 class ViewEmployee extends ViewRecord
 {
+    public const INFORMATION_TAB_LABEL = 'اطلاعات';
+
     protected static string $resource = EmployeeResource::class;
 
     public function getTitle(): string
@@ -30,7 +32,7 @@ class ViewEmployee extends ViewRecord
 
     public function getContentTabLabel(): ?string
     {
-        return 'اطلاعات';
+        return self::INFORMATION_TAB_LABEL;
     }
 
     protected function getHeaderActions(): array

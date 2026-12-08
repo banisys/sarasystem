@@ -78,6 +78,27 @@ class ContractsTabTest extends TestCase
             ->assertSee('قراردادها');
     }
 
+    public function test_employee_rows_link_to_their_viewable_tabs_in_the_current_branch(): void
+    {
+        $otherEmployee = $this->employeeIn($this->primary);
+        $relations = array_flip(EmployeeResource::getRelations());
+        $informationUrl = EmployeeResource::getUrl('view', ['record' => $this->employee], tenant: $this->branch);
+        $contractsUrl = $informationUrl.'?relation='.$relations[ContractsRelationManager::class];
+        $documentsUrl = $informationUrl.'?relation='.$relations[DocumentsRelationManager::class];
+
+        $this->actingAs($this->admin)
+            ->get(EmployeeResource::getUrl('index', tenant: $this->branch))
+            ->assertOk()
+            ->assertSee('اطلاعات')
+            ->assertSee('href="'.$informationUrl.'"', false)
+            ->assertSee('href="'.$contractsUrl.'"', false)
+            ->assertSee('href="'.$documentsUrl.'"', false)
+            ->assertDontSee(EmployeeResource::getUrl('view', ['record' => $otherEmployee], tenant: $this->branch));
+
+        $this->get($contractsUrl)->assertOk()->assertSeeLivewire(ContractsRelationManager::class);
+        $this->get($documentsUrl)->assertOk()->assertSeeLivewire(DocumentsRelationManager::class);
+    }
+
     public function test_the_tab_lists_the_persons_contracts_and_prepares_a_new_one(): void
     {
         $mine = $this->draftFor($this->employee, $this->type);
@@ -110,6 +131,14 @@ class ContractsTabTest extends TestCase
 
         $this->actingInPanel($clerk, $this->branch);
         $this->assertFalse(ContractsRelationManager::canViewForRecord($this->employee, ViewEmployee::class));
+
+        $contractsUrl = EmployeeResource::getUrl('view', [
+            'record' => $this->employee,
+            'relation' => array_search(ContractsRelationManager::class, EmployeeResource::getRelations(), true),
+        ], tenant: $this->branch);
+        $this->get(EmployeeResource::getUrl('index', tenant: $this->branch))
+            ->assertOk()
+            ->assertDontSee('href="'.$contractsUrl.'"', false);
 
         $this->roleWithPermissions('employees_clerk', ['ViewAny:Contract']);
         $clerk->unsetRelation('roles')->unsetRelation('permissions');
