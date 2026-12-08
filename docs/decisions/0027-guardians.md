@@ -28,7 +28,7 @@ The legacy LMS has a `parent` role and parents' data in the User module; this is
 - **Student module:** the learner page gets the tab «اولیا» ([GuardiansRelationManager](../../Modules/Student/app/Filament/Resources/Students/RelationManagers/GuardiansRelationManager.php)): add by national code (name and mobile for a new user), edit the relationship and SMS flag, remove. Who may edit the learner (`Update:Student`) manages it.
 - **Class module:**
   - `/profile/academic-calendar?for={ward}` and the session pages with `for` show a ward's calendar, sessions, content, homework, materials and the ward's own attendance, read only. A guardian never gets the attendance or content forms through a ward.
-  - The side menu gets «تقویم آموزشی {نام}» for each ward in the tenant who is in a class.
+  - The side menu gets «تقویم جلسات {نام}» for each ward in the tenant who is in a class.
 - **Demo:** `GuardianDemoSeeder` originally added learner rows and linked demo parents to learners with the same last name. It was removed with the demo seeders on 2026-10-31.
 
 ## Consequences

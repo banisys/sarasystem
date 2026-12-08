@@ -88,12 +88,12 @@ class ClassServiceProvider extends ModuleServiceProvider
         ]);
         app(DefaultRoles::class)->installing(fn () => app(DefaultClassRoles::class)->install());
 
-        // «جلسه‌های تدریس» on the employees list and «جلسه‌های کلاس» on the
+        // «تقویم جلسات» on the employees list and «جلسه‌های کلاس» on the
         // learners list, and on their pages (ADR 0048).
         foreach ([PersonRecordActions::STAFF => TeacherSessions::class, PersonRecordActions::LEARNER => LearnerSessions::class] as $kind => $page) {
             PersonRecordActions::register($kind, 'sessions', fn (): array => [
                 Action::make($kind === PersonRecordActions::STAFF ? 'teacherSessions' : 'learnerSessions')
-                    ->label($kind === PersonRecordActions::STAFF ? 'جلسه‌های تدریس' : 'جلسه‌های کلاس')
+                    ->label($kind === PersonRecordActions::STAFF ? 'تقویم جلسات' : 'جلسه‌های کلاس')
                     ->icon(Heroicon::OutlinedCalendarDays)
                     ->color('gray')
                     ->url(fn (Model $record): ?string => $record->user ? $page::getUrl(['user' => $record->user]) : null)
@@ -110,9 +110,9 @@ class ClassServiceProvider extends ModuleServiceProvider
             $wards = app(Guardians::class)->wardsIn($user, $tenant)->filter(fn (User $ward): bool => $myClasses->hasAny($ward));
 
             return [
-                ...($myClasses->hasAny($user) ? [['title' => 'تقویم آموزشی', 'url' => route('my-classes.index'), 'icon' => 'calendar']] : []),
+                ...($myClasses->hasAny($user) ? [['title' => 'تقویم جلسات', 'url' => route('my-classes.index'), 'icon' => 'calendar']] : []),
                 ...($myClasses->canBrowseMemberships($user) ? [['title' => 'کلاس‌های من', 'url' => route('my-classes.memberships'), 'icon' => 'users']] : []),
-                ...$wards->map(fn (User $ward): array => ['title' => 'تقویم آموزشی '.$ward->name, 'url' => route('my-classes.index', ['for' => $ward->getKey()]), 'icon' => 'users'])->values()->all(),
+                ...$wards->map(fn (User $ward): array => ['title' => 'تقویم جلسات '.$ward->name, 'url' => route('my-classes.index', ['for' => $ward->getKey()]), 'icon' => 'users'])->values()->all(),
             ];
         });
 

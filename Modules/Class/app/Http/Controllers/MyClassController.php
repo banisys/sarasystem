@@ -43,7 +43,7 @@ use Spatie\MediaLibrary\MediaCollections\Models\Media;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 /**
- * «تقویم آموزشی» in the user panel (ADR 0026): the person's calendar of
+ * «تقویم جلسات» in the user panel (ADR 0026): the person's calendar of
  * sessions, a session's details, content, homework and materials, their own
  * attendance, and — for who may — taking attendance and recording content.
  * Learners hand in homework, and teachers grade it (ADR 0030). A parent or

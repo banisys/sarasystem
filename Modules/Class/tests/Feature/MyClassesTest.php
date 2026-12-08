@@ -34,7 +34,7 @@ use Tests\Concerns\InteractsWithTenants;
 use Tests\TestCase;
 
 /**
- * «تقویم آموزشی» in the user panel (ADR 0026). Today is Thursday
+ * «تقویم جلسات» in the user panel (ADR 0026). Today is Thursday
  * 2026-10-29 (1405/08/07); the class meets on Saturdays and Mondays at 8:00.
  */
 class MyClassesTest extends TestCase
@@ -670,7 +670,7 @@ class MyClassesTest extends TestCase
 
     public function test_the_menu_link_is_shown_to_class_members_only(): void
     {
-        $hasLink = fn (User $user): bool => collect($this->as($user, route('profile.edit'))->viewData('page')['props']['navigation'])->contains('title', 'تقویم آموزشی');
+        $hasLink = fn (User $user): bool => collect($this->as($user, route('profile.edit'))->viewData('page')['props']['navigation'])->contains('title', 'تقویم جلسات');
 
         $this->assertTrue($hasLink($this->student));
         $this->assertFalse($hasLink($this->person()));
@@ -704,7 +704,7 @@ class MyClassesTest extends TestCase
         $this->as($this->teacher, $this->calendarUrl())->assertInertia(fn (AssertableInertia $page) => $page
             ->component('Class::Index')
             ->where('panelHome', $this->calendarUrl())
-            ->where('navigation.0', ['title' => 'تقویم آموزشی', 'url' => $this->calendarUrl(), 'icon' => 'calendar']));
+            ->where('navigation.0', ['title' => 'تقویم جلسات', 'url' => $this->calendarUrl(), 'icon' => 'calendar']));
 
         $this->as($this->person(), route('dashboard'))->assertInertia(fn (AssertableInertia $page) => $page
             ->component('Dashboard')
@@ -731,7 +731,7 @@ class MyClassesTest extends TestCase
         Attendance::factory()->create(['session_id' => $session->id, 'user_id' => $student->id, 'status' => AttendanceStatus::Absent]);
 
         $nav = collect($this->as($father, "/profile/{$this->west->slug}/dashboard")->viewData('page')['props']['navigation']);
-        $this->assertFalse($nav->contains('title', 'تقویم آموزشی'));
+        $this->assertFalse($nav->contains('title', 'تقویم جلسات'));
         $this->assertTrue($nav->contains('url', $this->calendarUrl(['for' => $student->id])));
 
         $calendar = $this->calendarUrl([

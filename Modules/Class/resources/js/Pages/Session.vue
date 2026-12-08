@@ -23,7 +23,7 @@ import SessionReminderTimeline from '../Components/SessionReminderTimeline.vue';
 import SessionGallery from '../Components/SessionGallery.vue';
 import SharedSessionLessons from '../Components/SharedSessionLessons.vue';
 
-// One session in «تقویم آموزشی» (ADR 0026): details, what it covered,
+// One session in «تقویم جلسات» (ADR 0026): details, what it covered,
 // homework and materials, one's own attendance, and — for who may — the
 // attendance, content and grading forms, each in its own tab.
 const props = defineProps({
@@ -242,7 +242,7 @@ const initial = (name) => name?.trim()?.charAt(0) ?? '?';
                 :description="session.subject"
                 icon="calendar"
                 :back-href="route('my-classes.index', ward ? { for: ward.id } : {})"
-                :back-label="ward ? `تقویم آموزشی ${ward.name}` : 'تقویم آموزشی'"
+                :back-label="ward ? `تقویم جلسات ${ward.name}` : 'تقویم جلسات'"
             />
 
             <ElTabs ref="session-tabs" v-model="tab" :before-leave="beforeTabChange" class="session-tabs pt-4" aria-label="بخش‌های جلسه">

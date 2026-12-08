@@ -20,7 +20,7 @@ Route::middleware(['auth', 'auth.session'])->get('/online-classes/sessions/{sess
     ->whereNumber('session')
     ->name('class.online.enter');
 
-// «تقویم آموزشی» in the user panel, inside the current tenant (docs/decisions/0026-my-classes.md).
+// «تقویم جلسات» in the user panel, inside the current tenant (docs/decisions/0026-my-classes.md).
 UserPanel::routes('academic-calendar', function (): void {
     Route::get('/', [MyClassController::class, 'index'])->name('index');
     Route::get('/sessions/{session}', [MyClassController::class, 'show'])->name('session');

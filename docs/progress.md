@@ -35,6 +35,7 @@ Defining scope of the redesign: which LMS features to keep, drop and add.
 - 2026-12-08 — Removed tabs from the employee detail page. Each list action opens its section on its own ([ADR 0209](decisions/0209-employee-tab-actions.md)).
 - 2026-12-08 — Added icons to the employee information, contracts and documents row actions.
 - 2026-12-08 — Added employee row actions that open «اطلاعات» and the available employee detail tabs directly ([ADR 0209](decisions/0209-employee-tab-actions.md)).
+- 2026-12-08 — Renamed the employee teaching calendar action to «تقویم جلسات».
 - 2026-12-08 — Renamed the job positions header button to «تنظیم فیلدهای سراسری فرم».
 - 2026-12-08 — Moved «متقاضیان همکاری» and «موقعیت‌های شغلی» below «کارمندان» in the admin sidebar group «کارکنان».
 - 2026-12-08 — Unified «همه‌ی پرونده‌ها» across branches where the user may list cases, with case details and flowcharts opening in the owner branch ([ADR 0208](decisions/0208-all-workflow-cases-across-branches.md)).
@@ -455,7 +456,7 @@ Defining scope of the redesign: which LMS features to keep, drop and add.
 - 2026-11-17 — Moved the academic calendar's period label from the page header to the view controls beside day, week and month, with extra spacing from the view buttons on desktop.
 - 2026-11-17 — Moved the «امروز» button from the academic calendar header to between the previous and next controls. The Vite build passed.
 - 2026-11-17 — Removed both width caps from the shared user-panel layout. Verified the academic calendar and account settings on a 1920 px desktop viewport and account settings on a 390 px mobile viewport in Chromium. The Vite build passed.
-- 2026-11-17 — Renamed «کلاس‌های من» to «تقویم آموزشی» and moved it to `/profile/academic-calendar` ([ADR 0111](decisions/0111-user-academic-calendar.md)). The default Jalali month shows teaching and exam sessions together, with exam labels. Old calendar and session links redirect with their query parameters. All 210 Class tests, Pint and the Vite build passed.
+- 2026-11-17 — Renamed «کلاس‌های من» to «تقویم جلسات» and moved it to `/profile/academic-calendar` ([ADR 0111](decisions/0111-user-academic-calendar.md)). The default Jalali month shows teaching and exam sessions together, with exam labels. Old calendar and session links redirect with their query parameters. All 210 Class tests, Pint and the Vite build passed.
 - 2026-11-17 — Placed overlapping session cards side by side in the admin calendar's day and week views. Verified that both the cancelled session and its replacement exam at 10:00 in Mehregan class 51 open separately in Chromium. All 209 Class tests and Pint passed.
 - 2026-11-17 — Moved «تقویم برنامه ریزی آموزشی» to the top of each class row's actions menu and gave it a calendar icon. Verified the order in the browser. All seven class admin tests and Pint passed.
 - 2026-11-17 — Matched teaching session details to the exam session layout. Both pages share the «عملیات جلسه» sidebar and keep their own available actions. Verified both pages in Chromium, including the teaching session on mobile. All 62 targeted tests, Pint and the Vite build passed.

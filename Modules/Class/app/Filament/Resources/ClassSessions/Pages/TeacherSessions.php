@@ -8,7 +8,7 @@ use Modules\Class\Models\ClassSession;
 use Modules\Class\Services\SessionCalendar;
 
 /**
- * The sessions a person teaches (ADR 0048), from «جلسه‌های تدریس» on the
+ * The sessions a person teaches (ADR 0048), from «تقویم جلسات» on the
  * employees list. A session handed to a substitute is the substitute's.
  */
 class TeacherSessions extends PersonSessions

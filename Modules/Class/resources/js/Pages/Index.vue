@@ -12,7 +12,7 @@ import PanelIcon from '@/Components/PanelIcon.vue';
 import PanelButton from '@/Components/Ui/PanelButton.vue';
 import AppLayout from '@/Layouts/AppLayout.vue';
 
-// «تقویم آموزشی» (ADR 0026): the person's sessions as a day, a week
+// «تقویم جلسات» (ADR 0026): the person's sessions as a day, a week
 // (Saturday to Friday) or a Jalali month, and their classes. A guardian
 // sees a ward's the same way (`ward`, ADR 0027).
 const props = defineProps({
@@ -24,7 +24,7 @@ const props = defineProps({
 
 usePoll(60_000, { only: ['calendar', 'classes', 'showClassList'] });
 
-const title = computed(() => (props.ward ? `تقویم آموزشی ${props.ward.name}` : 'تقویم آموزشی'));
+const title = computed(() => (props.ward ? `تقویم جلسات ${props.ward.name}` : 'تقویم جلسات'));
 const forWard = computed(() => (props.ward ? { for: props.ward.id } : {}));
 const filtering = ref(false);
 
