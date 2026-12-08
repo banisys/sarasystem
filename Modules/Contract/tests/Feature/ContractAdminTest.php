@@ -130,7 +130,8 @@ class ContractAdminTest extends TestCase
         $this->actingInPanel($this->admin, $this->primary);
 
         Livewire::test(ListContractTypes::class)
-            ->assertTableActionHasUrl('edit', ContractTypeResource::getUrl('edit', ['record' => $type], tenant: $this->primary), $type);
+            ->assertTableActionHasUrl('edit', ContractTypeResource::getUrl('edit', ['record' => $type], tenant: $this->primary), $type)
+            ->assertTableActionDoesNotExist('customizeForm', record: $type);
     }
 
     public function test_a_type_can_be_updated_on_the_edit_page(): void
@@ -146,6 +147,41 @@ class ContractAdminTest extends TestCase
             ->assertRedirect(ContractTypeResource::getUrl('index', tenant: $this->primary));
 
         $this->assertSame('قرارداد به‌روز', $type->refresh()->title);
+    }
+
+    public function test_the_edit_page_customizes_fields_for_the_current_type(): void
+    {
+        $type = $this->contractType($this->primary);
+        $otherType = $this->contractType($this->primary);
+        $this->addField($type, 'fwage', 'حقوق ماهانه');
+        $this->actingInPanel($this->admin, $this->primary);
+
+        $page = Livewire::test(EditContractType::class, ['record' => $type->getRouteKey()])
+            ->assertSee('فیلدهای قرارداد')
+            ->fillForm(['title' => 'عنوان ذخیره‌نشده', 'body' => '<p>متن ذخیره‌نشده</p>']);
+        $body = $page->get('data.body');
+        $this->assertSame(1, preg_match('/data-rich-editor-key="([^"]+)"/', $page->html(), $editorKey));
+
+        $page->mountAction('customizeForm')->assertActionMounted('customizeForm');
+        $this->assertSame(['حقوق ماهانه'], array_column($page->get('mountedActions.0.data.fields'), 'label'));
+
+        $page->setActionData([
+            'field_modes' => ['amount' => 'required'],
+            'fields' => [['key' => 'fwage', 'label' => 'مزد ماهانه', 'type' => 'number', 'section' => 'terms']],
+        ])
+            ->callMountedAction()
+            ->assertHasNoActionErrors()
+            ->assertNotified('تنظیمات فرم ذخیره شد.')
+            ->assertSchemaStateSet(['title' => 'عنوان ذخیره‌نشده', 'body' => $body])
+            ->assertSeeHtml('data-rich-editor-key="')
+            ->assertDontSeeHtml($editorKey[0]);
+
+        $customization = FormCustomization::query()->sole();
+        $this->assertSame($type->getMorphClass(), $customization->owner_type);
+        $this->assertSame($type->getKey(), (int) $customization->owner_id);
+        $this->assertSame(['amount' => 'required'], $customization->field_modes);
+        $this->assertSame('مزد ماهانه', $type->mergeTags()['fwage']);
+        $this->assertArrayNotHasKey('fwage', $otherType->mergeTags());
     }
 
     public function test_merge_tags_include_every_partys_tags_and_the_types_added_fields(): void

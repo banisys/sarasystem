@@ -15,8 +15,8 @@ use Modules\Contract\Models\ContractType;
 
 /**
  * A contract type: for whom, how it is signed, and its text with merge
- * tags (ADR 0020). Its fields are set up with «فیلدهای قرارداد» in the
- * list (ADR 0017); added fields then appear as merge tags too.
+ * tags (ADR 0020). Its fields are set up with «فیلدهای قرارداد» on the
+ * edit page (ADR 0017); added fields then appear as merge tags too.
  */
 class ContractTypeForm
 {
@@ -62,6 +62,8 @@ class ContractTypeForm
                         RichEditor::make('body')
                             ->hiddenLabel()
                             ->mergeTags(fn (?ContractType $record): array => ContractType::tagsFor($record))
+                            // Remount the editor when its client-side merge tags change.
+                            ->key(fn (RichEditor $component): string => 'contract-type-body-'.md5(serialize($component->getMergeTags())))
                             ->toolbarButtons([
                                 ['bold', 'italic', 'underline'],
                                 ['h2', 'h3'],

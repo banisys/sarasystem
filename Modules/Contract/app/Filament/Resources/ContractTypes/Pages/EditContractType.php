@@ -2,12 +2,25 @@
 
 namespace Modules\Contract\Filament\Resources\ContractTypes\Pages;
 
+use App\Filament\CustomFields\CustomizeFormAction;
 use Filament\Resources\Pages\EditRecord;
+use Illuminate\Database\Eloquent\Model;
 use Modules\Contract\Filament\Resources\ContractTypes\ContractTypeResource;
+use Modules\Contract\Forms\ContractForm;
 
 class EditContractType extends EditRecord
 {
     protected static string $resource = ContractTypeResource::class;
+
+    protected function getHeaderActions(): array
+    {
+        return [
+            CustomizeFormAction::make('customizeForm', new ContractForm, perRecord: true)
+                ->label('فیلدهای قرارداد')
+                ->record(fn (): Model => $this->getRecord())
+                ->authorize('update'),
+        ];
+    }
 
     protected function authorizeAccess(): void
     {

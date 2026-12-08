@@ -2,7 +2,6 @@
 
 namespace Modules\Contract\Filament\Resources\ContractTypes\Tables;
 
-use App\Filament\CustomFields\CustomizeFormAction;
 use App\Filament\Support\TextFilter;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
@@ -10,7 +9,6 @@ use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
-use Modules\Contract\Forms\ContractForm;
 use Modules\Contract\Models\ContractType;
 
 class ContractTypesTable
@@ -46,10 +44,6 @@ class ContractTypesTable
             ])
             ->recordActions([
                 EditAction::make()->modal(false),
-                // Dates, amount and the type's own fields (ADR 0017).
-                CustomizeFormAction::make('customizeForm', new ContractForm, perRecord: true)
-                    ->label('فیلدهای قرارداد')
-                    ->authorize('update'),
                 DeleteAction::make()
                     ->visible(fn (ContractType $record): bool => $record->contracts_count === 0)
                     ->modalDescription('نوع قراردادی که قراردادی با آن ساخته شده حذف نمی‌شود؛ آن را غیرفعال کنید.'),

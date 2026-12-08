@@ -22,4 +22,8 @@ The create page supports bookmarks and reloads through its direct URL. Old creat
 
 ## Update 2026-12-07
 
-The row action «ویرایش» now opens [EditContractType](../../Modules/Contract/app/Filament/Resources/ContractTypes/Pages/EditContractType.php) at `/cpadmin/{tenant}/contract-types/{record}/edit` in the current tab. The edit page uses the same form as creation, requires permission to update the type in the primary tenant, and returns to the list after saving. Field customization is available from the row action «فیلدهای قرارداد».
+The row action «ویرایش» now opens [EditContractType](../../Modules/Contract/app/Filament/Resources/ContractTypes/Pages/EditContractType.php) at `/cpadmin/{tenant}/contract-types/{record}/edit` in the current tab. The edit page uses the same form as creation, requires permission to update the type in the primary tenant, and returns to the list after saving.
+
+## Update 2026-12-08
+
+The edit page header contains «فیلدهای قرارداد». It opens the field customization dialog for the type being edited. Saving the dialog updates that type's field settings and refreshes the available merge tags on the same page. The list no longer offers the dialog as a row action.
