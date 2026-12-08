@@ -12,6 +12,96 @@
 
 @source '../../../../resources/views/components/hierarchy-path-separator.blade.php';
 
+.workflow-steps > .fi-fo-repeater-items {
+    @apply gap-4;
+
+    & > .fi-fo-repeater-item {
+        @apply min-w-0 rounded-md;
+
+        &:not(.fi-collapsed) {
+            @apply ring-primary-500/30 dark:ring-primary-400/30;
+        }
+
+        & > .fi-fo-repeater-item-header {
+            @apply min-h-11 gap-2 rounded-md px-3 py-1.5 hover:bg-gray-50 sm:min-h-10 sm:px-4 dark:hover:bg-white/5;
+        }
+
+        &:not(.fi-collapsed) > .fi-fo-repeater-item-header {
+            @apply rounded-b-none bg-primary-50/60 hover:bg-primary-50 dark:bg-primary-400/10 dark:hover:bg-primary-400/15;
+        }
+
+        & .fi-fo-repeater-item-header-label {
+            @apply min-w-0 flex-1 leading-snug font-semibold wrap-break-word;
+        }
+
+        & .fi-fo-repeater-item-header-start-actions,
+        & .fi-fo-repeater-item-header-end-actions {
+            @apply shrink-0 gap-1 sm:gap-2;
+        }
+
+        & .fi-fo-repeater-item-header-collapsible-actions {
+            @apply rounded-md bg-gray-100 dark:bg-white/10;
+        }
+
+        & > .fi-fo-repeater-item-content {
+            @apply px-3 py-3 sm:px-4 sm:py-4;
+
+            & > .fi-sc {
+                @apply gap-x-4 gap-y-4;
+            }
+
+            & .workflow-step-actions {
+                @apply rounded-md bg-gray-50 px-3 py-2.5 dark:bg-white/5;
+            }
+
+            & .workflow-step-settings {
+                @apply min-w-0 rounded-md px-3 pb-3 sm:px-4;
+
+                & > .fi-sc {
+                    @apply gap-y-4;
+                }
+            }
+        }
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    @supports (interpolate-size: allow-keywords) and (transition-behavior: allow-discrete) {
+        .workflow-steps > .fi-fo-repeater-items > .fi-fo-repeater-item > .fi-fo-repeater-item-content {
+            --step-transition-duration: 200ms;
+            --step-overflow-timing: step-end;
+
+            interpolate-size: allow-keywords;
+            height: auto;
+            transition:
+                height var(--step-transition-duration) ease-in-out,
+                padding-block var(--step-transition-duration) ease-in-out,
+                border-top-width var(--step-transition-duration) ease-in-out,
+                opacity var(--step-transition-duration) ease-in-out,
+                overflow var(--step-transition-duration) var(--step-overflow-timing) allow-discrete,
+                display var(--step-transition-duration) allow-discrete;
+
+            @starting-style {
+                height: 0;
+                padding-block: 0;
+                border-top-width: 0;
+                opacity: 0;
+                overflow: clip;
+            }
+        }
+
+        .workflow-steps > .fi-fo-repeater-items > .fi-fo-repeater-item.fi-collapsed > .fi-fo-repeater-item-content {
+            --step-overflow-timing: step-start;
+
+            height: 0;
+            padding-block: 0;
+            border-top-width: 0;
+            opacity: 0;
+            overflow: clip;
+        }
+    }
+}
+
 /* Permission editors (roles, direct permissions): the save bar floats at the
    bottom of the viewport, so a long permission list never has to be scrolled
    to the end to save. */

@@ -48,8 +48,7 @@ class WorkflowForm
                             ->required()
                             ->maxLength(255),
                         Select::make('subject_type')
-                            ->label('برای')
-                            ->helperText('نوع پرونده‌هایی که این فرایند روی آن‌ها اجرا می‌شود؛ بعداً قابل تغییر نیست.')
+                            ->label('تشکیل پرونده برای')
                             ->options(fn (): array => self::subjectOptions())
                             ->required()
                             ->in(fn (): array => array_keys(self::subjectOptions()))
@@ -60,20 +59,20 @@ class WorkflowForm
                             ->columnSpanFull(),
                         Toggle::make('is_active')
                             ->label('فعال')
-                            ->helperText('پرونده‌ی جدید فقط با فرایند فعال شروع می‌شود.')
                             ->default(true),
                     ]),
                 Section::make('مرحله‌ها')
-                    ->description('پرونده به ترتیب از این مرحله‌ها می‌گذرد. تغییر مرحله‌ها فقط روی پرونده‌هایی اثر دارد که از این به بعد شروع می‌شوند.')
                     ->schema([
                         Repeater::make('steps')
                             ->hiddenLabel()
+                            ->extraAttributes(['class' => 'workflow-steps'])
                             ->minItems(1)
                             ->required()
                             ->addActionLabel('افزودن مرحله')
                             ->collapsible()
-                            ->itemLabel(fn (array $state): ?string => $state['name'] ?? null)
-                            ->columns(2)
+                            ->collapsed(fn (string $operation): bool => $operation === 'edit')
+                            ->itemLabel(fn (array $state): string => filled($state['name'] ?? null) ? $state['name'] : 'مرحلهٔ جدید')
+                            ->columns(['default' => 1, 'md' => 2])
                             ->schema(self::stepFields()),
                     ]),
             ])
@@ -81,10 +80,18 @@ class WorkflowForm
     }
 
     /**
-     * @return array<int, Field|Fieldset|Group>
+     * @return array<int, Field|Fieldset>
      */
     private static function stepFields(): array
     {
+        $extensionGroups = collect(WorkflowStepExtensions::all())
+            ->map(fn (StepExtension $extension): Group => Group::make($extension->designerFields())
+                ->statePath('extensions.'.$extension->key())
+                ->columns(['default' => 1, 'md' => 2])
+                ->columnSpanFull())
+            ->values()
+            ->all();
+
         return [
             TextInput::make('name')
                 ->label('نام مرحله')
@@ -132,20 +139,18 @@ class WorkflowForm
                 }),
             CheckboxList::make('actions')
                 ->label('کارهای مجاز در این مرحله')
-                ->helperText('«تأیید»، «برداشتن کار» و «یادداشت» همیشه مجازند.')
+                ->extraFieldWrapperAttributes(['class' => 'workflow-step-actions'])
                 ->options(StepAction::class)
                 ->default([StepAction::Reject->value, StepAction::Return->value])
-                ->columns(3)
+                ->columns(['default' => 1, 'md' => 3])
                 ->columnSpanFull(),
             self::deadlineFields(),
-            // Settings modules add to a step, e.g. its documents (ADR 0019).
-            ...collect(WorkflowStepExtensions::all())
-                ->map(fn (StepExtension $extension): Group => Group::make($extension->designerFields())
-                    ->statePath('extensions.'.$extension->key())
-                    ->columns(2)
-                    ->columnSpanFull())
-                ->values()
-                ->all(),
+            Fieldset::make('تنظیمات تکمیلی مرحله')
+                ->extraAttributes(['class' => 'workflow-step-settings'])
+                ->columns(1)
+                ->columnSpanFull()
+                ->schema($extensionGroups)
+                ->visible($extensionGroups !== []),
         ];
     }
 
@@ -227,7 +232,7 @@ class WorkflowForm
 
         return collect(WorkflowSubjects::all())
             ->filter(fn ($subject): bool => $tenant instanceof Tenant && $subject->availableIn($tenant))
-            ->map->label()
+            ->map->designerLabel()
             ->all();
     }
 

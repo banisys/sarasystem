@@ -52,7 +52,6 @@ class ContractStepExtension extends StepExtension
         return [
             Select::make('prepare')
                 ->label('قراردادهایی که در این مرحله تنظیم می‌شوند')
-                ->helperText('مسئول این مرحله شرایط این قراردادها را وارد می‌کند؛ تا آن موقع تأیید ممکن نیست. قرارداد پس از پذیرش صادر می‌شود و شخص آن را امضا می‌کند.')
                 ->multiple()
                 ->options(fn (Livewire $livewire): array => self::typeOptions($livewire)),
         ];

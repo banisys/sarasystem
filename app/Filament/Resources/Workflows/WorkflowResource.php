@@ -2,13 +2,13 @@
 
 namespace App\Filament\Resources\Workflows;
 
+use App\Filament\Concerns\OnlyInPrimaryTenant;
 use App\Filament\Resources\Workflows\Pages\CreateWorkflow;
 use App\Filament\Resources\Workflows\Pages\EditWorkflow;
 use App\Filament\Resources\Workflows\Pages\ListWorkflows;
 use App\Filament\Resources\Workflows\Pages\ViewWorkflow;
 use App\Filament\Resources\Workflows\Schemas\WorkflowForm;
 use App\Filament\Resources\Workflows\Tables\WorkflowsTable;
-use App\Filament\Support\IndependentOfTenant;
 use App\Models\Workflow;
 use BackedEnum;
 use Closure;
@@ -23,8 +23,10 @@ use UnitEnum;
  * Installation-wide workflow definitions (ADR 0016); cases and step
  * assignments still belong to their respective tenants.
  */
-class WorkflowResource extends Resource implements IndependentOfTenant
+class WorkflowResource extends Resource
 {
+    use OnlyInPrimaryTenant;
+
     protected static ?string $model = Workflow::class;
 
     // Definitions are shared by every tenant in this installation.

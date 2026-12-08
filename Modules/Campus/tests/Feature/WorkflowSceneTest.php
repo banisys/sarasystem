@@ -44,6 +44,7 @@ class WorkflowSceneTest extends TestCase
         WorkflowSubjects::register($this->subject);
 
         $this->head = Tenant::factory()->create(['name' => 'ستاد']);
+        $this->head->makePrimary();
         $this->west = Tenant::factory()->create(['name' => 'غرب']);
     }
 

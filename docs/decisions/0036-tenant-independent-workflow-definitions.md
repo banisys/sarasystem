@@ -3,6 +3,8 @@
 - **Date:** 2026-10-30
 - **Status:** accepted
 
+[ADR 0206](0206-workflow-management-in-primary-tenant.md) supersedes the management page’s branch availability and switcher label. Definitions remain shared.
+
 ## Context
 The user wants one shared workflow catalog across the installation. Definitions must not be restricted to the head office or filtered by whichever tenant is selected in the panel. Running cases and the tenant responsible for each step still require isolation.
 

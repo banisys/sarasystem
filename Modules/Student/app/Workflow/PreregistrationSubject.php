@@ -68,6 +68,11 @@ class PreregistrationSubject extends WorkflowSubject
         return 'پیش‌ثبت‌نام';
     }
 
+    public function designerLabel(): string
+    {
+        return 'ثبت نام فراگیر';
+    }
+
     /**
      * @param  Preregistration  $subject
      */

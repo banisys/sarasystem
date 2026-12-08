@@ -43,6 +43,7 @@ class WorkflowResourceTest extends TestCase
         WorkflowSubjects::register($this->subject);
 
         $this->head = Tenant::factory()->create();
+        $this->head->makePrimary();
         $this->west = Tenant::factory()->create();
 
         $this->roleWithPermissions('process_designer', ['ViewAny:Workflow', 'View:Workflow', 'Create:Workflow', 'Update:Workflow', 'Delete:Workflow']);
@@ -172,7 +173,7 @@ class WorkflowResourceTest extends TestCase
         $this->assertDatabaseCount('workflows', 0);
     }
 
-    public function test_every_tenant_lists_and_opens_the_same_workflow_definitions(): void
+    public function test_only_the_primary_tenant_lists_and_opens_shared_workflow_definitions(): void
     {
         $own = $this->makeWorkflow($this->head, $this->subject->type(), [$this->roleStep('بررسی', $this->head, 'reviewer')]);
         $foreign = $this->makeWorkflow($this->west, $this->subject->type(), [$this->roleStep('بررسی', $this->west, 'reviewer')]);
@@ -180,11 +181,19 @@ class WorkflowResourceTest extends TestCase
         $this->actingInPanel($this->designer, $this->head);
 
         Livewire::test(ListWorkflows::class)->assertCanSeeTableRecords([$own, $foreign]);
-        $this->get(WorkflowResource::getUrl('edit', ['record' => $foreign], tenant: $this->head))->assertOk()->assertSee('مستقل از شعبه');
+        $this->get(WorkflowResource::getUrl('edit', ['record' => $foreign], tenant: $this->head))
+            ->assertOk()
+            ->assertDontSee('مستقل از شعبه');
 
-        $this->actingInPanel($this->designer, $this->west);
-        Livewire::test(ListWorkflows::class)->assertCanSeeTableRecords([$own, $foreign]);
-        $this->get(WorkflowResource::getUrl('view', ['record' => $own], tenant: $this->west))->assertOk()->assertSee('مستقل از شعبه');
+        $branchIndex = WorkflowResource::getUrl('index', tenant: $this->west);
+        $this->get(route('filament.admin.pages.dashboard', ['tenant' => $this->west]))
+            ->assertOk()
+            ->assertDontSee($branchIndex);
+
+        $this->get($branchIndex)->assertForbidden();
+        $this->get(WorkflowResource::getUrl('create', tenant: $this->west))->assertForbidden();
+        $this->get(WorkflowResource::getUrl('view', ['record' => $own], tenant: $this->west))->assertForbidden();
+        $this->get(WorkflowResource::getUrl('edit', ['record' => $own], tenant: $this->west))->assertForbidden();
     }
 
     public function test_collapsed_steps_stay_collapsed_when_a_step_is_added(): void
@@ -223,9 +232,9 @@ class WorkflowResourceTest extends TestCase
         $this->actingAs($clerk)->get(WorkflowResource::getUrl('index', tenant: $this->head))->assertForbidden();
     }
 
-    public function test_hiring_workflows_can_be_created_from_a_branch_without_an_owner_tenant(): void
+    public function test_hiring_workflows_created_in_the_primary_tenant_have_no_owner_tenant(): void
     {
-        $this->actingInPanel($this->designer, $this->west);
+        $this->actingInPanel($this->designer, $this->head);
         $reviewer = $this->globalRole('reviewer');
         $undoRepeaterFake = Repeater::fake();
 

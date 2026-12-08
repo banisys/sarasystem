@@ -54,12 +54,10 @@ class DocumentStepExtension extends StepExtension
         return [
             Select::make('upload')
                 ->label('مدارکی که در این مرحله بارگذاری می‌شوند')
-                ->helperText('مسئول این مرحله باید این مدارک را بارگذاری کند (اگر متقاضی بارگذاری کرده باشد، کافی است)؛ تا آن موقع تأیید ممکن نیست.')
                 ->multiple()
                 ->options(fn (Livewire $livewire): array => self::typeOptions($livewire)),
             Select::make('verify')
                 ->label('مدارکی که در این مرحله تأیید می‌شوند')
-                ->helperText('مسئول این مرحله این مدارک را تأیید یا رد می‌کند؛ تا همه تأیید نشوند، تأیید مرحله ممکن نیست.')
                 ->multiple()
                 ->options(fn (Livewire $livewire): array => self::typeOptions($livewire)),
         ];

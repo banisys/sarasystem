@@ -68,6 +68,7 @@ class AdminPanelProvider extends PanelProvider
         // The id comes first: discovering module components needs it.
         return $this->discoverModules($panel->default()->id('admin'))
             ->path('cpadmin')
+            ->navigationGroups(['کارتابل'])
             ->brandName(fn (): string => config('app.name'))
             ->tenant(Tenant::class, slugAttribute: 'slug')
             ->tenantMiddleware([

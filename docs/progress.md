@@ -40,9 +40,22 @@ Defining scope of the redesign: which LMS features to keep, drop and add.
 - 2026-12-08 — Moved «متقاضیان همکاری» and «موقعیت‌های شغلی» below «کارمندان» in the admin sidebar group «کارکنان».
 - 2026-12-08 — Unified «همه‌ی پرونده‌ها» across branches where the user may list cases, with case details and flowcharts opening in the owner branch ([ADR 0208](decisions/0208-all-workflow-cases-across-branches.md)).
 - 2026-12-08 — Unified «کارتابل من» across accessible branches, including its count and follow-up cases. Each row opens the case in the branch of its current step ([ADR 0207](decisions/0207-cartable-across-branches.md)).
+- 2026-12-08 — Limited the shared workflow designer to the primary tenant’s panel ([ADR 0206](decisions/0206-workflow-management-in-primary-tenant.md)).
+- 2026-12-08 — Moved «کارتابل» directly below the dashboard in the admin sidebar.
+- 2026-12-08 — Renamed the workflow designer subject field to «تشکیل پرونده برای» and its hiring and admission options to «استخدام همکار» and «ثبت نام فراگیر».
+- 2026-12-08 — Grouped the case flowchart page into «خلاصهٔ پرونده» and «نمودار مسیر پرونده».
 - 2026-12-08 — Added optional workflow step deadlines and overdue follow-up for a role or person in the step's branch, with a bell notification and a read-only cartable entry ([ADR 0205](decisions/0205-workflow-step-deadlines.md)). Applied the local migration, checked the form in the browser, and passed all 1019 tests.
+- 2026-12-08 — Increased the spacing between workflow step items.
+- 2026-12-08 — Reorganized workflow step fields, allowed actions, and module settings for desktop and mobile editing.
+- 2026-12-08 — Refined workflow step headers, compacted the list spacing, and highlighted expanded steps.
+- 2026-12-08 — Animated opening and closing workflow step items on browsers that support intrinsic size transitions.
+- 2026-12-08 — Removed seven workflow, contract, and document hints from the workflow create and edit forms.
+- 2026-12-08 — Reduced the corner radius of the workflow step items.
+- 2026-12-08 — Collapsed the workflow step items by default on the edit page.
 - 2026-12-08 — Restored the previous 3D workflow view at the user's request.
 - 2026-12-08 — Restyled the workflow's 3D view with matte platforms, an orthographic camera, readable assignee labels and dashed return paths ([ADR 0064](decisions/0064-workflow-3d-view.md)).
+- 2026-12-08 — Improved the workflow summary with responsive subject and count tiles and a separate description row.
+- 2026-12-08 — Grouped the workflow detail page into «خلاصهٔ فرایند» and «نمودار فرایند» sections.
 - 2026-12-08 — Made «متن قرارداد» optional so staff can save a type and configure its fields before writing the text ([ADR 0204](decisions/0204-contract-type-creation-page.md#update-2026-12-08)).
 - 2026-12-08 — Added «فیلدهای قرارداد» to the create page. The button warns when the form is incomplete and opens the new type's field settings after saving ([ADR 0204](decisions/0204-contract-type-creation-page.md#update-2026-12-08)).
 - 2026-12-08 — Moved «فیلدهای قرارداد» from the type list to the edit page header. The dialog saves field settings for the type being edited and refreshes the text editor's merge tags ([ADR 0204](decisions/0204-contract-type-creation-page.md#update-2026-12-08)).

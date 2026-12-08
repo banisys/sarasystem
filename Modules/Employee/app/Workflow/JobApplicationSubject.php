@@ -68,6 +68,11 @@ class JobApplicationSubject extends WorkflowSubject
         return 'درخواست همکاری';
     }
 
+    public function designerLabel(): string
+    {
+        return 'استخدام همکار';
+    }
+
     /**
      * @param  JobApplication  $subject
      */

@@ -32,6 +32,11 @@ abstract class WorkflowSubject
      */
     abstract public function label(): string;
 
+    public function designerLabel(): string
+    {
+        return $this->label();
+    }
+
     /**
      * @param  TModel  $subject
      */

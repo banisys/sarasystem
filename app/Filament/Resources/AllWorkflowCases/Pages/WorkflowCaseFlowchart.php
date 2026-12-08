@@ -24,11 +24,6 @@ class WorkflowCaseFlowchart extends ViewRecord
         return "فرایند «{$this->case()->workflow_name}»";
     }
 
-    public function getSubheading(): ?string
-    {
-        return $this->case()->title().' · '.$this->case()->status->getLabel();
-    }
-
     public function getBreadcrumb(): string
     {
         return 'فلوچارت فرایند';

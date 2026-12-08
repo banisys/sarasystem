@@ -38,8 +38,9 @@ The user decided:
 ## Decision
 **Engine in the core** (`app/Workflow`, models `Workflow`, `WorkflowCase`, `WorkflowCaseAction`):
 - **Workflow («فرایند»):**
-  - Shared across the installation and designed in «کارتابل → فرایندها» from any tenant (ADR 0036).
+  - Shared across the installation and designed in «کارتابل → فرایندها» in the primary tenant ([ADR 0206](0206-workflow-management-in-primary-tenant.md)).
   - Fields: name, `subject_type` (the kind of record), active flag, and an ordered list of steps (jsonb).
+  - The workflow detail page displays its summary and step diagram in separate sections.
   - A step has a name, a tenant, an assignee and the extra actions allowed in it.
     - The step can also have a deadline and a follow-up recipient in its tenant ([ADR 0205](0205-workflow-step-deadlines.md)).
     - The assignee is a role (anyone holding it in that tenant) or a person (a member of that tenant).
@@ -69,6 +70,7 @@ The user decided:
 - **Notifications:** Filament database notifications (the bell), sent to every assignee when a case enters a step. They are sent at once, not queued, so the cartable works without a queue worker.
 - **Subjects:** a module describes its records with a `WorkflowSubject` and registers it in `WorkflowSubjects`. The subject provides:
   - title and details for the cartable
+  - an optional `designerLabel()` for «تشکیل پرونده برای», which defaults to the record label
   - extra actions
   - the edit form
   - completion fields
@@ -77,7 +79,7 @@ The user decided:
 
 **Hiring** (`Modules/Employee`, `JobApplicationSubject`):
 - **Which workflow:** each job position may name a workflow. A new application starts it at once; a position without one only files the application. «شروع فرایند استخدام» on the applicant's page starts one by hand (for example for older applications).
-- **Who designs it:** users with workflow permissions may design shared hiring workflows from any tenant. Applications still belong to the primary tenant; steps may go to any tenant.
+- **Who designs it:** users with workflow permissions may design shared hiring workflows in the primary tenant. Applications still belong to the primary tenant; steps may go to any tenant.
 - **Application status:**
   - `submitted` while at the first step
   - `in_review` after it
