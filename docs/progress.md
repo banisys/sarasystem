@@ -24,6 +24,10 @@ Defining scope of the redesign: which LMS features to keep, drop and add.
 - Real SMS provider driver (choose provider: Kavenegar / Ghasedak / …; credentials from the user).
 
 ## Done
+- 2026-12-08 — Gave employee contracts and documents their own paths. Kept the information page for staff-pyramid links ([ADR 0210](decisions/0210-employee-related-pages.md)).
+- 2026-12-08 — Opened «اطلاعات» in a read-only modal from the employee list.
+- 2026-12-08 — Removed tabs from the employee detail page. Each list action opens its section on its own ([ADR 0209](decisions/0209-employee-tab-actions.md)).
+- 2026-12-08 — Added icons to the employee information, contracts and documents row actions.
 - 2026-12-08 — Added employee row actions that open «اطلاعات» and the available employee detail tabs directly ([ADR 0209](decisions/0209-employee-tab-actions.md)).
 - 2026-12-08 — Unified «همه‌ی پرونده‌ها» across branches where the user may list cases, with case details and flowcharts opening in the owner branch ([ADR 0208](decisions/0208-all-workflow-cases-across-branches.md)).
 - 2026-12-08 — Unified «کارتابل من» across accessible branches, including its count and follow-up cases. Each row opens the case in the branch of its current step ([ADR 0207](decisions/0207-cartable-across-branches.md)).

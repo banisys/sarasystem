@@ -4,6 +4,7 @@ namespace Modules\Contract\Filament\RelationManagers;
 
 use App\Contract\ContractParties;
 use App\Models\User;
+use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Select;
 use Filament\Resources\RelationManagers\RelationManager;
@@ -30,6 +31,8 @@ class ContractsRelationManager extends RelationManager
     protected static string $relationship = self::RELATIONSHIP;
 
     protected static ?string $title = 'قراردادها';
+
+    protected static string|BackedEnum|null $icon = Heroicon::OutlinedDocumentCheck;
 
     protected static ?string $modelLabel = 'قرارداد';
 

@@ -9,6 +9,7 @@ use App\Sms\SmsSender;
 use BezhanSalleh\FilamentShield\Support\Utils;
 use Filament\Actions\Imports\Models\Import;
 use Filament\Actions\Testing\TestableImport;
+use Filament\Actions\Testing\TestAction;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Modules\Employee\Enums\EmploymentStatus;
@@ -96,6 +97,19 @@ class QuickEmployeeEntryTest extends TestCase
         $this->post('/login/code/send', ['identifier' => '09121112233'])->assertSessionHasNoErrors();
         $this->post('/login/code', ['identifier' => '09121112233', 'code' => $sms->lastCodeFor('09121112233')])->assertSessionHasNoErrors();
         $this->assertAuthenticatedAs($user);
+    }
+
+    public function test_employee_information_opens_in_a_read_only_modal(): void
+    {
+        $user = User::factory()->create(['name' => 'زهرا احمدی']);
+        $employee = Employee::factory()->for($this->west)->for($user)->create();
+
+        $this->actingInPanel($this->manager, $this->west);
+
+        Livewire::test(ListEmployees::class)
+            ->mountTableAction('view', $employee)
+            ->assertActionMounted(TestAction::make('view')->table($employee))
+            ->assertMountedActionModalSee(['اطلاعات زهرا احمدی', 'پایان همکاری']);
     }
 
     public function test_panel_access_adds_the_panel_role(): void

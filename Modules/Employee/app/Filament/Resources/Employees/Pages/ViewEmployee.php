@@ -22,17 +22,9 @@ class ViewEmployee extends ViewRecord
         return $employee->user?->name ?? 'کارمند';
     }
 
-    /**
-     * The details are the first tab, before the tabs other modules add.
-     */
-    public function hasCombinedRelationManagerTabsWithContent(): bool
+    protected function getAllRelationManagers(): array
     {
-        return true;
-    }
-
-    public function getContentTabLabel(): ?string
-    {
-        return self::INFORMATION_TAB_LABEL;
+        return [];
     }
 
     protected function getHeaderActions(): array

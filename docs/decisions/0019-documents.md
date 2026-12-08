@@ -58,7 +58,7 @@ The user chose:
   - Optional expiry date. An expired or rejected document counts as missing.
   - Files are on the private disk (medialibrary) and are shown only through **signed links valid for 30 minutes**, handed to people who may see the document.
   - A document is first attached to the applicant record in the primary tenant. On acceptance it moves to the member record, its tenant and the user.
-- **Who may upload or check** outside workflows (the «مدارک» list and the person's «مدارک» tab): the role's permissions **in the document's tenant**: `Create:Document` uploads, `Update:Document` approves or rejects, for every type (super admins always; the default `registrar` role has both). Per-type role lists were dropped on 2026-11-01: the user found them redundant, since the work that needs a specific person is done in workflow steps.
+- **Who may upload or check** outside workflows (the «مدارک» list and the person’s «مدارک» view): the role's permissions **in the document's tenant**: `Create:Document` uploads, `Update:Document` approves or rejects, for every type (super admins always; the default `registrar` role has both). Per-type role lists were dropped on 2026-11-01: the user found them redundant, since the work that needs a specific person is done in workflow steps.
   - «مدارک → مدارک» lists the current tenant's documents (Shield `ViewAny:Document`), with filters for type, status and expiry (expired / within 30 days).
   - It has actions to upload for an applicant or member of the tenant, view files, approve, reject, upload again and delete.
 - **Documents in workflow steps** (`DocumentStepExtension`): each step can name:
@@ -76,4 +76,4 @@ The user chose:
 - Checking a document in a workflow step bypasses the type's check roles. Whoever designs the workflow decides who checks.
 - No versioning: a re-upload deletes the old files.
 - No reminders before expiry yet: it is a list filter.
-- Employee and learner pages also have a «مدارک» tab (added 2026-10-29); documents remain available in «مدارک» by person.
+- The learner page has a «مدارک» tab. The employee row action opens that employee’s documents directly ([ADR 0209](0209-employee-tab-actions.md)). The «مدارک» list can also show documents by person.

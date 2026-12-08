@@ -4,6 +4,7 @@ namespace Modules\Document\Filament\RelationManagers;
 
 use App\Documents\DocumentHolders;
 use App\Models\User;
+use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Select;
 use Filament\Notifications\Notification;
@@ -30,6 +31,8 @@ class DocumentsRelationManager extends RelationManager
     protected static string $relationship = self::RELATIONSHIP;
 
     protected static ?string $title = 'مدارک';
+
+    protected static string|BackedEnum|null $icon = Heroicon::OutlinedDocumentDuplicate;
 
     protected static ?string $modelLabel = 'مدرک';
 

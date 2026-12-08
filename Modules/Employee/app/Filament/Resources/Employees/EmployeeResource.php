@@ -10,6 +10,7 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
 use Modules\Employee\Filament\Resources\Employees\Pages\ListEmployees;
 use Modules\Employee\Filament\Resources\Employees\Pages\ViewEmployee;
+use Modules\Employee\Filament\Resources\Employees\Pages\ViewEmployeeRelation;
 use Modules\Employee\Filament\Resources\Employees\Schemas\EmployeeForm;
 use Modules\Employee\Filament\Resources\Employees\Schemas\EmployeeInfolist;
 use Modules\Employee\Filament\Resources\Employees\Tables\EmployeesTable;
@@ -19,8 +20,8 @@ use UnitEnum;
 /**
  * Employees of the current tenant (ADR 0016). They are created by hiring
  * workflows, or quickly with «ثبت سریع کارمند» / «ورود از فایل» (ADR 0038)
- * on the list; employment details are edited in a modal. Their page has tabs
- * other modules add, e.g. contracts and documents (ModelRelationManagers).
+ * on the list. Employment details are edited in a modal. Row actions open
+ * related records registered by other modules, such as contracts and documents.
  */
 class EmployeeResource extends Resource
 {
@@ -66,6 +67,7 @@ class EmployeeResource extends Resource
         return [
             'index' => ListEmployees::route('/'),
             'view' => ViewEmployee::route('/{record}'),
+            'viewRelation' => ViewEmployeeRelation::route('/{record}/{relationship}'),
         ];
     }
 }
