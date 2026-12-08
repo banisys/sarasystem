@@ -24,6 +24,7 @@ Defining scope of the redesign: which LMS features to keep, drop and add.
 - Real SMS provider driver (choose provider: Kavenegar / Ghasedak / …; credentials from the user).
 
 ## Done
+- 2026-12-08 — Moved «بارگذاری مدرک» to the employee documents page header.
 - 2026-12-08 — Moved «قرارداد جدید» to the employee contracts page header ([ADR 0211](decisions/0211-relation-page-header-actions.md)).
 - 2026-12-08 — Gave employee contracts and documents their own paths. Kept the information page for staff-pyramid links ([ADR 0210](decisions/0210-employee-related-pages.md)).
 - 2026-12-08 — Opened «اطلاعات» in a read-only modal from the employee list.

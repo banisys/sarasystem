@@ -14,8 +14,8 @@ The dedicated employee contracts page needs «قرارداد جدید» next to 
 
 ## Decision
 
-A relation manager may implement `ProvidesRelationPageActions` to supply actions for a dedicated relation page. The host sets `usesPageHeaderActions` on the embedded manager so it can omit the corresponding table action. Contract uses this for draft creation and refreshes the embedded table after a draft is saved.
+A relation manager may implement `ProvidesRelationPageActions` to supply actions for a dedicated relation page. The host sets `usesPageHeaderActions` on the embedded manager so it can omit the corresponding table action. Contract uses this for draft creation and Document uses it for uploads. Both refresh the embedded table after saving.
 
 ## Consequences
 
-The Employee module uses the core interface. The learner’s contracts tab still offers draft creation in the table header.
+The Employee module uses the core interface. The learner’s contracts and documents tabs still offer their actions in the table header.
