@@ -207,7 +207,7 @@ Implemented in [HumanResources](../Modules/Tutorial/app/Scenarios/HumanResources
 | 17 | A second contract ending in 20 days, issued; the «پایان نزدیک» filter | you | issued contract ending within 30 days |
 | 18 | «لغو قرارداد» with a reason | you | it is cancelled |
 
-**Differences from the first design:** the form changes are on the position's «فیلدهای فرم», not the whole «تنظیم فرم همکاری با ما» (a whole-form setup may already exist, and resetting would not restore it); the branch and its manager are one mission; the return and the second approvals are three missions.
+**Differences from the first design:** the form changes are on the position's «فیلدهای فرم», not the whole «تنظیم فیلدهای سراسری فرم» (a whole-form setup may already exist, and resetting would not restore it); the branch and its manager are one mission; the return and the second approvals are three missions.
 
 **Notes:**
 - The reminders themselves run from the scheduler at 08:00; the scenario shows the list's «پایان نزدیک» instead of waiting.

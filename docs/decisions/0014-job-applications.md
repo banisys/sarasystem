@@ -33,7 +33,7 @@ Hiring an employee is a process with several steps. The first step is the public
 - **Primary tenant only.**
   - The form is at `/careers` on the primary tenant's site only; with no primary tenant it is 404, and `/{slug}/careers` is 404.
   - Applications belong to the primary tenant.
-  - The admin resources «همکاری با ما → متقاضیان همکاری / موقعیت‌های شغلی» are reachable only in the primary tenant's panel (`OnlyInPrimaryTenant`).
+  - The admin resources «کارکنان → متقاضیان همکاری» and «کارکنان → موقعیت‌های شغلی» are reachable only in the primary tenant's panel (`OnlyInPrimaryTenant`).
 - **Jobs** come from `employee_job_positions` (`JobPosition`, per tenant, active/inactive, sortable), not from roles, so the product works for companies and institutes too. The application keeps a copy of the title (`job_title`).
 - **Form fields** follow LMS, with these changes:
   - The Kanoon section is dropped.

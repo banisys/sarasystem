@@ -64,7 +64,7 @@ Hybrid, in the core (`app/CustomFields`, `FormCustomization`):
   - **Always asked:** job, first and last name, nationality, national or foreign code, gender, mobile.
   - **Built-in fields:** father name, birth date, military status, home phone (optional by default), email, postal code, address, education, work history (optional by default) and résumé.
   - **Sections:** personal, contact, education, work and résumé.
-  - **Where it is set up:** «همکاری با ما → موقعیت‌های شغلی». The header action «تنظیم فرم همکاری با ما» sets up all positions, and the row action «فیلدهای فرم» sets up one position. Both need `Update:JobPosition`.
+  - **Where it is set up:** «کارکنان → موقعیت‌های شغلی». The header action «تنظیم فیلدهای سراسری فرم» sets up all positions, and the row action «فیلدهای فرم» sets up one position. Both need `Update:JobPosition`.
   - **Public page:** `/careers` gets each position's resolved form and switches when the applicant picks a position. The request validates against the chosen position's form.
   - **Storage:** answers go to `employee_job_applications.custom_fields`. The built-in columns that can be left out are now nullable.
 
