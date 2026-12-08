@@ -53,10 +53,11 @@ Domain terms used in this project. Include the Persian term when the UI or users
 | Site menu | منو | A named tree of links of one tenant's site (to its pages, to any address, or a title over a submenu), made in «وب‌سایت → منوها» and chosen per tenant in the tenants list («منوی سایت»), shown in that tenant's site header (ADR 0012). |
 | Page builder | صفحه‌ساز | The admin screen where a site page's widgets are added and ordered (`pages/{id}/builder`, ADR 0011). |
 | Impersonation | ورود با حساب کاربر | A super admin temporarily logged in as another user, with a way back to their own account (ADR 0008). |
-| Cartable | کارتابل | Approval inbox: records waiting for a user's review. In LMS routed through entity groups and verifiers; in SaraSystem «کارتابل من» lists the workflow cases whose current step is the user's (ADR 0016). |
+| Cartable | کارتابل | Workflow inbox. «کارتابل من» lists cases assigned to the user and cases waiting for their overdue follow-up in the current branch (ADR 0016 and ADR 0205). |
 | Workflow | فرایند | An installation-wide approval definition shared by all tenants ([ADR 0036](decisions/0036-tenant-independent-workflow-definitions.md)): ordered steps, each sent to a role or a person in a tenant, with the actions allowed there (ADR 0016). Hiring uses one per job position. |
 | Customizable form | تنظیم فرم / فیلدهای فرم | A form each organization sets up for itself (ADR 0017): built-in fields required / optional / not asked («پرسیده نشود»), plus **added fields** («فیلدهای اضافه») of its own; for the whole form and per record (e.g. per job position). |
 | Workflow case | پرونده | One record (e.g. a job application) going through a workflow; it has a current step, an assignee and a history. |
+| Step deadline | مهلت مرحله | An optional elapsed-time limit from the case's entry into a workflow step. An open step past its deadline triggers cartable follow-up by a designated person or role ([ADR 0205](decisions/0205-workflow-step-deadlines.md)). |
 | Claim | برداشتن کار | Taking a case so it leaves the cartable of the step role's other holders; release gives it back. |
 | Employee | کارمند | A person employed in a tenant (`employees`): personnel code, employment type, status, dates; created by the last approval of a hiring workflow. Not the same as "staff" (panel access). |
 | Entity group | گروه | Group of users used for routing approvals (verifiers) and access. |

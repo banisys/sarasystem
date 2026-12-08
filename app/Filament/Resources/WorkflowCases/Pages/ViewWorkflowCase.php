@@ -45,6 +45,12 @@ class ViewWorkflowCase extends ViewRecord
 
     protected function getHeaderActions(): array
     {
+        $user = auth()->user();
+
+        if (! $user instanceof User || ! $this->case()->isAssignedTo($user)) {
+            return [];
+        }
+
         return [
             $this->approveAction(),
             $this->returnAction(),

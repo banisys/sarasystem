@@ -3,6 +3,7 @@
 namespace App\Workflow;
 
 use App\Filament\Resources\WorkflowCases\WorkflowCaseResource;
+use App\Models\Role;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workflow;
@@ -10,6 +11,7 @@ use App\Models\WorkflowCase;
 use Closure;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Query\Builder as QueryBuilder;
@@ -198,14 +200,70 @@ class WorkflowEngine
             return User::query()->whereKey($step->userId)->get();
         }
 
-        return User::query()
-            ->whereIn('id', fn (QueryBuilder $roles) => $roles
-                ->select(config('permission.column_names.model_morph_key'))
-                ->from(config('permission.table_names.model_has_roles'))
-                ->where('model_type', (new User)->getMorphClass())
-                ->where('role_id', $step->roleId)
-                ->where('tenant_id', $step->tenantId))
-            ->get();
+        return User::query()->whereIn('id', $this->usersWithRole($step->roleId, $step->tenantId))->get();
+    }
+
+    public function notifyOverdueSteps(): void
+    {
+        // The scheduler covers every owner tenant. Delivery runs in the step's tenant.
+        foreach (WorkflowCase::withoutTenantScope()->awaitingFollowUp()->with('assigneeTenant')->lazyById(100) as $candidate) {
+            $tenant = $candidate->assigneeTenant;
+
+            if ($tenant?->is_active) {
+                rescue(fn () => $tenant->execute(fn () => $this->notifyOverdueStep($candidate->getKey(), $tenant)));
+            }
+        }
+    }
+
+    private function notifyOverdueStep(int $caseId, Tenant $tenant): void
+    {
+        DB::transaction(function () use ($caseId, $tenant): void {
+            $case = WorkflowCase::withoutTenantScope()
+                ->where('assignee_tenant_id', $tenant->getKey())
+                ->awaitingFollowUp()
+                ->lockForUpdate()
+                ->find($caseId);
+            $step = $case?->currentStep();
+
+            if ($step === null) {
+                return;
+            }
+
+            $recipients = User::query()->workflowFollowersIn($tenant)
+                ->when(
+                    $case->follow_up_role_id !== null,
+                    fn (Builder $users) => $users->whereIn('id', $this->usersWithRole($case->follow_up_role_id, $tenant->getKey())),
+                    fn (Builder $users) => $users->whereKey($case->follow_up_user_id),
+                )
+                ->get();
+
+            if ($recipients->isEmpty()) {
+                return;
+            }
+
+            $notification = $this->caseNotification(
+                $case,
+                $tenant,
+                'پایان مهلت مرحله؛ نیازمند پیگیری',
+                "مهلت مرحلهٔ «{$step->name}» برای {$case->title()} به پایان رسیده است.",
+                'heroicon-o-clock',
+            );
+
+            foreach ($recipients as $user) {
+                $user->notifyNow($notification->toDatabase());
+            }
+
+            $case->update(['step_followed_up_at' => now()]);
+        });
+    }
+
+    private function usersWithRole(?int $roleId, int $tenantId): QueryBuilder
+    {
+        return DB::table(config('permission.table_names.model_has_roles'))
+            ->select(config('permission.column_names.model_morph_key'))
+            ->where('model_type', (new User)->getMorphClass())
+            ->where('role_id', $roleId)
+            ->where('tenant_id', $tenantId);
     }
 
     /**
@@ -248,6 +306,14 @@ class WorkflowEngine
     private function enter(WorkflowCase $case, int $index, WorkflowSubject $handler): void
     {
         $step = $case->step($index) ?? throw new WorkflowActionDenied('مرحله پیدا نشد.');
+        $startedAt = now();
+        $deadline = $step->deadline;
+        $followUpRole = $deadline?->recipientType === AssigneeType::Role
+            ? Role::query()->sharedLock()->find($deadline->recipientId)
+            : null;
+        $followUpUser = $deadline?->recipientType === AssigneeType::User
+            ? User::query()->sharedLock()->find($deadline->recipientId)
+            : null;
 
         $case->update([
             'current_step' => $index,
@@ -256,7 +322,11 @@ class WorkflowEngine
             'assignee_user_id' => $step->userId,
             'claimed_by_id' => null,
             'claimed_at' => null,
-            'step_started_at' => now(),
+            'step_started_at' => $startedAt,
+            'step_due_at' => $deadline === null ? null : $startedAt->copy()->addMinutes($deadline->minutes()),
+            'step_followed_up_at' => null,
+            'follow_up_role_id' => $followUpRole?->getKey(),
+            'follow_up_user_id' => $followUpUser?->getKey(),
         ]);
 
         $handler->moved($case);
@@ -273,6 +343,10 @@ class WorkflowEngine
             'assignee_user_id' => null,
             'claimed_by_id' => null,
             'claimed_at' => null,
+            'step_due_at' => null,
+            'step_followed_up_at' => null,
+            'follow_up_role_id' => null,
+            'follow_up_user_id' => null,
             'finished_at' => now(),
         ]);
     }
@@ -306,19 +380,30 @@ class WorkflowEngine
             return;
         }
 
-        $notification = Notification::make()
-            ->title('پرونده‌ی جدید در کارتابل')
-            ->body("{$handler->title($case->subject)} — مرحله‌ی «{$step->name}» در {$tenant->name}")
-            ->icon('heroicon-o-inbox-arrow-down')
+        $notification = $this->caseNotification(
+            $case,
+            $tenant,
+            'پرونده‌ی جدید در کارتابل',
+            "{$handler->title($case->subject)} — مرحله‌ی «{$step->name}» در {$tenant->name}",
+            'heroicon-o-inbox-arrow-down',
+        );
+
+        foreach ($this->assignees($step) as $user) {
+            $user->notifyNow($notification->toDatabase());
+        }
+    }
+
+    private function caseNotification(WorkflowCase $case, Tenant $tenant, string $title, string $body, string $icon): Notification
+    {
+        return Notification::make()
+            ->title($title)
+            ->body($body)
+            ->icon($icon)
             ->actions([
                 Action::make('open')
                     ->label('مشاهده')
                     ->url(WorkflowCaseResource::getUrl('view', ['record' => $case], panel: 'admin', tenant: $tenant))
                     ->markAsRead(),
             ]);
-
-        foreach ($this->assignees($step) as $user) {
-            $user->notifyNow($notification->toDatabase());
-        }
     }
 }

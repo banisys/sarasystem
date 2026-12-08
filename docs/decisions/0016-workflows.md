@@ -41,6 +41,7 @@ The user decided:
   - Shared across the installation and designed in «کارتابل → فرایندها» from any tenant (ADR 0036).
   - Fields: name, `subject_type` (the kind of record), active flag, and an ordered list of steps (jsonb).
   - A step has a name, a tenant, an assignee and the extra actions allowed in it.
+    - The step can also have a deadline and a follow-up recipient in its tenant ([ADR 0205](0205-workflow-step-deadlines.md)).
     - The assignee is a role (anyone holding it in that tenant) or a person (a member of that tenant).
     - The extra actions are chosen from: reject, return to an earlier step, edit the record.
     - Approving, claiming and adding a note are always allowed.
@@ -49,9 +50,9 @@ The user decided:
   - It belongs to the subject's tenant (`BelongsToTenant`).
   - It keeps a **copy of the steps** taken when it started, so editing or deleting a workflow never breaks running cases. Changes apply to new cases only.
   - The current step's assignee (tenant, role or user) is copied into columns for the cartable query.
-- **Cartable («کارتابل من»):** cases whose current step is the user's in the current panel tenant.
-  - Access comes from the step assignment (`WorkflowCase::assignedTo()`), not from Shield permissions. The resource is excluded from Shield and `WorkflowCasePolicy` allows every staff member.
-  - The case may be owned by another tenant (applications are the primary tenant's, a step may be in a branch). The cartable therefore reads cases without the tenant scope, and the assignment is the authorization.
+- **Cartable («کارتابل من»):** cases assigned to the user or awaiting their overdue follow-up in the current panel tenant.
+  - `WorkflowCase::visibleInCartable()` checks assignments and follow-up recipients. The resource is excluded from Shield. The workflow engine checks the assignment before acting.
+  - The case may be owned by another tenant (applications are the primary tenant's, a step may be in a branch). The cartable therefore reads cases without the tenant scope, and checks the assignment or follow-up recipient before showing a case.
   - The subject is loaded through the case without its tenant scope, and so is the history (`workflow_case_actions` has no `tenant_id`; it is read only through its case).
 - **Engine** (`WorkflowEngine`): every change goes through it.
   - It locks the case and checks the actor is still the assignee.
@@ -107,7 +108,6 @@ The user decided:
 - **No branching yet:**
   - no conditions inside a workflow (choosing a workflow per job position covers the common case)
   - no parallel approvals
-  - no deadlines or escalation
   - no per-step forms beyond notes
 - **Stuck cases:** a case whose step role is deleted, or whose step person leaves, stays stuck. Nobody can cancel or reassign a running case yet.
 - **Hiring roles:** the final approver can only give roles whose permissions they hold in the chosen tenant. A head-office approver hiring into a branch where they hold no roles can only give permission-less roles there (and panel access). Give the approver a role there, or use a super admin.

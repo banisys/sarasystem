@@ -6,10 +6,9 @@ use App\Models\User;
 use App\Models\WorkflowCase;
 
 /**
- * The cartable is everyone's: a case is reached through its step
- * assignment (WorkflowCase::assignedTo), not through permissions, so the
- * resource is excluded from Shield's generation (ADR 0016). Cases are
- * changed only through WorkflowEngine.
+ * The cartable admits step assignees and overdue follow-up recipients
+ * (ADR 0016). The resource is excluded from Shield's generation.
+ * WorkflowEngine checks who may change a case.
  */
 class WorkflowCasePolicy
 {
@@ -20,7 +19,7 @@ class WorkflowCasePolicy
 
     public function view(User $user, WorkflowCase $workflowCase): bool
     {
-        return $workflowCase->isAssignedTo($user);
+        return $workflowCase->isVisibleInCartableTo($user);
     }
 
     public function create(User $user): bool

@@ -19,10 +19,8 @@ use Illuminate\Database\Eloquent\Builder;
 use UnitEnum;
 
 /**
- * The cartable «کارتابل» (ADR 0016): cases whose current step is the
- * user's in the current tenant, whichever tenant owns them. Access comes
- * from the step assignment, not from permissions (WorkflowCasePolicy;
- * excluded from Shield).
+ * The cartable «کارتابل» (ADR 0016): cases assigned to the user or
+ * awaiting their follow-up in the current tenant, regardless of ownership.
  */
 class WorkflowCaseResource extends Resource
 {
@@ -53,7 +51,7 @@ class WorkflowCaseResource extends Resource
             return WorkflowCase::query()->whereRaw('1 = 0');
         }
 
-        return WorkflowCase::assignedTo($user, $tenant)->with('subject');
+        return WorkflowCase::visibleInCartable($user, $tenant)->with('subject');
     }
 
     public static function getNavigationBadge(): ?string

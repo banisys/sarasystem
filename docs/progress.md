@@ -19,11 +19,12 @@ Defining scope of the redesign: which LMS features to keep, drop and add.
 ## Next
 - Contracts: approval workflow before issuing and the organization's signature. A future finance module can attach installments and payments to contracts.
 - Use customizable forms (ADR 0017) in the next forms (e.g. enrollment contracts). Possible additions: file fields, conditional fields.
-- Workflows: cancel / reassign a running case (super admin or workflow owner; from «همه‌ی پرونده‌ها»), per-step deadlines and reminders, attachments on notes.
+- Workflows: cancel / reassign a running case (super admin or workflow owner; from «همه‌ی پرونده‌ها»), attachments on notes.
 - Use workflows for the next approval flows (leave, contracts).
 - Real SMS provider driver (choose provider: Kavenegar / Ghasedak / …; credentials from the user).
 
 ## Done
+- 2026-12-08 — Added optional workflow step deadlines and overdue follow-up for a role or person in the step's branch, with a bell notification and a read-only cartable entry ([ADR 0205](decisions/0205-workflow-step-deadlines.md)). Applied the local migration, checked the form in the browser, and passed all 1019 tests.
 - 2026-12-08 — Restored the previous 3D workflow view at the user's request.
 - 2026-12-08 — Restyled the workflow's 3D view with matte platforms, an orthographic camera, readable assignee labels and dashed return paths ([ADR 0064](decisions/0064-workflow-3d-view.md)).
 - 2026-12-08 — Added «فیلدهای قرارداد» to the create page. The button warns when the form is incomplete and opens the new type's field settings after saving ([ADR 0204](decisions/0204-contract-type-creation-page.md#update-2026-12-08)).
@@ -943,7 +944,7 @@ Defining scope of the redesign: which LMS features to keep, drop and add.
   - The `/careers` form and the setup modal are covered by tests but not checked in a browser yet.
 - Workflows (ADR 0016):
   - No cancel or reassign of a running case: a case whose step role was deleted, or whose step person left, stays stuck.
-  - No conditions, parallel approvals or deadlines.
+  - No conditions or parallel approvals.
   - A case that moved on while someone had it open gives "not found" on their next click.
   - Not checked in a browser yet (covered by Livewire tests).
   - The «نمایش فرایند» page is covered by a test but not checked in a browser yet.

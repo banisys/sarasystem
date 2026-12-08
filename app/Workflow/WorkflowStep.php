@@ -24,10 +24,11 @@ final readonly class WorkflowStep
         public ?int $userId,
         public array $actions,
         public array $extensions = [],
+        public ?WorkflowStepDeadline $deadline = null,
     ) {}
 
     /**
-     * @param  array{name?: string, tenant_id?: int|string, assignee_type?: string, role_id?: int|string|null, user_id?: int|string|null, actions?: list<string>, extensions?: array<string, array<string, mixed>>|null}  $data
+     * @param  array{name?: string, tenant_id?: int|string, assignee_type?: string, role_id?: int|string|null, user_id?: int|string|null, actions?: list<string>, extensions?: array<string, array<string, mixed>>|null, deadline?: array<string, mixed>|null}  $data
      */
     public static function fromArray(array $data): self
     {
@@ -41,11 +42,12 @@ final readonly class WorkflowStep
             userId: $assigneeType === AssigneeType::User && filled($data['user_id'] ?? null) ? (int) $data['user_id'] : null,
             actions: array_values(array_filter(array_map(fn (string $action): ?StepAction => StepAction::tryFrom($action), $data['actions'] ?? []))),
             extensions: array_filter((array) ($data['extensions'] ?? []), 'is_array'),
+            deadline: WorkflowStepDeadline::fromArray($data['deadline'] ?? []),
         );
     }
 
     /**
-     * @return array{name: string, tenant_id: int, assignee_type: string, role_id: int|null, user_id: int|null, actions: list<string>, extensions: array<string, array<string, mixed>>}
+     * @return array{name: string, tenant_id: int, assignee_type: string, role_id: int|null, user_id: int|null, actions: list<string>, extensions: array<string, array<string, mixed>>, deadline?: array<string, mixed>}
      */
     public function toArray(): array
     {
@@ -57,6 +59,7 @@ final readonly class WorkflowStep
             'user_id' => $this->userId,
             'actions' => array_map(fn (StepAction $action): string => $action->value, $this->actions),
             'extensions' => $this->extensions,
+            ...$this->deadline === null ? [] : ['deadline' => $this->deadline->toArray()],
         ];
     }
 

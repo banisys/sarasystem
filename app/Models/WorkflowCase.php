@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Database\Query\Builder as QueryBuilder;
+use Illuminate\Support\Facades\DB;
 
 /**
  * One record going through a workflow («پرونده»), ADR 0016. It belongs to
@@ -26,6 +27,7 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
 #[Fillable([
     'tenant_id', 'workflow_id', 'workflow_name', 'subject_type', 'subject_id', 'steps', 'status', 'current_step',
     'assignee_tenant_id', 'assignee_role_id', 'assignee_user_id', 'claimed_by_id', 'claimed_at', 'step_started_at', 'finished_at',
+    'step_due_at', 'step_followed_up_at', 'follow_up_role_id', 'follow_up_user_id',
 ])]
 class WorkflowCase extends Model
 {
@@ -145,6 +147,11 @@ class WorkflowCase extends Model
         return $this->status === CaseStatus::InProgress;
     }
 
+    public function isStepOverdue(): bool
+    {
+        return $this->isInProgress() && $this->step_due_at?->lte(now()) === true;
+    }
+
     /**
      * Cases waiting for the user in the tenant's cartable: the current step
      * goes to them, or to a role they hold there, and nobody else has
@@ -154,18 +161,61 @@ class WorkflowCase extends Model
      */
     public static function assignedTo(User $user, Tenant $tenant): Builder
     {
+        return static::openIn($tenant)
+            ->where(fn (Builder $query) => self::whereAssignedTo($query, $user, self::rolesIn($user, $tenant)));
+    }
+
+    /** @return Builder<WorkflowCase> */
+    public static function visibleInCartable(User $user, Tenant $tenant): Builder
+    {
+        $roles = self::rolesIn($user, $tenant);
+        $eligibleFollower = User::query()->workflowFollowersIn($tenant)->whereKey($user->getKey());
+
+        return static::openIn($tenant)->where(fn (Builder $query) => $query
+            ->where(fn (Builder $assigned) => self::whereAssignedTo($assigned, $user, clone $roles))
+            ->orWhere(fn (Builder $followUp) => $followUp
+                ->whereNotNull('step_followed_up_at')
+                ->whereExists($eligibleFollower->toBase())
+                ->where(fn (Builder $recipient) => $recipient
+                    ->where('follow_up_user_id', $user->getKey())
+                    ->orWhereIn('follow_up_role_id', $roles))));
+    }
+
+    /** @param Builder<WorkflowCase> $query */
+    public function scopeAwaitingFollowUp(Builder $query): void
+    {
+        $query->where('status', CaseStatus::InProgress)
+            ->whereNull('step_followed_up_at')
+            ->where('step_due_at', '<=', now())
+            ->where(fn (Builder $recipient) => $recipient
+                ->whereNotNull('follow_up_role_id')
+                ->orWhereNotNull('follow_up_user_id'));
+    }
+
+    /** @return Builder<WorkflowCase> */
+    private static function openIn(Tenant $tenant): Builder
+    {
         return static::withoutTenantScope()
             ->where('status', CaseStatus::InProgress)
-            ->where('assignee_tenant_id', $tenant->getKey())
-            ->where(fn (Builder $query) => $query->whereNull('claimed_by_id')->orWhere('claimed_by_id', $user->getKey()))
+            ->where('assignee_tenant_id', $tenant->getKey());
+    }
+
+    /** @param Builder<WorkflowCase> $query */
+    private static function whereAssignedTo(Builder $query, User $user, QueryBuilder $roles): void
+    {
+        $query->where(fn (Builder $claim) => $claim->whereNull('claimed_by_id')->orWhere('claimed_by_id', $user->getKey()))
             ->where(fn (Builder $query) => $query
                 ->where('assignee_user_id', $user->getKey())
-                ->orWhereIn('assignee_role_id', fn (QueryBuilder $roles) => $roles
-                    ->select('role_id')
-                    ->from(config('permission.table_names.model_has_roles'))
-                    ->where(config('permission.column_names.model_morph_key'), $user->getKey())
-                    ->where('model_type', $user->getMorphClass())
-                    ->where('tenant_id', $tenant->getKey())));
+                ->orWhereIn('assignee_role_id', $roles));
+    }
+
+    private static function rolesIn(User $user, Tenant $tenant): QueryBuilder
+    {
+        return DB::table(config('permission.table_names.model_has_roles'))
+            ->select('role_id')
+            ->where(config('permission.column_names.model_morph_key'), $user->getKey())
+            ->where('model_type', $user->getMorphClass())
+            ->where('tenant_id', $tenant->getKey());
     }
 
     public function isAssignedTo(User $user): bool
@@ -175,6 +225,13 @@ class WorkflowCase extends Model
         return $tenant !== null && static::assignedTo($user, $tenant)->whereKey($this->getKey())->exists();
     }
 
+    public function isVisibleInCartableTo(User $user): bool
+    {
+        $tenant = $this->assigneeTenant;
+
+        return $tenant !== null && static::visibleInCartable($user, $tenant)->whereKey($this->getKey())->exists();
+    }
+
     protected function casts(): array
     {
         return [
@@ -182,6 +239,8 @@ class WorkflowCase extends Model
             'steps' => 'array',
             'claimed_at' => 'datetime',
             'step_started_at' => 'datetime',
+            'step_due_at' => 'datetime',
+            'step_followed_up_at' => 'datetime',
             'finished_at' => 'datetime',
         ];
     }

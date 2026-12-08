@@ -30,6 +30,11 @@ class WorkflowCaseInfolist
                             ->state(fn (WorkflowCase $record): ?string => $record->assigneeName())
                             ->placeholder('—'),
                         TextEntry::make('step_started_at')->label('رسیده در')->jalaliDateTime()->placeholder('—'),
+                        TextEntry::make('step_due_at')
+                            ->label('مهلت انجام')
+                            ->jalaliDateTime()
+                            ->helperText(fn (WorkflowCase $record): ?string => $record->isStepOverdue() ? 'مهلت این مرحله به پایان رسیده است.' : null)
+                            ->visible(fn (WorkflowCase $record): bool => $record->step_due_at !== null),
                         TextEntry::make('claimedBy.name')->label('برداشته‌شده توسط')->placeholder('—'),
                         CaseSteps::make(),
                     ]),

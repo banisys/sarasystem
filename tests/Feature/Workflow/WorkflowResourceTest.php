@@ -3,6 +3,7 @@
 namespace Tests\Feature\Workflow;
 
 use App\Filament\Resources\Workflows\Pages\CreateWorkflow;
+use App\Filament\Resources\Workflows\Pages\EditWorkflow;
 use App\Filament\Resources\Workflows\Pages\ListWorkflows;
 use App\Filament\Resources\Workflows\WorkflowResource;
 use App\Models\Tenant;
@@ -105,6 +106,70 @@ class WorkflowResourceTest extends TestCase
 
         $undoRepeaterFake();
         $this->assertSame(0, Workflow::query()->withoutGlobalScopes()->count());
+    }
+
+    public function test_the_designer_saves_deadlines_for_roles_and_people_and_can_turn_them_off(): void
+    {
+        $role = $this->globalRole('reviewer');
+        $follower = User::factory()->create();
+        $this->makeStaff($follower, $this->west);
+        $undoRepeaterFake = Repeater::fake();
+        $this->actingInPanel($this->designer, $this->head);
+
+        Livewire::test(CreateWorkflow::class)
+            ->assertSee('مهلت و پیگیری')
+            ->fillForm([
+                'name' => 'بررسی با مهلت',
+                'subject_type' => $this->subject->type(),
+                'steps' => [
+                    $this->roleStep('بررسی', $this->west, $role->name) + ['deadline' => [
+                        'enabled' => true, 'duration' => 2, 'unit' => 60, 'recipient_type' => 'role', 'role_id' => $role->id,
+                    ]],
+                    $this->roleStep('تأیید', $this->west, $role->name) + ['deadline' => [
+                        'enabled' => true, 'duration' => 1, 'unit' => 1440, 'recipient_type' => 'user', 'user_id' => $follower->id,
+                    ]],
+                ],
+            ])->call('create')->assertHasNoFormErrors();
+
+        $workflow = Workflow::query()->sole();
+        [$first, $second] = $workflow->stepList();
+        $this->assertSame(120, $first->deadline->minutes());
+        $this->assertSame(AssigneeType::Role, $first->deadline->recipientType);
+        $this->assertSame($role->id, $first->deadline->recipientId);
+        $this->assertSame(1440, $second->deadline->minutes());
+        $this->assertSame(AssigneeType::User, $second->deadline->recipientType);
+        $this->assertSame($follower->id, $second->deadline->recipientId);
+
+        Livewire::test(EditWorkflow::class, ['record' => $workflow->getRouteKey()])
+            ->assertFormSet(['steps.0.deadline.duration' => 2])
+            ->set('data.steps.0.deadline.enabled', false)
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $this->assertNull($workflow->refresh()->stepList()[0]->deadline);
+        $undoRepeaterFake();
+    }
+
+    public function test_the_designer_rejects_an_invalid_duration_and_a_follow_up_user_from_another_tenant(): void
+    {
+        $outsider = User::factory()->create();
+        $this->makeStaff($outsider, $this->head);
+        $undoRepeaterFake = Repeater::fake();
+        $this->actingInPanel($this->designer, $this->head);
+
+        Livewire::test(CreateWorkflow::class)
+            ->fillForm([
+                'name' => 'بررسی با مهلت',
+                'subject_type' => $this->subject->type(),
+                'steps' => [
+                    $this->roleStep('بررسی', $this->west, 'reviewer') + ['deadline' => [
+                        'enabled' => true, 'duration' => 0, 'unit' => 60, 'recipient_type' => 'user', 'user_id' => $outsider->id,
+                    ]],
+                ],
+            ])->call('create')->assertHasFormErrors(['steps.0.deadline.duration', 'steps.0.deadline.user_id']);
+
+        $undoRepeaterFake();
+        $this->assertDatabaseCount('workflows', 0);
     }
 
     public function test_every_tenant_lists_and_opens_the_same_workflow_definitions(): void
