@@ -129,22 +129,22 @@ class ContractAdminTest extends TestCase
         $this->actingInPanel($this->admin, $this->primary);
 
         Livewire::test(CreateContractType::class)
-            ->fillForm(['title' => 'قرارداد کارمند'])
+            ->fillForm(['description' => 'توضیحات قرارداد کارمند'])
             ->callAction('createAndCustomizeFields')
-            ->assertHasFormErrors(['body'])
+            ->assertHasFormErrors(['title' => 'required'])
             ->assertNotified('ابتدا فیلدهای الزامی را تکمیل و خطاهای فرم را برطرف کنید.')
-            ->assertSchemaStateSet(['title' => 'قرارداد کارمند'])
+            ->assertSchemaStateSet(['description' => 'توضیحات قرارداد کارمند'])
             ->assertNoRedirect();
 
         $this->assertDatabaseCount(ContractType::class, 0);
     }
 
-    public function test_contract_fields_action_creates_the_type_and_opens_its_customization_modal(): void
+    public function test_contract_fields_action_creates_a_type_without_text_and_opens_its_customization_modal(): void
     {
         $this->actingInPanel($this->admin, $this->primary);
 
         $page = Livewire::test(CreateContractType::class)
-            ->fillForm(['title' => 'قرارداد کارمند', 'body' => '<p>متن قرارداد</p>'])
+            ->fillForm(['title' => 'قرارداد کارمند'])
             ->callAction('createAndCustomizeFields')
             ->assertHasNoFormErrors();
 
@@ -156,7 +156,7 @@ class ContractAdminTest extends TestCase
 
         $page->assertRedirect($editUrl);
         $this->assertSame('قرارداد کارمند', $type->title);
-        $this->assertStringContainsString('متن قرارداد', $type->body);
+        $this->assertSame('', trim(strip_tags((string) $type->body)));
 
         $this->get($editUrl)->assertOk()->assertSeeHtml('wire:init="mountDefaultActions"');
 
@@ -198,19 +198,20 @@ class ContractAdminTest extends TestCase
             ->assertTableActionDoesNotExist('customizeForm', record: $type);
     }
 
-    public function test_a_type_can_be_updated_on_the_edit_page(): void
+    public function test_a_types_text_can_be_cleared_on_the_edit_page(): void
     {
-        $type = $this->contractType($this->primary);
+        $type = $this->contractType($this->primary, ['body' => '<p>متن قرارداد</p>']);
         $this->actingInPanel($this->admin, $this->primary);
 
         Livewire::test(EditContractType::class, ['record' => $type->getRouteKey()])
             ->assertSchemaStateSet(['title' => $type->title])
-            ->fillForm(['title' => 'قرارداد به‌روز'])
+            ->fillForm(['title' => 'قرارداد به‌روز', 'body' => null])
             ->call('save')
             ->assertHasNoFormErrors()
             ->assertRedirect(ContractTypeResource::getUrl('index', tenant: $this->primary));
 
         $this->assertSame('قرارداد به‌روز', $type->refresh()->title);
+        $this->assertSame('', trim(strip_tags((string) $type->body)));
     }
 
     public function test_the_edit_page_customizes_fields_for_the_current_type(): void

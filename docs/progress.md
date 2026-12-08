@@ -43,6 +43,7 @@ Defining scope of the redesign: which LMS features to keep, drop and add.
 - 2026-12-08 — Added optional workflow step deadlines and overdue follow-up for a role or person in the step's branch, with a bell notification and a read-only cartable entry ([ADR 0205](decisions/0205-workflow-step-deadlines.md)). Applied the local migration, checked the form in the browser, and passed all 1019 tests.
 - 2026-12-08 — Restored the previous 3D workflow view at the user's request.
 - 2026-12-08 — Restyled the workflow's 3D view with matte platforms, an orthographic camera, readable assignee labels and dashed return paths ([ADR 0064](decisions/0064-workflow-3d-view.md)).
+- 2026-12-08 — Made «متن قرارداد» optional so staff can save a type and configure its fields before writing the text ([ADR 0204](decisions/0204-contract-type-creation-page.md#update-2026-12-08)).
 - 2026-12-08 — Added «فیلدهای قرارداد» to the create page. The button warns when the form is incomplete and opens the new type's field settings after saving ([ADR 0204](decisions/0204-contract-type-creation-page.md#update-2026-12-08)).
 - 2026-12-08 — Moved «فیلدهای قرارداد» from the type list to the edit page header. The dialog saves field settings for the type being edited and refreshes the text editor's merge tags ([ADR 0204](decisions/0204-contract-type-creation-page.md#update-2026-12-08)).
 - 2026-12-07 — «ویرایش» on «انواع قرارداد» opens a dedicated page and returns to the list after saving ([ADR 0204](decisions/0204-contract-type-creation-page.md)).

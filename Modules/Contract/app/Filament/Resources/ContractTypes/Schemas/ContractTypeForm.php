@@ -72,8 +72,7 @@ class ContractTypeForm
                                 ['table', 'mergeTags'],
                                 ['undo', 'redo'],
                             ])
-                            ->minHeight('24rem')
-                            ->required(),
+                            ->minHeight('24rem'),
                     ]),
             ])
             ->columns(1);
