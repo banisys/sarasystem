@@ -19,8 +19,8 @@ use Illuminate\Database\Eloquent\Builder;
 use UnitEnum;
 
 /**
- * The cartable «کارتابل» (ADR 0016): cases assigned to the user or
- * awaiting their follow-up in the current tenant, regardless of ownership.
+ * The cartable lists assignments and overdue follow-up from the user's
+ * accessible tenants. Case pages run in the current step's tenant.
  */
 class WorkflowCaseResource extends Resource
 {
@@ -54,9 +54,23 @@ class WorkflowCaseResource extends Resource
         return WorkflowCase::visibleInCartable($user, $tenant)->with('subject');
     }
 
+    /** @return Builder<WorkflowCase> */
+    public static function getCartableQuery(): Builder
+    {
+        $user = auth()->user();
+        $panel = Filament::getCurrentPanel();
+
+        if (! $user instanceof User || $panel === null) {
+            return WorkflowCase::query()->whereRaw('1 = 0');
+        }
+
+        return WorkflowCase::visibleInCartable($user, $user->getTenants($panel)->modelKeys())
+            ->with(['subject', 'assigneeTenant']);
+    }
+
     public static function getNavigationBadge(): ?string
     {
-        $count = static::getEloquentQuery()->count();
+        $count = static::getCartableQuery()->count();
 
         return $count > 0 ? (string) $count : null;
     }

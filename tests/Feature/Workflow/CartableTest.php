@@ -61,26 +61,40 @@ class CartableTest extends TestCase
         ]);
     }
 
-    public function test_the_cartable_lists_only_cases_waiting_for_the_user_in_the_current_tenant(): void
+    public function test_the_cartable_lists_only_the_users_cases_across_accessible_branches(): void
     {
-        $mine = $this->startCase('مال من');
-        $atManager = $this->startCase('در ستاد');
-        app(WorkflowEngine::class)->approve($atManager, $this->reviewer);
-
-        // The reviewer is also staff in the head office, without the role there.
+        $atWest = $this->startCase('ارجاع شعبه');
         $this->makeStaff($this->reviewer, $this->head);
 
-        $this->actingInPanel($this->reviewer, $this->west);
-        Livewire::test(ListWorkflowCases::class)
-            ->assertCanSeeTableRecords([$mine])
-            ->assertCanNotSeeTableRecords([$atManager])
-            ->assertSee('یادداشت مال من');
+        $atHead = $this->startCase('ارجاع ستاد', $this->makeWorkflow($this->head, $this->subject->type(), [
+            $this->userStep('بررسی ستاد', $this->head, $this->reviewer),
+        ]));
+        $wrongRole = $this->startCase('نقش شعبه‌ی دیگر', $this->makeWorkflow($this->head, $this->subject->type(), [
+            $this->roleStep('مدیریت ستاد', $this->head, 'reviewer'),
+        ]));
+        $inaccessibleBranch = Tenant::factory()->create();
+        $noAccess = $this->startCase('شعبه بدون دسترسی', $this->makeWorkflow($this->head, $this->subject->type(), [
+            $this->userStep('بررسی', $inaccessibleBranch, $this->reviewer),
+        ]));
 
-        $this->actingInPanel($this->reviewer, $this->head);
-        Livewire::test(ListWorkflowCases::class)->assertCanNotSeeTableRecords([$mine, $atManager]);
+        $westCaseUrl = WorkflowCaseResource::getUrl('view', ['record' => $atWest], panel: 'admin', tenant: $this->west);
 
-        $this->actingAs($this->reviewer)->get(WorkflowCaseResource::getUrl('view', ['record' => $mine], tenant: $this->head))->assertNotFound();
-        $this->actingAs($this->reviewer)->get(WorkflowCaseResource::getUrl('view', ['record' => $atManager], tenant: $this->west))->assertNotFound();
+        foreach ([$this->head, $this->west] as $tenant) {
+            $this->actingInPanel($this->reviewer, $tenant);
+            Livewire::test(ListWorkflowCases::class)
+                ->assertCanSeeTableRecords([$atWest, $atHead])
+                ->assertCanNotSeeTableRecords([$wrongRole, $noAccess])
+                ->assertSee($westCaseUrl);
+
+            $this->assertSame('2', WorkflowCaseResource::getNavigationBadge());
+        }
+
+        $this->get(WorkflowCaseResource::getUrl('index', tenant: $this->head))
+            ->assertOk()
+            ->assertSee('مستقل از شعبه');
+        $this->get($westCaseUrl)->assertOk()->assertDontSee('مستقل از شعبه');
+        $this->get(WorkflowCaseResource::getUrl('view', ['record' => $atWest], tenant: $this->head))->assertNotFound();
+        $this->get(WorkflowCaseResource::getUrl('view', ['record' => $wrongRole], tenant: $this->head))->assertNotFound();
     }
 
     public function test_a_case_shows_its_subject_and_history(): void
@@ -160,10 +174,10 @@ class CartableTest extends TestCase
         $this->assertSame('اصلاح‌شده', TenantNote::withoutTenantScope()->find($case->subject_id)->title);
     }
 
-    private function startCase(string $title): WorkflowCase
+    private function startCase(string $title, ?Workflow $workflow = null): WorkflowCase
     {
         $note = TenantNote::query()->create(['title' => $title, 'tenant_id' => $this->head->id]);
 
-        return app(WorkflowEngine::class)->start($this->workflow, $note);
+        return app(WorkflowEngine::class)->start($workflow ?? $this->workflow, $note);
     }
 }

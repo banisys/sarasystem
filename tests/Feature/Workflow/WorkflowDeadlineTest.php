@@ -73,10 +73,11 @@ class WorkflowDeadlineTest extends TestCase
         $this->get($url)->assertOk()
             ->assertSee('مهلت این مرحله به پایان رسیده است.')
             ->assertDontSee('تأیید نهایی');
-        $this->actingInPanel($follower, $branch);
+        $this->actingInPanel($follower, $owner);
         Livewire::test(ListWorkflowCases::class)
             ->assertCanSeeTableRecords([$case])
-            ->assertSee('نیازمند پیگیری');
+            ->assertSee('نیازمند پیگیری')
+            ->assertSee($url);
         $this->get(WorkflowCaseResource::getUrl('view', ['record' => $case], panel: 'admin', tenant: $owner))->assertNotFound();
         $this->actingAs($outsider)->get($url)->assertNotFound();
     }

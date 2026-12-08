@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\WorkflowCases\Tables;
 
+use App\Filament\Resources\WorkflowCases\WorkflowCaseResource;
 use App\Models\WorkflowCase;
 use App\Workflow\WorkflowSubjects;
 use Filament\Actions\ViewAction;
@@ -30,6 +31,8 @@ class WorkflowCasesTable
                 TextColumn::make('current_step')
                     ->label('مرحله')
                     ->state(fn (WorkflowCase $record): ?string => $record->currentStep()?->name),
+                TextColumn::make('assigneeTenant.name')
+                    ->label('شعبهٔ مرحله'),
                 TextColumn::make('claimed_by_id')
                     ->label('برداشته‌شده')
                     ->state(fn (WorkflowCase $record): ?string => $record->claimed_by_id === auth()->id() ? 'توسط شما' : null)
@@ -65,7 +68,9 @@ class WorkflowCasesTable
                     ),
             ])
             ->recordActions([
-                ViewAction::make()->label('بررسی'),
+                ViewAction::make()
+                    ->label('بررسی')
+                    ->url(fn (WorkflowCase $record): string => WorkflowCaseResource::getUrl('view', ['record' => $record], tenant: $record->assigneeTenant)),
             ]);
     }
 }

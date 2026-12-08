@@ -256,11 +256,18 @@ class User extends Authenticatable implements FilamentUser, HasTenants
             ->where('tenant_id', $tenant->getKey()));
     }
 
-    /** @param Builder<self> $query */
-    public function scopeWorkflowFollowersIn(Builder $query, Tenant $tenant): void
+    /**
+     * @param  Builder<self>  $query
+     * @param  Tenant|string  $tenant  A tenant or a qualified tenant ID column in the outer query.
+     */
+    public function scopeWorkflowFollowersIn(Builder $query, Tenant|string $tenant): void
     {
-        $query->inTenant($tenant)->where(fn (Builder $staff) => $staff
-            ->whereHas('staffTenants', fn (Builder $tenants) => $tenants->whereKey($tenant->getKey()))
+        $inTenant = fn (Builder $tenants) => $tenant instanceof Tenant
+            ? $tenants->whereKey($tenant->getKey())
+            : $tenants->whereColumn('tenants.id', $tenant);
+
+        $query->whereHas('tenants', $inTenant)->where(fn (Builder $staff) => $staff
+            ->whereHas('staffTenants', $inTenant)
             ->orWhereHas('superAdminTenants'));
     }
 

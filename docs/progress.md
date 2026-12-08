@@ -24,6 +24,7 @@ Defining scope of the redesign: which LMS features to keep, drop and add.
 - Real SMS provider driver (choose provider: Kavenegar / Ghasedak / …; credentials from the user).
 
 ## Done
+- 2026-12-08 — Unified «کارتابل من» across accessible branches, including its count and follow-up cases. Each row opens the case in the branch of its current step ([ADR 0207](decisions/0207-cartable-across-branches.md)).
 - 2026-12-08 — Added optional workflow step deadlines and overdue follow-up for a role or person in the step's branch, with a bell notification and a read-only cartable entry ([ADR 0205](decisions/0205-workflow-step-deadlines.md)). Applied the local migration, checked the form in the browser, and passed all 1019 tests.
 - 2026-12-08 — Restored the previous 3D workflow view at the user's request.
 - 2026-12-08 — Restyled the workflow's 3D view with matte platforms, an orthographic camera, readable assignee labels and dashed return paths ([ADR 0064](decisions/0064-workflow-3d-view.md)).

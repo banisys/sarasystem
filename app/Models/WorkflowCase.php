@@ -19,7 +19,7 @@ use Illuminate\Support\Facades\DB;
 /**
  * One record going through a workflow («پرونده»), ADR 0016. It belongs to
  * its subject's tenant, but its current step may sit in another tenant's
- * cartable: the cartable reads cases with assignedTo(), across owners.
+ * cartable: visibleInCartable() reads eligible cases across owners.
  * Changed only through App\Workflow\WorkflowEngine.
  *
  * @property list<array<string, mixed>> $steps
@@ -162,16 +162,19 @@ class WorkflowCase extends Model
     public static function assignedTo(User $user, Tenant $tenant): Builder
     {
         return static::openIn($tenant)
-            ->where(fn (Builder $query) => self::whereAssignedTo($query, $user, self::rolesIn($user, $tenant)));
+            ->where(fn (Builder $query) => self::whereAssignedTo($query, $user, self::rolesInStepTenant($user)));
     }
 
-    /** @return Builder<WorkflowCase> */
-    public static function visibleInCartable(User $user, Tenant $tenant): Builder
+    /**
+     * @param  Tenant|list<int>  $tenants  The step tenants the panel user may access.
+     * @return Builder<WorkflowCase>
+     */
+    public static function visibleInCartable(User $user, Tenant|array $tenants): Builder
     {
-        $roles = self::rolesIn($user, $tenant);
-        $eligibleFollower = User::query()->workflowFollowersIn($tenant)->whereKey($user->getKey());
+        $roles = self::rolesInStepTenant($user);
+        $eligibleFollower = User::query()->workflowFollowersIn('workflow_cases.assignee_tenant_id')->whereKey($user->getKey());
 
-        return static::openIn($tenant)->where(fn (Builder $query) => $query
+        return static::openIn($tenants)->where(fn (Builder $query) => $query
             ->where(fn (Builder $assigned) => self::whereAssignedTo($assigned, $user, clone $roles))
             ->orWhere(fn (Builder $followUp) => $followUp
                 ->whereNotNull('step_followed_up_at')
@@ -192,12 +195,15 @@ class WorkflowCase extends Model
                 ->orWhereNotNull('follow_up_user_id'));
     }
 
-    /** @return Builder<WorkflowCase> */
-    private static function openIn(Tenant $tenant): Builder
+    /**
+     * @param  Tenant|list<int>  $tenants
+     * @return Builder<WorkflowCase>
+     */
+    private static function openIn(Tenant|array $tenants): Builder
     {
         return static::withoutTenantScope()
             ->where('status', CaseStatus::InProgress)
-            ->where('assignee_tenant_id', $tenant->getKey());
+            ->whereIn('assignee_tenant_id', $tenants instanceof Tenant ? [$tenants->getKey()] : $tenants);
     }
 
     /** @param Builder<WorkflowCase> $query */
@@ -209,13 +215,13 @@ class WorkflowCase extends Model
                 ->orWhereIn('assignee_role_id', $roles));
     }
 
-    private static function rolesIn(User $user, Tenant $tenant): QueryBuilder
+    private static function rolesInStepTenant(User $user): QueryBuilder
     {
         return DB::table(config('permission.table_names.model_has_roles'))
             ->select('role_id')
             ->where(config('permission.column_names.model_morph_key'), $user->getKey())
             ->where('model_type', $user->getMorphClass())
-            ->where('tenant_id', $tenant->getKey());
+            ->whereColumn('tenant_id', 'workflow_cases.assignee_tenant_id');
     }
 
     public function isAssignedTo(User $user): bool

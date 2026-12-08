@@ -50,9 +50,9 @@ The user decided:
   - It belongs to the subject's tenant (`BelongsToTenant`).
   - It keeps a **copy of the steps** taken when it started, so editing or deleting a workflow never breaks running cases. Changes apply to new cases only.
   - The current step's assignee (tenant, role or user) is copied into columns for the cartable query.
-- **Cartable («کارتابل من»):** cases assigned to the user or awaiting their overdue follow-up in the current panel tenant.
+- **Cartable («کارتابل من»):** cases assigned to the user or awaiting their overdue follow-up across accessible branches ([ADR 0207](0207-cartable-across-branches.md)).
   - `WorkflowCase::visibleInCartable()` checks assignments and follow-up recipients. The resource is excluded from Shield. The workflow engine checks the assignment before acting.
-  - The case may be owned by another tenant (applications are the primary tenant's, a step may be in a branch). The cartable therefore reads cases without the tenant scope, and checks the assignment or follow-up recipient before showing a case.
+  - The case may be owned by another tenant (applications are the primary tenant's, a step may be in a branch). The cartable checks the step’s branch access and the assignment or follow-up recipient before showing a case. The case opens in the step’s branch.
   - The subject is loaded through the case without its tenant scope, and so is the history (`workflow_case_actions` has no `tenant_id`; it is read only through its case).
 - **Engine** (`WorkflowEngine`): every change goes through it.
   - It locks the case and checks the actor is still the assignee.
