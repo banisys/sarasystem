@@ -342,11 +342,13 @@ body > .fi-dropdown-panel.fi-dropdown-list[style*='min-width: 12rem'] {
     @apply gap-y-2;
 }
 
-.classroom-details-section .fi-in-entry .fi-in-entry-label {
+.classroom-details-section .fi-in-entry .fi-in-entry-label,
+.employee-details-section .fi-in-entry .fi-in-entry-label {
     @apply text-xs font-normal text-gray-500 dark:text-gray-400;
 }
 
-.classroom-details-section .fi-in-text-item:not(.fi-badge) {
+.classroom-details-section .fi-in-text-item:not(.fi-badge),
+.employee-details-section .fi-in-text-item:not(.fi-badge) {
     @apply font-semibold leading-7;
     overflow-wrap: anywhere;
 }

@@ -26,6 +26,10 @@ Defining scope of the redesign: which LMS features to keep, drop and add.
 ## Done
 - 2026-12-08 — Moved «بارگذاری مدرک» to the employee documents page header.
 - 2026-12-08 — Moved «قرارداد جدید» to the employee contracts page header ([ADR 0211](decisions/0211-relation-page-header-actions.md)).
+- 2026-12-08 — Removed the employee edit and session calendar buttons from the standalone contracts and documents pages.
+- 2026-12-08 — Applied the same label and value typography to the employee information modal.
+- 2026-12-08 — Distinguished employee information labels from values with muted labels and stronger value text.
+- 2026-12-08 — Removed edit and calendar buttons from the standalone employee information page and grouped its fields into identity and employment sections.
 - 2026-12-08 — Gave employee contracts and documents their own paths. Kept the information page for staff-pyramid links ([ADR 0210](decisions/0210-employee-related-pages.md)).
 - 2026-12-08 — Opened «اطلاعات» in a read-only modal from the employee list.
 - 2026-12-08 — Removed tabs from the employee detail page. Each list action opens its section on its own ([ADR 0209](decisions/0209-employee-tab-actions.md)).

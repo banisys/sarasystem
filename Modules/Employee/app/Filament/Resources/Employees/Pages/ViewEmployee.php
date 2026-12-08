@@ -2,10 +2,10 @@
 
 namespace Modules\Employee\Filament\Resources\Employees\Pages;
 
-use App\Filament\Support\PersonRecordActions;
-use Filament\Actions\EditAction;
 use Filament\Resources\Pages\ViewRecord;
+use Filament\Schemas\Schema;
 use Modules\Employee\Filament\Resources\Employees\EmployeeResource;
+use Modules\Employee\Filament\Resources\Employees\Schemas\EmployeeInfolist;
 use Modules\Employee\Models\Employee;
 
 class ViewEmployee extends ViewRecord
@@ -27,11 +27,8 @@ class ViewEmployee extends ViewRecord
         return [];
     }
 
-    protected function getHeaderActions(): array
+    public function infolist(Schema $schema): Schema
     {
-        return [
-            ...PersonRecordActions::for(PersonRecordActions::STAFF),
-            EditAction::make(),
-        ];
+        return EmployeeInfolist::configure($schema, grouped: true);
     }
 }
