@@ -124,6 +124,70 @@ class ContractAdminTest extends TestCase
         $this->assertStringContainsString('data-id="person_name"', $type->body);
     }
 
+    public function test_contract_fields_action_warns_and_keeps_incomplete_creation_form_open(): void
+    {
+        $this->actingInPanel($this->admin, $this->primary);
+
+        Livewire::test(CreateContractType::class)
+            ->fillForm(['title' => 'قرارداد کارمند'])
+            ->callAction('createAndCustomizeFields')
+            ->assertHasFormErrors(['body'])
+            ->assertNotified('ابتدا فیلدهای الزامی را تکمیل و خطاهای فرم را برطرف کنید.')
+            ->assertSchemaStateSet(['title' => 'قرارداد کارمند'])
+            ->assertNoRedirect();
+
+        $this->assertDatabaseCount(ContractType::class, 0);
+    }
+
+    public function test_contract_fields_action_creates_the_type_and_opens_its_customization_modal(): void
+    {
+        $this->actingInPanel($this->admin, $this->primary);
+
+        $page = Livewire::test(CreateContractType::class)
+            ->fillForm(['title' => 'قرارداد کارمند', 'body' => '<p>متن قرارداد</p>'])
+            ->callAction('createAndCustomizeFields')
+            ->assertHasNoFormErrors();
+
+        $type = ContractType::query()->sole();
+        $editUrl = ContractTypeResource::getUrl('edit', [
+            'record' => $type,
+            'action' => 'customizeForm',
+        ], tenant: $this->primary);
+
+        $page->assertRedirect($editUrl);
+        $this->assertSame('قرارداد کارمند', $type->title);
+        $this->assertStringContainsString('متن قرارداد', $type->body);
+
+        $this->get($editUrl)->assertOk()->assertSeeHtml('wire:init="mountDefaultActions"');
+
+        $editPage = Livewire::withQueryParams(['action' => 'customizeForm'])
+            ->test(EditContractType::class, ['record' => $type->getRouteKey()])
+            ->call('mountDefaultActions')
+            ->assertSet('mountedActions.0.name', 'customizeForm');
+
+        $this->assertSame(
+            'فیلدهای فرم شرایط قرارداد برای «قرارداد کارمند»',
+            $editPage->instance()->getMountedAction()->getModalHeading(),
+        );
+    }
+
+    public function test_a_type_creator_without_update_permission_cannot_use_the_contract_fields_action(): void
+    {
+        $user = User::factory()->create();
+        $this->makeStaff($user, $this->primary);
+        $this->roleWithPermissions('type_creator', ['ViewAny:ContractType', 'Create:ContractType']);
+        $this->grantRole($user, $this->primary, 'type_creator');
+        $this->actingInPanel($user, $this->primary);
+
+        Livewire::test(CreateContractType::class)
+            ->assertActionHidden('createAndCustomizeFields')
+            ->fillForm(['title' => 'قرارداد کارمند', 'body' => '<p>متن قرارداد</p>'])
+            ->call('mountAction', 'createAndCustomizeFields')
+            ->assertNoRedirect();
+
+        $this->assertDatabaseCount(ContractType::class, 0);
+    }
+
     public function test_the_edit_action_links_to_the_edit_page(): void
     {
         $type = $this->contractType($this->primary);

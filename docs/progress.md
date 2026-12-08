@@ -24,6 +24,7 @@ Defining scope of the redesign: which LMS features to keep, drop and add.
 - Real SMS provider driver (choose provider: Kavenegar / Ghasedak / …; credentials from the user).
 
 ## Done
+- 2026-12-08 — Added «فیلدهای قرارداد» to the create page. The button warns when the form is incomplete and opens the new type's field settings after saving ([ADR 0204](decisions/0204-contract-type-creation-page.md#update-2026-12-08)).
 - 2026-12-08 — Moved «فیلدهای قرارداد» from the type list to the edit page header. The dialog saves field settings for the type being edited and refreshes the text editor's merge tags ([ADR 0204](decisions/0204-contract-type-creation-page.md#update-2026-12-08)).
 - 2026-12-07 — «ویرایش» on «انواع قرارداد» opens a dedicated page and returns to the list after saving ([ADR 0204](decisions/0204-contract-type-creation-page.md)).
 - 2026-12-07 — Optimized the cartable case page with a horizontal step progress bar (done / current / rejected), the case status and who it waits for, and a timeline for the history; the shared components also improve «همه‌ی پرونده‌ها» and the subject pages. Workflow tests: 70 passed; frontend build passed.

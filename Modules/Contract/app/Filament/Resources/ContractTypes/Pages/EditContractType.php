@@ -10,12 +10,14 @@ use Modules\Contract\Forms\ContractForm;
 
 class EditContractType extends EditRecord
 {
+    public const string CUSTOMIZE_FIELDS_ACTION = 'customizeForm';
+
     protected static string $resource = ContractTypeResource::class;
 
     protected function getHeaderActions(): array
     {
         return [
-            CustomizeFormAction::make('customizeForm', new ContractForm, perRecord: true)
+            CustomizeFormAction::make(self::CUSTOMIZE_FIELDS_ACTION, new ContractForm, perRecord: true)
                 ->label('فیلدهای قرارداد')
                 ->record(fn (): Model => $this->getRecord())
                 ->authorize('update'),

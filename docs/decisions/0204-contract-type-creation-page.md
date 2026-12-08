@@ -27,3 +27,5 @@ The row action «ویرایش» now opens [EditContractType](../../Modules/Contr
 ## Update 2026-12-08
 
 The edit page header contains «فیلدهای قرارداد». It opens the field customization dialog for the type being edited. Saving the dialog updates that type's field settings and refreshes the available merge tags on the same page. The list no longer offers the dialog as a row action.
+
+The create page also offers «فیلدهای قرارداد» to staff who can edit contract types. It validates the creation form, saves the new type, and opens its edit page with the dialog already open. An invalid form stays open with a warning and field errors.
