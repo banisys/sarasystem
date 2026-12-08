@@ -7,8 +7,11 @@ use App\Filament\Resources\AllWorkflowCases\Pages\ViewAllWorkflowCase;
 use App\Filament\Resources\AllWorkflowCases\Pages\WorkflowCaseFlowchart;
 use App\Filament\Resources\AllWorkflowCases\Schemas\AllWorkflowCaseInfolist;
 use App\Filament\Resources\AllWorkflowCases\Tables\AllWorkflowCasesTable;
+use App\Models\Scopes\TenantScope;
+use App\Models\User;
 use App\Models\WorkflowCase;
 use BackedEnum;
+use Filament\Facades\Filament;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
@@ -18,16 +21,14 @@ use Illuminate\Database\Eloquent\Model;
 use UnitEnum;
 
 /**
- * «همه‌ی پرونده‌ها» (ADR 0043): every case of the current tenant, in
- * progress or finished, read only. Unlike the cartable, access comes from
- * the `ViewAny:WorkflowCase` / `View:WorkflowCase` permissions; the
- * cartable's WorkflowCasePolicy is not used here.
+ * «همه‌ی پرونده‌ها» lists cases from branches the user may monitor.
+ * Record pages open in the case owner's branch.
  */
 class AllWorkflowCasesResource extends Resource
 {
     protected static ?string $model = WorkflowCase::class;
 
-    // WorkflowCase's TenantScope keeps the current tenant's cases.
+    // WorkflowCase's TenantScope keeps record pages in the owner branch.
     protected static bool $isScopedToTenant = false;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedQueueList;
@@ -49,14 +50,68 @@ class AllWorkflowCasesResource extends Resource
         return parent::getEloquentQuery()->with(['subject', 'assigneeUser', 'assigneeRole', 'assigneeTenant', 'claimedBy']);
     }
 
+    /** @return Builder<WorkflowCase> */
+    public static function getCaseListQuery(): Builder
+    {
+        return static::getEloquentQuery()
+            ->withoutGlobalScope(TenantScope::class)
+            ->whereIn('tenant_id', array_keys(static::caseAccessByTenant()))
+            ->with('tenant');
+    }
+
     public static function canViewAny(): bool
     {
-        return auth()->user()?->can('ViewAny:WorkflowCase') ?? false;
+        return static::caseAccessByTenant() !== [];
     }
 
     public static function canView(Model $record): bool
     {
-        return auth()->user()?->can('View:WorkflowCase') ?? false;
+        return static::caseAccessByTenant()[$record->tenant_id] ?? false;
+    }
+
+    /**
+     * Branches with list access, keyed by ID. The value indicates detail access.
+     *
+     * @return array<int, bool>
+     */
+    private static function caseAccessByTenant(): array
+    {
+        $user = auth()->user();
+        $panel = Filament::getCurrentPanel();
+
+        if (! $user instanceof User || $panel === null) {
+            return [];
+        }
+
+        $attributes = request()->attributes;
+        $key = self::class.':'.$panel->getId().':'.$user->getKey();
+
+        if (! $attributes->has($key)) {
+            $access = [];
+            $superAdmin = $user->isSuperAdmin();
+
+            foreach ($user->getTenants($panel) as $tenant) {
+                if ($superAdmin) {
+                    $access[$tenant->getKey()] = true;
+
+                    continue;
+                }
+
+                // Permission relations are cached on the user and depend on the branch.
+                $actor = (clone $user)->unsetRelation('roles')->unsetRelation('permissions');
+                $canView = $tenant->execute(fn (): ?bool => $actor->can('ViewAny:WorkflowCase')
+                    ? $actor->can('View:WorkflowCase')
+                    : null);
+
+                if ($canView !== null) {
+                    $access[$tenant->getKey()] = $canView;
+                }
+            }
+
+            $attributes->set($key, $access);
+        }
+
+        return $attributes->get($key);
     }
 
     public static function canCreate(): bool

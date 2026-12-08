@@ -3,6 +3,8 @@
 - **Date:** 2026-11-01
 - **Status:** accepted
 
+[ADR 0208](0208-all-workflow-cases-across-branches.md) supersedes this ADR’s list scope. Case details and flowcharts still open in the owner branch.
+
 ## Context
 The cartable ([ADR 0016](0016-workflows.md)) shows only the cases waiting for the user. Managers asked to see every running case, and finished ones, to follow where each record is and who it waits for. `progress.md` had «a monitor of all running cases» under Next.
 

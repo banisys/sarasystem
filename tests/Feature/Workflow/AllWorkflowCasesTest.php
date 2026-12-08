@@ -65,7 +65,7 @@ class AllWorkflowCasesTest extends TestCase
         ]);
     }
 
-    public function test_it_lists_the_tenants_cases_in_progress_and_finished_with_who_they_wait_for(): void
+    public function test_it_lists_cases_in_progress_and_finished_across_permitted_branches(): void
     {
         $waiting = $this->startCase('در جریان', $this->head);
         app(WorkflowEngine::class)->approve($waiting, $this->reviewer);
@@ -76,20 +76,64 @@ class AllWorkflowCasesTest extends TestCase
 
         $this->assertSame(CaseStatus::Completed, $done->refresh()->status);
 
+        $foreignView = AllWorkflowCasesResource::getUrl('view', ['record' => $foreign], panel: 'admin', tenant: $this->west);
+        $foreignChart = AllWorkflowCasesResource::getUrl('flowchart', ['record' => $foreign], panel: 'admin', tenant: $this->west);
         $this->actingInPanel($this->monitor, $this->head);
         Livewire::test(ListAllWorkflowCases::class)
-            ->assertCanSeeTableRecords([$waiting, $done])
-            ->assertCanNotSeeTableRecords([$foreign])
+            ->assertCanSeeTableRecords([$waiting, $done, $foreign])
             ->assertSee('مدیر ستاد (ستاد)')
+            ->assertSee($foreignView)
+            ->assertSee($foreignChart)
             ->filterTable('status', CaseStatus::Completed->value)
             ->assertCanSeeTableRecords([$done])
-            ->assertCanNotSeeTableRecords([$waiting]);
+            ->assertCanNotSeeTableRecords([$waiting, $foreign]);
 
         $this->get(AllWorkflowCasesResource::getUrl('view', ['record' => $done], tenant: $this->head))
             ->assertOk()
             ->assertSee('تأیید نهایی')
             ->assertDontSee('تأیید و ارسال به مرحله‌ی بعد');
         $this->get(AllWorkflowCasesResource::getUrl('view', ['record' => $foreign], tenant: $this->head))->assertNotFound();
+        $this->get($foreignView)->assertOk();
+        $this->get($foreignChart)->assertOk();
+
+        $this->actingInPanel($this->monitor, $this->west);
+        Livewire::test(ListAllWorkflowCases::class)
+            ->assertCanSeeTableRecords([$waiting, $done, $foreign]);
+        $this->get(AllWorkflowCasesResource::getUrl('index', tenant: $this->west))
+            ->assertOk()
+            ->assertSee('مستقل از شعبه');
+    }
+
+    public function test_list_and_detail_permissions_follow_the_case_owner_branch(): void
+    {
+        $other = Tenant::factory()->create();
+        $this->roleWithPermissions('case_lister', ['ViewAny:WorkflowCase']);
+        $this->roleWithPermissions('case_reader', ['View:WorkflowCase']);
+        $this->grantRole($this->manager, $this->head, 'case_monitor');
+        $this->makeStaff($this->manager, $this->west);
+        $this->grantRole($this->manager, $this->west, 'case_lister');
+        $this->makeStaff($this->manager, $other);
+        $this->grantRole($this->manager, $other, 'case_reader');
+
+        $visible = $this->startCase('ستاد', $this->head);
+        $listOnly = $this->startCase('فقط فهرست', $this->west);
+        $hidden = $this->startCase('بدون مجوز فهرست', $other);
+        $listOnlyView = AllWorkflowCasesResource::getUrl('view', ['record' => $listOnly], panel: 'admin', tenant: $this->west);
+        $listOnlyChart = AllWorkflowCasesResource::getUrl('flowchart', ['record' => $listOnly], panel: 'admin', tenant: $this->west);
+
+        $this->actingInPanel($this->manager, $other);
+        Livewire::test(ListAllWorkflowCases::class)
+            ->assertCanSeeTableRecords([$visible, $listOnly])
+            ->assertCanNotSeeTableRecords([$hidden])
+            ->assertDontSee($listOnlyView)
+            ->assertDontSee($listOnlyChart);
+
+        $listUrl = AllWorkflowCasesResource::getUrl('index', tenant: $other);
+        $this->get(route('filament.admin.pages.dashboard', ['tenant' => $other]))->assertOk()->assertSee($listUrl);
+        $this->get($listUrl)->assertOk();
+        $this->get($listOnlyView)->assertForbidden();
+        $this->get($listOnlyChart)->assertForbidden();
+        $this->get(AllWorkflowCasesResource::getUrl('view', ['record' => $hidden], tenant: $other))->assertForbidden();
     }
 
     public function test_it_needs_the_permission_even_for_assignees(): void

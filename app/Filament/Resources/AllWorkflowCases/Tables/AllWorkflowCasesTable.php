@@ -29,6 +29,8 @@ class AllWorkflowCasesTable
                     ->label('نوع')
                     ->formatStateUsing(fn (string $state): string => WorkflowSubjects::find($state)?->label() ?? $state)
                     ->toggledHiddenByDefault(),
+                TextColumn::make('tenant.name')
+                    ->label(config('sarasystem.tenant_label').' پرونده'),
                 TextColumn::make('workflow_name')
                     ->label('فرایند'),
                 TextColumn::make('status')
@@ -69,11 +71,15 @@ class AllWorkflowCasesTable
                     ->options(fn (): array => collect(WorkflowSubjects::all())->map->label()->all()),
             ])
             ->recordActions([
-                ViewAction::make()->label('مشاهده'),
+                ViewAction::make()
+                    ->label('مشاهده')
+                    ->visible(fn (WorkflowCase $record): bool => AllWorkflowCasesResource::canView($record))
+                    ->url(fn (WorkflowCase $record): string => AllWorkflowCasesResource::getUrl('view', ['record' => $record], tenant: $record->tenant)),
                 Action::make('flowchart')
                     ->label('فلوچارت فرایند')
                     ->icon(Heroicon::OutlinedShare)
-                    ->url(fn (WorkflowCase $record): string => AllWorkflowCasesResource::getUrl('flowchart', ['record' => $record])),
+                    ->visible(fn (WorkflowCase $record): bool => AllWorkflowCasesResource::canView($record))
+                    ->url(fn (WorkflowCase $record): string => AllWorkflowCasesResource::getUrl('flowchart', ['record' => $record], tenant: $record->tenant)),
             ]);
     }
 }
