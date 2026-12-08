@@ -1,6 +1,7 @@
 import {
     DirectionalLight,
     HemisphereLight,
+    OrthographicCamera,
     PerspectiveCamera,
     Scene,
     Vector3,
@@ -22,15 +23,16 @@ const ZOOM_MS = 200;
  * @param {HTMLElement} tooltip the box for a name, also copied for «نام همه»
  * @param {object} options
  * @param {import('three').Object3D} options.world what to show
- * @param {{position: Vector3, text: string, data?: any}[]} options.targets what has a name and can be picked
+ * @param {{position: Vector3, text: string, detail?: string, style?: string, data?: any}[]} options.targets what has a name and can be picked
  * @param {number} options.radius how far the camera must see around `home`
  * @param {Vector3} options.home what the camera looks at
  * @param {Vector3} options.panLimit how far panning may go from the origin
  * @param {Record<string, Vector3>} options.views ready-made views: directions to look from; needs `corner`
- * @param {(camera: PerspectiveCamera) => void} [options.beforeRender]
+ * @param {(aspect: number) => number} [options.orthographicHalfHeight] fit a parallel projection to the viewport
+ * @param {(camera: PerspectiveCamera | OrthographicCamera) => void} [options.beforeRender]
  * @param {(data: any) => void} [options.onSelect] a target was picked, or null
  */
-export function createStage(element, tooltip, { world, targets, radius, home, panLimit, views, beforeRender, onSelect }) {
+export function createStage(element, tooltip, { world, targets, radius, home, panLimit, views, orthographicHalfHeight, beforeRender, onSelect }) {
     const renderer = new WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, MAX_PIXEL_RATIO));
     renderer.domElement.style.display = 'block';
@@ -43,7 +45,9 @@ export function createStage(element, tooltip, { world, targets, radius, home, pa
     scene.add(sun);
     scene.add(world);
 
-    const camera = new PerspectiveCamera(32, 1, 0.1, 1000);
+    const camera = orthographicHalfHeight
+        ? new OrthographicCamera(-1, 1, 1, -1, 0.1, 1000)
+        : new PerspectiveCamera(32, 1, 0.1, 1000);
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
     controls.dampingFactor = 0.12;
@@ -51,6 +55,8 @@ export function createStage(element, tooltip, { world, targets, radius, home, pa
     controls.autoRotateSpeed = 1.2;
     controls.minDistance = radius * 0.25;
     controls.maxDistance = radius * 6;
+    controls.minZoom = 0.5;
+    controls.maxZoom = 4;
     // Above the floor, all the way round.
     controls.maxPolarAngle = Math.PI * 0.49;
     controls.target.copy(home);
@@ -61,6 +67,7 @@ export function createStage(element, tooltip, { world, targets, radius, home, pa
     let moveFrame = null;
     let pinned = null;
     let shown = null;
+    let tooltipTarget = null;
     let dragging = false;
     let labels = [];
 
@@ -90,12 +97,31 @@ export function createStage(element, tooltip, { world, targets, radius, home, pa
         box.style.top = `${y}px`;
     }
 
+    function writeLabel(box, target) {
+        box.textContent = target.text;
+
+        if (target.style) {
+            box.dataset.sceneLabel = target.style;
+        } else {
+            delete box.dataset.sceneLabel;
+        }
+
+        if (target.detail) {
+            const detail = document.createElement('small');
+            detail.textContent = target.detail;
+            box.append(detail);
+        }
+    }
+
     function placeTooltip() {
         shown = pinned ?? shown;
         tooltip.hidden = shown === null;
 
         if (shown !== null) {
-            tooltip.textContent = shown.text;
+            if (shown !== tooltipTarget) {
+                writeLabel(tooltip, shown);
+                tooltipTarget = shown;
+            }
             place(tooltip, shown);
         }
     }
@@ -185,6 +211,10 @@ export function createStage(element, tooltip, { world, targets, radius, home, pa
     });
 
     const fittedDistance = () => {
+        if (camera.isOrthographicCamera) {
+            return radius * 3;
+        }
+
         const verticalFov = (camera.fov * Math.PI) / 180;
         const horizontalFov = 2 * Math.atan(Math.tan(verticalFov / 2) * camera.aspect);
 
@@ -192,12 +222,14 @@ export function createStage(element, tooltip, { world, targets, radius, home, pa
         return Math.max((radius * 0.95) / Math.sin(verticalFov / 2), (radius * 1.05) / Math.sin(horizontalFov / 2));
     };
 
-    const moveCamera = (position, target, duration) => {
+    const moveCamera = (position, target, duration, zoom = camera.zoom) => {
         cancelAnimationFrame(moveFrame);
 
         if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
             camera.position.copy(position);
             controls.target.copy(target);
+            camera.zoom = zoom;
+            camera.updateProjectionMatrix();
             controls.update();
             requestRender();
 
@@ -206,6 +238,7 @@ export function createStage(element, tooltip, { world, targets, radius, home, pa
 
         const fromPosition = camera.position.clone();
         const fromTarget = controls.target.clone();
+        const fromZoom = camera.zoom;
         const started = performance.now();
 
         const step = (now) => {
@@ -214,6 +247,10 @@ export function createStage(element, tooltip, { world, targets, radius, home, pa
 
             camera.position.lerpVectors(fromPosition, position, eased);
             controls.target.lerpVectors(fromTarget, target, eased);
+            if (fromZoom !== zoom) {
+                camera.zoom = fromZoom + (zoom - fromZoom) * eased;
+                camera.updateProjectionMatrix();
+            }
             controls.update();
             requestRender();
             moveFrame = progress < 1 ? requestAnimationFrame(step) : null;
@@ -233,7 +270,16 @@ export function createStage(element, tooltip, { world, targets, radius, home, pa
         }
 
         renderer.setSize(width, height);
-        camera.aspect = width / height;
+        const aspect = width / height;
+        if (camera.isOrthographicCamera) {
+            const halfHeight = orthographicHalfHeight(aspect);
+            camera.left = -halfHeight * aspect;
+            camera.right = halfHeight * aspect;
+            camera.top = halfHeight;
+            camera.bottom = -halfHeight;
+        } else {
+            camera.aspect = aspect;
+        }
         camera.updateProjectionMatrix();
         requestRender();
     };
@@ -250,10 +296,17 @@ export function createStage(element, tooltip, { world, targets, radius, home, pa
     return {
         requestRender,
         view(name) {
-            moveCamera(viewPosition(name), home, MOVE_MS);
+            moveCamera(viewPosition(name), home, MOVE_MS, 1);
         },
         /** Closer below 1, farther above it. */
         zoom(factor) {
+            if (camera.isOrthographicCamera) {
+                const zoom = Math.min(controls.maxZoom, Math.max(controls.minZoom, camera.zoom / factor));
+                moveCamera(camera.position.clone(), controls.target.clone(), ZOOM_MS, zoom);
+
+                return;
+            }
+
             const offset = camera.position.clone().sub(controls.target);
             const distance = Math.min(controls.maxDistance, Math.max(controls.minDistance, offset.length() * factor));
 
@@ -270,8 +323,9 @@ export function createStage(element, tooltip, { world, targets, radius, home, pa
                 ? targets.map((target) => {
                     const box = tooltip.cloneNode();
                     box.removeAttribute('x-ref');
+                    box.dataset.sceneLabelStatic = 'true';
                     box.hidden = false;
-                    box.textContent = target.text;
+                    writeLabel(box, target);
                     element.append(box);
 
                     return { element: box, target };

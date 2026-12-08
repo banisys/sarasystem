@@ -130,9 +130,13 @@
                 x-ref="stage"
                 wire:ignore
                 data-scene="{{ json_encode($scene, JSON_UNESCAPED_UNICODE) }}"
-                class="relative h-[calc(100vh-12rem)] min-h-80 cursor-grab overflow-hidden rounded-xl border border-gray-200 bg-gradient-to-b from-sky-50 to-gray-100 active:cursor-grabbing dark:border-white/10 dark:from-gray-800 dark:to-gray-900"
+                class="relative h-[50svh] min-h-80 cursor-grab overflow-hidden rounded-xl border border-gray-200 bg-linear-to-b from-gray-100 to-gray-200 active:cursor-grabbing sm:h-[calc(100vh-12rem)] dark:border-white/10 dark:from-gray-800 dark:to-gray-950"
             >
-                <div x-ref="tooltip" hidden class="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-full whitespace-nowrap rounded-md bg-gray-950/90 px-2 py-1 text-xs text-white shadow"></div>
+                <div
+                    x-ref="tooltip"
+                    hidden
+                    class="pointer-events-none absolute z-10 w-max max-w-48 -translate-x-1/2 -translate-y-full rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-center text-xs font-semibold wrap-break-word text-gray-950 shadow-sm data-[scene-label=lane]:translate-y-0 data-[scene-label=lane]:bg-gray-100 max-sm:data-[scene-label-static=true]:max-w-32 max-sm:data-[scene-label-static=true]:data-[scene-label=lane]:hidden dark:border-white/15 dark:bg-gray-950 dark:text-white dark:data-[scene-label=lane]:bg-gray-800 [&_small]:mt-0.5 [&_small]:block [&_small]:text-xs [&_small]:font-normal [&_small]:text-gray-600 max-sm:data-[scene-label-static=true]:[&_small]:hidden dark:[&_small]:text-gray-300"
+                ></div>
             </div>
         </div>
 
@@ -148,25 +152,17 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-gray-600 dark:text-gray-300">
-            <span>از راست به چپ، هر مرحله یک پله بالاتر</span>
             @foreach ($scene['lanes'] as $lane)
-                <span class="inline-flex items-center gap-1.5"><span class="size-2.5 rounded-sm" style="background-color: {{ $lane['color'] }}"></span> {{ $lane['name'] }}</span>
+                <span class="inline-flex items-center gap-1.5"><span class="w-4 border-t-2" style="border-color: {{ $lane['color'] }}"></span> {{ $lane['name'] }}</span>
             @endforeach
-            <span class="inline-flex items-center gap-1.5"><span class="size-2.5 rounded-sm" style="background-color: #16a34a"></span> تأیید</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-4 border-t-2" style="border-color: #34b482"></span> تأیید</span>
             @if ($steps->contains('rejects', true))
-                <span class="inline-flex items-center gap-1.5"><span class="size-2.5 rounded-sm" style="background-color: #dc2626"></span> رد: پایان پرونده</span>
+                <span class="inline-flex items-center gap-1.5"><span class="w-4 border-t-2" style="border-color: #ef7076"></span> رد و بستن پرونده</span>
             @endif
             @if ($steps->contains('returns', true))
-                <span class="inline-flex items-center gap-1.5"><span class="size-2.5 rounded-sm" style="background-color: #f59e0b"></span> برگشت (با کلیک روی مرحله، همه‌ی مسیرهای برگشت)</span>
+                <span class="inline-flex items-center gap-1.5"><span class="w-4 border-t-2 border-dashed" style="border-color: #e6ab55"></span> بازگشت</span>
             @endif
-            @if ($steps->contains('edits', true))
-                <span class="inline-flex items-center gap-1.5"><span class="size-2.5 rounded-sm" style="background-color: #2563eb"></span> پرچم: ویرایش اطلاعات</span>
-            @endif
-            @if ($steps->contains(fn (array $step): bool => $step['notes'] !== []))
-                <span class="inline-flex items-center gap-1.5"><span class="size-2.5 rounded-sm" style="background-color: #7c3aed"></span> تابلو: کار پیش از تأیید</span>
-            @endif
-            <span class="inline-flex items-center gap-1.5"><span class="size-2.5 rounded-sm" style="background-color: #fcd34d"></span> پرونده‌های در جریان: {{ $scene['openCases'] }}</span>
-            <span>یک آدمک: شخص · سه آدمک: نقش</span>
+            <span>پرونده‌های در جریان: {{ $scene['openCases'] }}</span>
         </div>
     </div>
 

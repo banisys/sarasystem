@@ -1,56 +1,59 @@
 import {
-    BoxGeometry,
     Color,
     ConeGeometry,
+    CylinderGeometry,
     Group,
     InstancedMesh,
     Matrix4,
     Mesh,
     MeshBasicMaterial,
     MeshLambertMaterial,
+    MeshStandardMaterial,
     QuadraticBezierCurve3,
     Quaternion,
     Vector3,
 } from 'three';
-import { makePeople } from '@/scene/person-figure.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { createStage } from '@/scene/stage.js';
 import { BoxBatch, recolor, VIEWS } from './blocks.js';
 import { makeBeams } from './power.js';
 
 /**
  * A workflow as a staircase (ADR 0064): each step a platform one stair higher than
- * the one before, from the start on the right to the end on the left, in the lane
- * of its tenant. Green arrows are approvals, red chutes rejections, amber arcs
- * returns. A case can be played along the path, stopping at each step.
+ * the one before, in the lane of its tenant. Green arrows are approvals, red
+ * exits are rejections, and dashed amber arcs are returns.
  */
 
-const SPACING = 8;
-const LANE_GAP = 8;
-const PLATFORM = 4.2;
-const MAX_RISE = 1.4;
-const MAX_TOTAL_RISE = 14;
-const MAX_FOLDERS = 12;
-const ARC_SEGMENTS = 14;
-const FLOW_RADIUS = 0.045;
-const ARC_RADIUS = 0.03;
+const SPACING = 7.6;
+const LANE_GAP = 5.6;
+const PLATFORM_WIDTH = 4.65;
+const PLATFORM_DEPTH = 3.25;
+const TOP_THICKNESS = 0.24;
+const MAX_RISE = 0.42;
+const MAX_TOTAL_RISE = 3;
+const FLOW_RADIUS = 0.058;
+const ARC_RADIUS = 0.048;
+const TERMINAL_RADIUS = 0.86;
 const MOVE_MS = 900;
 const STOP_MS = 2600;
 
 const COLORS = {
-    ground: '#cbd5e1',
-    start: '#22c55e',
-    finish: '#f59e0b',
-    approve: '#16a34a',
-    reject: '#dc2626',
-    return: '#f59e0b',
-    edit: '#2563eb',
-    note: '#7c3aed',
-    folder: '#fcd34d',
-    token: '#f97316',
-    faded: '#e5e7eb',
+    ground: '#536274',
+    lane: '#64748b',
+    base: '#657389',
+    surface: '#c3ceda',
+    selected: '#f1f5f9',
+    inactiveBase: '#485569',
+    inactiveSurface: '#8a97a8',
+    terminal: '#a4b2c2',
+    approve: '#34b482',
+    reject: '#ef7076',
+    return: '#e6ab55',
+    token: '#eff6ff',
+    fadedRoute: '#8591a2',
 };
 
-const WORKFLOW_VIEWS = { ...VIEWS, corner: new Vector3(0.28, 0.5, 1).normalize() };
+const WORKFLOW_VIEWS = { ...VIEWS, corner: new Vector3(0.42, 0.72, 1).normalize() };
 
 /**
  * Arrow heads, recoloured with the beams they end.
@@ -75,19 +78,20 @@ function makeHeads(heads) {
 }
 
 /**
- * An arc going back from one platform to an earlier one, cut into short beams.
+ * A dashed arc going back from one platform to an earlier one.
  */
 function arcBetween(from, to, color) {
     const span = from.distanceTo(to);
     const middle = from.clone().add(to).multiplyScalar(0.5);
-    const control = middle.clone().add(new Vector3(0, 3.5 + span * 0.3, -1));
-    const points = new QuadraticBezierCurve3(from, control, to).getPoints(ARC_SEGMENTS);
+    const control = middle.add(new Vector3(0, 0.9 + span * 0.13, -1.2));
+    const curve = new QuadraticBezierCurve3(from, control, to);
+    const points = curve.getSpacedPoints(Math.max(8, Math.ceil(curve.getLength() / 0.48)));
 
     return {
-        beams: points.slice(1).map((point, index) => ({ from: points[index], to: point, color })),
+        beams: points.slice(1).flatMap((point, index) => (index % 2 === 0 ? [{ from: points[index], to: point, color }] : [])),
         head: {
-            position: points[ARC_SEGMENTS],
-            direction: points[ARC_SEGMENTS].clone().sub(points[ARC_SEGMENTS - 1]).normalize(),
+            position: to,
+            direction: curve.getTangent(1).normalize(),
             color,
         },
     };
@@ -109,27 +113,37 @@ export function mountWorkflowScene(element, tooltip, data, { onSelect, onPlay })
     const laneZ = (lane) => ((data.lanes.length - 1) / 2 - lane) * LANE_GAP;
     // The start is -1 and the end is `count`; Persian reads from the right.
     const pathX = (index) => ((count - 1) / 2 - index) * SPACING;
-    const top = (index) => 1 + (index + 1) * rise;
+    const top = (index) => 0.42 + (index + 1) * rise;
     const stationAt = (step) => new Vector3(pathX(step.index), top(step.index), laneZ(step.lane));
 
-    const length = (count + 1) * SPACING + PLATFORM;
+    const length = (count + 1) * SPACING + PLATFORM_WIDTH;
     const depth = data.lanes.length * LANE_GAP;
-    const height = top(count) + 4;
+    const height = top(count) + 1.5;
 
-    const ground = new BoxBatch();
+    const matte = (color) => new MeshStandardMaterial({ color, roughness: 0.9 });
+    const ground = new Mesh(new RoundedBoxGeometry(length + 0.8, 0.26, depth + 0.5, 2, 0.11), matte(COLORS.ground));
+    ground.position.y = -0.13;
     const lanes = new BoxBatch();
-    const platforms = new BoxBatch();
-    const details = new BoxBatch();
-    const chutes = new BoxBatch();
-    const people = [];
+    const bases = new BoxBatch();
+    const terminalBases = new BoxBatch();
+    const surfaces = new InstancedMesh(
+        new RoundedBoxGeometry(PLATFORM_WIDTH, TOP_THICKNESS, PLATFORM_DEPTH, 2, 0.1),
+        matte('#ffffff'),
+        count,
+    );
+    const matrix = new Matrix4();
     const targets = [];
 
-    ground.add(length + 2, 0.2, depth + 2, COLORS.ground, 0, -0.1, 0);
     data.lanes.forEach((lane) => {
-        lanes.add(length, 0.06, LANE_GAP - 1.4, lane.color, 0, 0.03, laneZ(lane.index));
+        const z = laneZ(lane.index);
+        const edge = z + LANE_GAP / 2 - 0.25;
+        const tone = new Color(COLORS.lane).lerp(new Color(lane.color), 0.07);
+        const stripe = new Color(COLORS.surface).lerp(new Color(lane.color), 0.58);
+        lanes.add(length, 0.06, LANE_GAP - 0.38, tone, 0, 0.03, z);
+        lanes.add(length, 0.018, 0.055, stripe, 0, 0.07, edge);
         targets.push({
-            // On the lane's front edge, between the start and the first step, where nothing stands.
-            position: new Vector3(pathX(-0.5), 0.1, laneZ(lane.index) + (LANE_GAP - 1.4) / 2 - 0.2),
+            position: new Vector3(pathX(-0.65), 0.12, edge),
+            style: 'lane',
             text: lane.name,
             data: { kind: 'lane', ...lane },
         });
@@ -139,55 +153,35 @@ export function mountWorkflowScene(element, tooltip, data, { onSelect, onPlay })
     const startAt = new Vector3(pathX(-1), top(-1), laneZ(steps[0].lane));
     const finishAt = new Vector3(pathX(count), top(count), laneZ(steps[count - 1].lane));
 
-    details.add(2.4, startAt.y, 2.4, COLORS.start, startAt.x, startAt.y / 2, startAt.z);
-    details.add(2.8, finishAt.y, 2.8, COLORS.finish, finishAt.x, finishAt.y / 2, finishAt.z);
-    details.add(1.2, 0.8, 1.2, '#fde68a', finishAt.x, finishAt.y + 0.4, finishAt.z);
+    for (const at of [startAt, finishAt]) {
+        const terminal = new Mesh(new CylinderGeometry(TERMINAL_RADIUS, TERMINAL_RADIUS + 0.13, at.y, 40), matte(COLORS.terminal));
+        terminal.position.copy(at).setY(at.y / 2);
+        world.add(terminal);
+    }
+
     targets.push(
-        { position: startAt.clone().add(new Vector3(0, 0.6, 0)), text: 'شروع', data: { kind: 'start' } },
-        { position: finishAt.clone().add(new Vector3(0, 1.3, 0)), text: 'پایان', data: { kind: 'finish' } },
+        { position: startAt.clone(), text: 'شروع', data: { kind: 'start' } },
+        { position: finishAt.clone(), text: 'پایان', data: { kind: 'finish' } },
     );
 
     steps.forEach((step) => {
         const at = stationAt(step);
-        const color = data.lanes[step.lane].color;
-
-        // In the order `highlight` recolours: the column and the platform of each step.
-        platforms.add(PLATFORM * 0.6, at.y - 0.3, PLATFORM * 0.6, color, at.x, (at.y - 0.3) / 2, at.z);
-        platforms.add(PLATFORM, 0.3, PLATFORM, color, at.x, at.y - 0.15, at.z);
-
-        // Whoever decides: one figure for a person, a group for a role's holders.
-        const figures = step.isPerson ? [[0, 1.25, 0]] : [[-1.05, 1.05, 0.3], [0, 1.2, 0], [1.05, 1.05, -0.3]];
-
-        figures.forEach(([dx, scale, turn]) => {
-            people.push({ x: at.x + dx, y: at.y, z: at.z - 0.9, scale, turn });
-        });
-
-        // A file per open case, beside the people so that a tall pile hides nobody.
-        for (let folder = 0; folder < Math.min(MAX_FOLDERS, step.openCases); folder++) {
-            details.add(0.85, 0.12, 0.65, COLORS.folder, at.x + PLATFORM / 2 - 0.55, at.y + 0.08 + folder * 0.15, at.z + 0.25);
-        }
-
-        if (step.edits) {
-            details.add(0.08, 1.4, 0.08, COLORS.edit, at.x - PLATFORM / 2 + 0.35, at.y + 0.7, at.z + PLATFORM / 2 - 0.35);
-            details.add(0.6, 0.36, 0.05, COLORS.edit, at.x - PLATFORM / 2 + 0.68, at.y + 1.2, at.z + PLATFORM / 2 - 0.35);
-        }
-
-        // Something to do before approving: documents, a contract.
-        if (step.notes.length > 0) {
-            details.add(0.7, 0.9, 0.08, COLORS.note, at.x + PLATFORM / 2 - 0.55, at.y + 0.45, at.z + PLATFORM / 2 - 0.35);
-        }
+        const baseHeight = at.y - TOP_THICKNESS;
+        bases.add(PLATFORM_WIDTH - 0.22, baseHeight, PLATFORM_DEPTH - 0.22, COLORS.base, at.x, baseHeight / 2, at.z);
+        surfaces.setMatrixAt(step.index, matrix.makeTranslation(at.x, at.y - TOP_THICKNESS / 2, at.z));
+        surfaces.setColorAt(step.index, new Color(COLORS.surface));
 
         if (step.rejects) {
-            const mouth = new Vector3(at.x, at.y - 0.2, at.z + PLATFORM / 2);
-            const floor = new Vector3(at.x, 0.3, at.z + PLATFORM / 2 + 1.1);
-
-            chutes.add(1.5, 0.3, 1.1, COLORS.reject, floor.x, 0.2, floor.z);
-            step.chute = { from: mouth, to: floor };
+            const from = new Vector3(at.x, at.y + 0.08, at.z + PLATFORM_DEPTH / 2);
+            const to = new Vector3(at.x - 0.7, 0.22, at.z + PLATFORM_DEPTH / 2 + 0.84);
+            terminalBases.add(0.63, 0.15, 0.44, COLORS.reject, to.x, 0.145, to.z);
+            step.rejectExit = { from, to };
         }
 
         targets.push({
-            position: at.clone().add(new Vector3(0, 2.35, -0.9)),
+            position: at.clone().add(new Vector3(0, 0.14, 0)),
             text: `${step.number}. ${step.name}`,
+            detail: `${step.assignee}${step.openCases > 0 ? ` · ${step.openCases}\u00a0پرونده` : ''}`,
             data: step,
         });
     });
@@ -200,29 +194,28 @@ export function mountWorkflowScene(element, tooltip, data, { onSelect, onPlay })
 
         return index === count ? finishAt : stationAt(steps[index]);
     };
-    const edges = [];
     const heads = [];
     const flow = [];
 
     for (let index = -1; index < count; index++) {
         const direction = placeOf(index + 1).clone().sub(placeOf(index)).normalize();
-        const from = placeOf(index).clone().add(new Vector3(0, 0.15, 0)).addScaledVector(direction, index === -1 ? 1.5 : PLATFORM / 2);
-        const to = placeOf(index + 1).clone().add(new Vector3(0, 0.15, 0)).addScaledVector(direction, index + 1 === count ? -1.7 : -PLATFORM / 2 - 0.3);
+        const from = placeOf(index).clone().add(new Vector3(0, 0.11, 0)).addScaledVector(direction, index === -1 ? TERMINAL_RADIUS : PLATFORM_WIDTH / 2);
+        const to = placeOf(index + 1).clone().add(new Vector3(0, 0.11, 0)).addScaledVector(direction, index + 1 === count ? -TERMINAL_RADIUS : -PLATFORM_WIDTH / 2);
 
         flow.push({ from, to, color: COLORS.approve, kind: 'approve', index });
         heads.push({ position: to, direction, color: COLORS.approve, kind: 'approve', index });
-        edges.push(index);
     }
 
-    steps.filter((step) => step.chute).forEach((step) => {
-        const direction = step.chute.to.clone().sub(step.chute.from).normalize();
+    steps.filter((step) => step.rejectExit).forEach((step) => {
+        const { from, to } = step.rejectExit;
+        const direction = to.clone().sub(from).normalize();
 
-        flow.push({ ...step.chute, color: COLORS.reject, kind: 'reject', index: step.index });
-        heads.push({ position: step.chute.to.clone().addScaledVector(direction, -0.2), direction, color: COLORS.reject, kind: 'reject', index: step.index });
+        flow.push({ from, to, color: COLORS.reject, kind: 'reject', index: step.index });
+        heads.push({ position: to, direction, color: COLORS.reject, kind: 'reject', index: step.index });
     });
 
     // At rest, one arc back to the step before; clicking a step shows all of its arcs.
-    const arcEnd = (step) => stationAt(step).add(new Vector3(0, 0.15, -PLATFORM / 2 + 0.25));
+    const arcEnd = (step) => stationAt(step).add(new Vector3(0, 0.12, -PLATFORM_DEPTH / 2 + 0.12));
     const restingArcs = new Group();
     const arcs = steps.filter((step) => step.returns).map((step) => ({
         step,
@@ -236,19 +229,13 @@ export function mountWorkflowScene(element, tooltip, data, { onSelect, onPlay })
         restingArcs.add(makeBeams(arcs.flatMap((arc) => arc.beams), ARC_RADIUS), makeHeads(arcs.map((arc) => arc.head)));
     }
 
-    const lanesMesh = lanes.toMesh();
-    lanesMesh.material.transparent = true;
-    lanesMesh.material.opacity = 0.32;
-    lanesMesh.material.depthWrite = false;
-
-    const platformMesh = platforms.toMesh();
-
-    world.add(ground.toMesh(), lanesMesh, platformMesh, details.toMesh(), makePeople(people), flowMesh, headMesh, restingArcs);
-    if (chutes.boxes.length > 0) {
-        world.add(chutes.toMesh());
+    const baseMesh = bases.toMesh();
+    world.add(ground, lanes.toMesh(), baseMesh, surfaces, flowMesh, headMesh, restingArcs);
+    if (terminalBases.boxes.length > 0) {
+        world.add(terminalBases.toMesh());
     }
 
-    const token = new Mesh(new BoxGeometry(1.1, 0.34, 0.85), new MeshBasicMaterial({ color: COLORS.token }));
+    const token = new Mesh(new RoundedBoxGeometry(1.0, 0.17, 0.65, 2, 0.08), new MeshBasicMaterial({ color: COLORS.token }));
     token.visible = false;
     world.add(token);
 
@@ -277,10 +264,13 @@ export function mountWorkflowScene(element, tooltip, data, { onSelect, onPlay })
             || (isStep && Math.abs(step.index - picked.index) <= 1)
             || (isLane && step.lane === picked.index);
 
-        recolor(platformMesh, steps.flatMap((step) => {
-            const color = stepIsOn(step) ? data.lanes[step.lane].color : COLORS.faded;
+        recolor(baseMesh, steps.map((step) => (stepIsOn(step) ? COLORS.base : COLORS.inactiveBase)));
+        recolor(surfaces, steps.map((step) => {
+            if (isStep && step.index === picked.index) {
+                return COLORS.selected;
+            }
 
-            return [color, color];
+            return stepIsOn(step) ? COLORS.surface : COLORS.inactiveSurface;
         }));
 
         const edgeColor = (edge) => {
@@ -289,12 +279,12 @@ export function mountWorkflowScene(element, tooltip, data, { onSelect, onPlay })
             }
 
             if (isLane) {
-                return COLORS.faded;
+                return COLORS.fadedRoute;
             }
 
             const touches = edge.kind === 'approve' ? [edge.index, edge.index + 1].includes(picked.index) : edge.index === picked.index;
 
-            return touches ? edge.color : COLORS.faded;
+            return touches ? edge.color : COLORS.fadedRoute;
         };
 
         recolor(flowMesh, flow.map(edgeColor));
@@ -328,7 +318,7 @@ export function mountWorkflowScene(element, tooltip, data, { onSelect, onPlay })
         stage.requestRender();
     };
 
-    const tokenAt = (index) => placeOf(index).clone().add(new Vector3(0, index === count ? 1.1 : 0.32, index === -1 || index === count ? 0 : 0.2));
+    const tokenAt = (index) => placeOf(index).clone().add(new Vector3(0, 0.24, 0.72));
 
     const announce = (index) => {
         if (index === -1) {
@@ -386,15 +376,17 @@ export function mountWorkflowScene(element, tooltip, data, { onSelect, onPlay })
 
     // The path is long and low: on a wide screen it can fill the width, which a
     // ball around it wouldn't.
+    const widthFit = Math.hypot(length, depth * 0.45) * 0.58;
+    const heightFit = (depth * 0.65 + height) * 0.73;
+    const fitHalfHeight = (aspect) => Math.max(widthFit / aspect, heightFit);
     const aspect = element.clientWidth / Math.max(1, element.clientHeight);
-    // Many lanes make it deep instead, and the near lane then needs the height.
-    const radius = Math.max((Math.hypot(length, depth * 0.6) * 1.1) / Math.max(2, 1.9 * aspect), (depth + height) / 1.8);
 
     const stage = createStage(element, tooltip, {
         world,
         targets,
-        radius,
+        radius: fitHalfHeight(Math.max(1, aspect)),
         home: new Vector3(0, height * 0.35, 0),
+        orthographicHalfHeight: fitHalfHeight,
         panLimit: new Vector3(length / 2, height, depth / 2 + 4),
         views: WORKFLOW_VIEWS,
         onSelect(picked) {
