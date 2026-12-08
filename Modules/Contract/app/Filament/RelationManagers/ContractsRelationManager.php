@@ -3,6 +3,7 @@
 namespace Modules\Contract\Filament\RelationManagers;
 
 use App\Contract\ContractParties;
+use App\Filament\Support\ProvidesRelationPageActions;
 use App\Models\User;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -13,6 +14,9 @@ use Filament\Schemas\Components\Utilities\Get;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Livewire\Attributes\Locked;
+use Livewire\Component;
 use Modules\Contract\Filament\Actions\ContractActions;
 use Modules\Contract\Filament\Resources\Contracts\Tables\ContractsTable;
 use Modules\Contract\Models\Contract;
@@ -24,7 +28,7 @@ use Modules\Contract\Services\Contracts;
  * contracts with the same actions as the contracts list, and a new one for
  * them. Added to each party's member model by the module's provider.
  */
-class ContractsRelationManager extends RelationManager
+class ContractsRelationManager extends RelationManager implements ProvidesRelationPageActions
 {
     public const RELATIONSHIP = 'contracts';
 
@@ -38,6 +42,19 @@ class ContractsRelationManager extends RelationManager
 
     protected static ?string $pluralModelLabel = 'قراردادها';
 
+    #[Locked]
+    public bool $usesPageHeaderActions = false;
+
+    public static function getRelationPageActions(Model $ownerRecord): array
+    {
+        return [self::newContractAction($ownerRecord, onPage: true)];
+    }
+
+    protected function getListeners(): array
+    {
+        return [...parent::getListeners(), 'contract-draft-created' => '$refresh'];
+    }
+
     public function isReadOnly(): bool
     {
         return false;
@@ -48,14 +65,14 @@ class ContractsRelationManager extends RelationManager
         return $table
             ->modifyQueryUsing(fn (Builder $query) => $query->with(['contractType', 'contractable', 'media', 'parent', 'renewals']))
             ->columns(ContractsTable::columns(withPerson: false))
-            ->headerActions([$this->newContractAction()])
+            ->headerActions($this->usesPageHeaderActions ? [] : [self::newContractAction($this->getOwnerRecord())])
             ->recordActions(ContractsTable::recordActions());
     }
 
     /**
      * A draft for this person; it is issued from its row.
      */
-    private function newContractAction(): Action
+    private static function newContractAction(Model $ownerRecord, bool $onPage = false): Action
     {
         return Action::make('prepare')
             ->label('قرارداد جدید')
@@ -65,27 +82,33 @@ class ContractsRelationManager extends RelationManager
             ->schema([
                 Select::make('contract_type_id')
                     ->label('نوع قرارداد')
-                    ->options(fn (): array => $this->typeOptions())
+                    ->options(fn (): array => self::typeOptions($ownerRecord))
                     ->required()
                     ->live(),
                 Group::make(fn (Get $get): array => ContractActions::termsFields(ContractType::definedTypes()->find($get('contract_type_id'))))
                     ->columns(2)
                     ->visible(fn (Get $get): bool => filled($get('contract_type_id'))),
             ])
-            ->action(function (array $data, Contracts $contracts): void {
+            ->action(function (array $data, Contracts $contracts, Component $livewire) use ($ownerRecord, $onPage): void {
                 $type = ContractType::definedTypes()->active()->amendments(false)->findOrFail($data['contract_type_id']);
 
                 /** @var User $user */
                 $user = auth()->user();
-                ContractActions::attempt(fn () => $contracts->saveDraft(null, $type, $this->getOwnerRecord(), $data, $user), 'پیش‌نویس قرارداد ساخته شد؛ برای صدور از ردیف آن «صدور» را بزنید.');
+                ContractActions::attempt(function () use ($contracts, $type, $ownerRecord, $data, $user, $livewire, $onPage): void {
+                    $contracts->saveDraft(null, $type, $ownerRecord, $data, $user);
+
+                    if ($onPage) {
+                        $livewire->dispatch('contract-draft-created')->to(self::class);
+                    }
+                }, 'پیش‌نویس قرارداد ساخته شد؛ برای صدور از ردیف آن «صدور» را بزنید.');
             });
     }
 
     /**
      * @return array<int, string>
      */
-    private function typeOptions(): array
+    private static function typeOptions(Model $ownerRecord): array
     {
-        return ContractParties::forRecord($this->getOwnerRecord()) === null ? [] : ContractType::definedTypes()->active()->amendments(false)->ordered()->pluck('title', 'id')->all();
+        return ContractParties::forRecord($ownerRecord) === null ? [] : ContractType::definedTypes()->active()->amendments(false)->ordered()->pluck('title', 'id')->all();
     }
 }

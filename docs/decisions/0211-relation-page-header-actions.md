@@ -1,0 +1,21 @@
+# 0211 — Actions in dedicated relation page headers
+
+- **Date:** 2026-12-08
+- **Status:** accepted
+
+## Context
+
+The dedicated employee contracts page needs «قرارداد جدید» next to its title. The same relation manager also serves the learner’s contracts tab.
+
+## Options considered
+
+- **Move the existing table button with CSS.** Keeps the action in the table component and ties the layout to the distance between the table and title.
+- **Let the relation manager supply a page action.** Uses the standard Filament page header and keeps the contract form and permissions in the Contract module.
+
+## Decision
+
+A relation manager may implement `ProvidesRelationPageActions` to supply actions for a dedicated relation page. The host sets `usesPageHeaderActions` on the embedded manager so it can omit the corresponding table action. Contract uses this for draft creation and refreshes the embedded table after a draft is saved.
+
+## Consequences
+
+The Employee module uses the core interface. The learner’s contracts tab still offers draft creation in the table header.

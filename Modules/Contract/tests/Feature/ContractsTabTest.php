@@ -5,7 +5,6 @@ namespace Modules\Contract\Tests\Feature;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Sms\SmsSender;
-use Filament\Actions\Testing\TestAction;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Modules\Contract\Enums\ContractStatus;
@@ -120,22 +119,33 @@ class ContractsTabTest extends TestCase
             ->assertDontSee('relationManagerTabs');
     }
 
-    public function test_the_tab_lists_the_persons_contracts_and_prepares_a_new_one(): void
+    public function test_the_employee_contracts_page_prepares_a_draft_from_its_header(): void
     {
         $mine = $this->draftFor($this->employee, $this->type);
         $someoneElses = $this->draftFor($this->employeeIn($this->branch), $this->type);
         $amendmentType = $this->contractType($this->primary, ['title' => 'الحاقیه', 'is_amendment' => true]);
 
         $this->actingInPanel($this->admin, $this->branch);
-        Livewire::test(ContractsRelationManager::class, ['ownerRecord' => $this->employee, 'pageClass' => ViewEmployeeRelation::class])
+        Livewire::test(ContractsRelationManager::class, [
+            'ownerRecord' => $this->employee,
+            'pageClass' => ViewEmployeeRelation::class,
+            'usesPageHeaderActions' => true,
+        ])
             ->assertCanSeeTableRecords([$mine])
             ->assertCanNotSeeTableRecords([$someoneElses])
             ->assertTableActionVisible('issue', $mine)
-            ->mountAction(TestAction::make('prepare')->table())
+            ->assertTableActionDoesNotExist('prepare');
+
+        Livewire::test(ViewEmployeeRelation::class, [
+            'record' => $this->employee->getRouteKey(),
+            'relationship' => 'contracts',
+        ])
+            ->mountAction('prepare')
             ->assertFormFieldExists('contract_type_id', 'mountedActionSchema0', fn ($field): bool => array_keys($field->getOptions()) === [$this->type->id] && ! isset($field->getOptions()[$amendmentType->id]))
             ->setActionData(['contract_type_id' => $this->type->id, 'starts_on' => '2026-12-01'])
             ->callMountedAction()
-            ->assertHasNoActionErrors();
+            ->assertHasNoActionErrors()
+            ->assertDispatchedTo(ContractsRelationManager::class, 'contract-draft-created');
 
         $new = Contract::withoutTenantScope()->latest('id')->first();
         $this->assertTrue($new->contractable->is($this->employee));
