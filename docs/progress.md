@@ -24,7 +24,14 @@ Defining scope of the redesign: which LMS features to keep, drop and add.
 - Real SMS provider driver (choose provider: Kavenegar / Ghasedak / …; credentials from the user).
 
 ## Done
+- 2026-12-09 — Moved the primary branch crown to the left of its name in the admin tenant menu and colored it gold.
+- 2026-12-09 — Added the crown beside the primary branch name in the admin tenant menu.
+- 2026-12-09 — Replaced the primary branch star with a crown in the branch list.
 - 2026-12-09 — Moved learner information, guardians, academic records, contracts and documents into separate row actions. The learner detail URL now opens without tabs ([ADR 0213](decisions/0213-learner-row-actions.md)).
+- 2026-12-09 — Restricted the modules page to the primary tenant.
+- 2026-12-09 — Showed the current branch name in the tenant switcher on the modules page.
+- 2026-12-09 — Showed the primary branch name in the tenant switcher on the branch list.
+- 2026-12-09 — Restricted branch management to the primary tenant and redirected the list to the new primary tenant after promotion ([ADR 0212](decisions/0212-tenant-management-in-primary-tenant.md)).
 - 2026-12-09 — Added the cartable's live contract text preview to «قرارداد جدید» on employee and learner records.
 - 2026-12-09 — Fixed the start date in the employee contract dialog by initializing the terms fields when a contract type is selected.
 - 2026-12-09 — Removed the extra space below the admin panel access toggle in quick employee entry.

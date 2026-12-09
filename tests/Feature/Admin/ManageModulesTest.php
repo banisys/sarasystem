@@ -52,12 +52,28 @@ class ManageModulesTest extends TestCase
 
     public function test_only_super_admins_can_open_the_page(): void
     {
-        $tenant = Tenant::factory()->create();
+        $tenant = Tenant::factory()->create(['name' => 'ستاد', 'slug' => 'head-office', 'is_primary' => true]);
         $manager = User::factory()->create();
         $this->makeStaff($manager, $tenant);
 
         $this->actingAs($manager)->get("/cpadmin/{$tenant->slug}/modules")->assertForbidden();
-        $this->actingAs(User::factory()->superAdmin()->create())->get("/cpadmin/{$tenant->slug}/modules")->assertOk();
+        $this->actingAs(User::factory()->superAdmin()->create())->get("/cpadmin/{$tenant->slug}/modules")
+            ->assertOk()
+            ->assertSeeInOrder(['class="fi-tenant-menu-trigger-tenant-name"', $tenant->name], escape: false)
+            ->assertDontSee('مستقل از شعبه');
+    }
+
+    public function test_the_page_is_hidden_and_forbidden_outside_the_primary_tenant(): void
+    {
+        $primary = Tenant::factory()->create(['slug' => 'head-office', 'is_primary' => true]);
+        $west = Tenant::factory()->create(['slug' => 'west']);
+        $admin = User::factory()->superAdmin()->create();
+
+        $this->actingAs($admin)->get("/cpadmin/{$west->slug}")
+            ->assertOk()
+            ->assertDontSee('href="'.ManageModules::getUrl(tenant: $west).'"', false)
+            ->assertDontSee('href="'.ManageModules::getUrl(tenant: $primary).'"', false);
+        $this->get("/cpadmin/{$west->slug}/modules")->assertForbidden();
     }
 
     public function test_the_list_shows_every_module_with_its_requirements(): void
@@ -71,7 +87,7 @@ class ManageModulesTest extends TestCase
 
     public function test_a_module_nothing_needs_can_be_switched_off_and_on(): void
     {
-        $tenant = Tenant::factory()->create();
+        $tenant = Tenant::factory()->create(['is_primary' => true]);
         $this->actingInPanel(User::factory()->superAdmin()->create(), $tenant);
 
         Livewire::test(ManageModules::class)->callTableAction('disable', 'Contract');
@@ -87,7 +103,7 @@ class ManageModulesTest extends TestCase
 
     public function test_a_module_another_enabled_module_needs_cannot_be_switched_off(): void
     {
-        $this->actingInPanel(User::factory()->superAdmin()->create(), Tenant::factory()->create());
+        $this->actingInPanel(User::factory()->superAdmin()->create(), Tenant::factory()->create(['is_primary' => true]));
 
         Livewire::test(ManageModules::class)->callTableAction('disable', 'Class');
 

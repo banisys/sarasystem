@@ -2,11 +2,11 @@
 
 namespace App\Filament\Resources\Tenants;
 
+use App\Filament\Concerns\OnlyInPrimaryTenant;
 use App\Filament\Resources\Tenants\Pages\CreateTenant;
 use App\Filament\Resources\Tenants\Pages\EditTenant;
 use App\Filament\Resources\Tenants\Pages\ManageTenants;
 use App\Filament\Resources\Tenants\Schemas\TenantSocialLinks;
-use App\Filament\Support\IndependentOfTenant;
 use App\Filament\Support\TextFilter;
 use App\Models\Tenant;
 use App\PublicSite\TenantPalette;
@@ -37,11 +37,12 @@ use Illuminate\Support\HtmlString;
 use UnitEnum;
 
 /**
- * Installation-level list of tenants; super admin only (TenantPolicy).
- * Not scoped to the panel's current tenant.
+ * Installation-wide tenant management for super admins in the primary panel.
  */
-class TenantResource extends Resource implements IndependentOfTenant
+class TenantResource extends Resource
 {
+    use OnlyInPrimaryTenant;
+
     protected static ?string $model = Tenant::class;
 
     protected static bool $isScopedToTenant = false;
@@ -238,7 +239,7 @@ class TenantResource extends Resource implements IndependentOfTenant
                 IconColumn::make('is_primary')
                     ->label('اصلی')
                     ->tooltip('صفحه‌ی خانه‌ی اصلی، آدرس اصلی سایت (/) است.')
-                    ->icon(fn (bool $state): ?Heroicon => $state ? Heroicon::Star : null)
+                    ->icon(fn (bool $state): ?string => $state ? 'sara-crown' : null)
                     ->color('warning'),
                 IconColumn::make('is_active')
                     ->label('فعال')
@@ -271,10 +272,12 @@ class TenantResource extends Resource implements IndependentOfTenant
                     ->requiresConfirmation()
                     ->modalDescription('صفحه‌ی خانه‌ی این مورد در آدرس اصلی سایت (/) نمایش داده می‌شود.')
                     ->visible(fn (Tenant $record): bool => $record->is_active && ! $record->is_primary)
-                    ->action(function (Tenant $record): void {
+                    ->action(function (Tenant $record, Action $action): void {
                         $record->makePrimary();
 
                         Notification::make()->title("«{$record->name}» اصلی شد.")->success()->send();
+
+                        $action->redirect(static::getUrl(tenant: $record));
                     }),
                 DeleteAction::make()
                     ->modalDescription('نقش‌ها و دسترسی‌های این مورد هم پاک می‌شود. اگر داده‌ای (کارمند، کلاس، …) به آن وصل باشد حذف نمی‌شود و باید غیرفعالش کنید.')

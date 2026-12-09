@@ -97,11 +97,11 @@ class OrganizationMapTest extends TestCase
 
         $this->assertFalse(OrganizationMap::shouldRegisterNavigation());
         $this->assertFalse(Building::shouldRegisterNavigation());
-        // Each row opens that tenant's building, whichever tenant the list is in.
-        $this->get(TenantResource::getUrl(tenant: $this->west))->assertSee(Building::getUrl(tenant: $this->east), false);
-        $this->get(TenantResource::getUrl(tenant: $this->west))
+        // Each row in the primary tenant's list opens the building for that row.
+        $this->get(TenantResource::getUrl(tenant: $this->primary))
             ->assertOk()
-            ->assertSee(OrganizationMap::getUrl(tenant: $this->west), false);
+            ->assertSee(Building::getUrl(tenant: $this->east), false)
+            ->assertSee(OrganizationMap::getUrl(tenant: $this->primary), false);
         // The way in for those who can't open the tenants list.
         $this->get(Building::getUrl(tenant: $this->west))
             ->assertOk()

@@ -5,6 +5,7 @@ namespace Tests\Feature\Admin;
 use App\Filament\Resources\Tenants\Pages\CreateTenant;
 use App\Filament\Resources\Tenants\Pages\EditTenant;
 use App\Filament\Resources\Tenants\Pages\ManageTenants;
+use App\Filament\Resources\Tenants\TenantResource;
 use App\Models\Tenant;
 use App\Models\User;
 use Filament\Actions\DeleteAction;
@@ -24,14 +25,39 @@ class TenantResourceTest extends TestCase
     public function test_super_admin_can_list_tenants(): void
     {
         $tenant = Tenant::factory()->create();
+        $tenant->makePrimary();
         $admin = User::factory()->superAdmin()->create();
+        $other = Tenant::factory()->create();
 
-        $this->actingAs($admin)->get("/cpadmin/{$tenant->slug}/tenants")->assertOk();
+        $this->actingAs($admin)->get("/cpadmin/{$tenant->slug}/tenants")
+            ->assertOk()
+            ->assertSee($other->name)
+            ->assertSeeInOrder(['class="fi-tenant-menu-trigger-tenant-name"', $tenant->name], escape: false)
+            ->assertDontSee('مستقل از شعبه');
+    }
+
+    public function test_tenant_management_is_hidden_and_forbidden_outside_the_primary_tenant(): void
+    {
+        $admin = User::factory()->superAdmin()->create();
+        $primary = Tenant::factory()->create();
+        $primary->makePrimary();
+        $other = Tenant::factory()->create();
+        $primaryListUrl = TenantResource::getUrl(panel: 'admin', tenant: $primary);
+        $otherListUrl = TenantResource::getUrl(panel: 'admin', tenant: $other);
+
+        $this->actingAs($admin)->get("/cpadmin/{$other->slug}")
+            ->assertOk()
+            ->assertDontSee("href=\"{$otherListUrl}\"", false)
+            ->assertDontSee("href=\"{$primaryListUrl}\"", false);
+        $this->get($otherListUrl)->assertForbidden();
+        $this->get("{$otherListUrl}/create")->assertForbidden();
+        $this->get("{$otherListUrl}/{$primary->id}/edit")->assertForbidden();
     }
 
     public function test_staff_cannot_open_tenant_management_even_with_every_user_permission(): void
     {
         $tenant = Tenant::factory()->create();
+        $tenant->makePrimary();
         $manager = User::factory()->create();
         $this->makeStaff($manager, $tenant);
         $this->roleWithPermissions('manager', ['ViewAny:User', 'Create:User', 'Update:User']);
@@ -46,6 +72,7 @@ class TenantResourceTest extends TestCase
     public function test_create_action_opens_a_standalone_page(): void
     {
         $tenant = Tenant::factory()->create();
+        $tenant->makePrimary();
         $this->actingInPanel(User::factory()->superAdmin()->create(), $tenant);
         $url = "/cpadmin/{$tenant->slug}/tenants/create";
 
@@ -64,6 +91,7 @@ class TenantResourceTest extends TestCase
     public function test_edit_action_opens_a_standalone_page_for_another_tenant(): void
     {
         $tenant = Tenant::factory()->create();
+        $tenant->makePrimary();
         $other = Tenant::factory()->create();
         $this->actingInPanel(User::factory()->superAdmin()->create(), $tenant);
         $url = "/cpadmin/{$tenant->slug}/tenants/{$other->id}/edit";
@@ -85,6 +113,7 @@ class TenantResourceTest extends TestCase
     {
         Storage::fake('local');
         $tenant = Tenant::factory()->create();
+        $tenant->makePrimary();
         $retainedLogo = 'tenant-logos/retained.png';
         Storage::disk('local')->put($retainedLogo, 'retained');
         $other = Tenant::factory()->create(['logo_2_path' => $retainedLogo]);
@@ -143,6 +172,7 @@ class TenantResourceTest extends TestCase
     public function test_tenant_editor_rejects_non_web_links(): void
     {
         $tenant = Tenant::factory()->create();
+        $tenant->makePrimary();
         $this->actingInPanel(User::factory()->superAdmin()->create(), $tenant);
         Livewire::test(EditTenant::class, ['record' => $tenant->id])
             ->fillForm(['social_profiles' => ['eitaa' => 'ftp://eitaa.com/example']])
@@ -155,6 +185,7 @@ class TenantResourceTest extends TestCase
     public function test_editor_recognizes_old_social_links_and_preserves_custom_links(): void
     {
         $tenant = Tenant::factory()->create();
+        $tenant->makePrimary();
         $other = Tenant::factory()->create(['social_links' => [
             ['label' => 'کانال شعبه', 'url' => 'https://telegram.me/branch'],
             ['label' => 'انجمن', 'url' => 'https://t.me.example.com/forum'],
@@ -184,6 +215,7 @@ class TenantResourceTest extends TestCase
     public function test_create_tenant_saves_only_filled_social_profiles_with_their_platform_keys(): void
     {
         $tenant = Tenant::factory()->create();
+        $tenant->makePrimary();
         $this->actingInPanel(User::factory()->superAdmin()->create(), $tenant);
 
         Livewire::test(CreateTenant::class)
@@ -209,6 +241,7 @@ class TenantResourceTest extends TestCase
     public function test_super_admin_creates_a_tenant(): void
     {
         $tenant = Tenant::factory()->create();
+        $tenant->makePrimary();
         $this->actingInPanel(User::factory()->superAdmin()->create(), $tenant);
 
         Livewire::test(CreateTenant::class)
@@ -225,6 +258,7 @@ class TenantResourceTest extends TestCase
     {
         Storage::fake('local');
         $tenant = Tenant::factory()->create();
+        $tenant->makePrimary();
         $this->actingInPanel(User::factory()->superAdmin()->create(), $tenant);
         $uploads = [
             'logo_path' => UploadedFile::fake()->image('main.png'),
@@ -254,6 +288,7 @@ class TenantResourceTest extends TestCase
         $path = 'tenant-logos/other.png';
         Storage::disk('local')->put($path, 'existing logo');
         $tenant = Tenant::factory()->create(['logo_6_path' => $path]);
+        $tenant->makePrimary();
         $other = Tenant::factory()->create();
         $this->actingInPanel(User::factory()->superAdmin()->create(), $tenant);
 
@@ -269,6 +304,7 @@ class TenantResourceTest extends TestCase
     public function test_super_admin_selects_a_palette_when_creating_a_tenant(): void
     {
         $tenant = Tenant::factory()->create();
+        $tenant->makePrimary();
         $this->actingInPanel(User::factory()->superAdmin()->create(), $tenant);
 
         Livewire::test(CreateTenant::class)
@@ -282,6 +318,7 @@ class TenantResourceTest extends TestCase
     public function test_the_palette_must_be_a_preset_or_the_default(): void
     {
         $tenant = Tenant::factory()->create();
+        $tenant->makePrimary();
         $this->actingInPanel(User::factory()->superAdmin()->create(), $tenant);
 
         Livewire::test(CreateTenant::class)
@@ -300,6 +337,7 @@ class TenantResourceTest extends TestCase
     public function test_super_admin_can_keep_a_legacy_color_or_replace_it_with_a_palette(): void
     {
         $tenant = Tenant::factory()->create();
+        $tenant->makePrimary();
         $north = Tenant::factory()->create(['slug' => 'north', 'primary_color' => '#123456']);
         $this->actingInPanel(User::factory()->superAdmin()->create(), $tenant);
 
@@ -328,6 +366,7 @@ class TenantResourceTest extends TestCase
     public function test_slug_must_be_url_safe_and_unique(): void
     {
         $tenant = Tenant::factory()->create(['slug' => 'taken']);
+        $tenant->makePrimary();
         $this->actingInPanel(User::factory()->superAdmin()->create(), $tenant);
 
         Livewire::test(CreateTenant::class)
@@ -344,6 +383,7 @@ class TenantResourceTest extends TestCase
     public function test_slug_may_not_hide_another_route(): void
     {
         $tenant = Tenant::factory()->create();
+        $tenant->makePrimary();
         $this->actingInPanel(User::factory()->superAdmin()->create(), $tenant);
 
         Livewire::test(CreateTenant::class)
@@ -361,7 +401,8 @@ class TenantResourceTest extends TestCase
 
         Livewire::test(ManageTenants::class)
             ->assertActionHidden(TestAction::make('makePrimary')->table($tenant))
-            ->callAction(TestAction::make('makePrimary')->table($west));
+            ->callAction(TestAction::make('makePrimary')->table($west))
+            ->assertRedirect(TenantResource::getUrl(tenant: $west));
 
         $this->assertTrue(Tenant::primary()->is($west));
         $this->assertFalse($tenant->fresh()->is_primary);
@@ -387,6 +428,7 @@ class TenantResourceTest extends TestCase
         $logo = 'tenant-logos/deleted.png';
         Storage::disk('local')->put($logo, 'logo');
         $tenant = Tenant::factory()->create();
+        $tenant->makePrimary();
         $other = Tenant::factory()->create(['logo_6_path' => $logo]);
         $staff = User::factory()->create();
         $this->makeStaff($staff, $other);
@@ -418,6 +460,7 @@ class TenantResourceTest extends TestCase
     public function test_a_tenant_holding_a_super_admin_cannot_be_deleted(): void
     {
         $tenant = Tenant::factory()->create();
+        $tenant->makePrimary();
         $admin = User::factory()->superAdmin()->create();
         $held = Tenant::query()->where('slug', 'head-office')->firstOrFail();
         $this->actingInPanel($admin, $tenant);

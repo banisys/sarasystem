@@ -25,6 +25,7 @@ class PanelTableTest extends TestCase
     public function test_row_actions_are_one_dropdown_in_the_first_column(): void
     {
         $tenant = Tenant::factory()->create();
+        $tenant->makePrimary();
         $this->actingInPanel(User::factory()->superAdmin()->create(), $tenant);
 
         foreach ([ListUsers::class, ManageTenants::class] as $page) {
@@ -52,6 +53,7 @@ class PanelTableTest extends TestCase
     public function test_timestamps_are_visible_sortable_and_not_duplicated(): void
     {
         $tenant = Tenant::factory()->create();
+        $tenant->makePrimary();
         $this->actingInPanel(User::factory()->superAdmin()->create(), $tenant);
 
         foreach ([ListUsers::class, ManageTenants::class] as $page) {
@@ -111,7 +113,7 @@ class PanelTableTest extends TestCase
 
     public function test_array_backed_tables_do_not_show_database_timestamps(): void
     {
-        $tenant = Tenant::factory()->create();
+        $tenant = Tenant::factory()->create(['is_primary' => true]);
         $this->actingInPanel(User::factory()->superAdmin()->create(), $tenant);
 
         $table = Livewire::test(ManageModules::class)->instance()->getTable();
@@ -192,7 +194,7 @@ class PanelTableTest extends TestCase
 
     public function test_array_backed_rows_can_be_pinned_by_their_string_keys(): void
     {
-        $tenant = Tenant::factory()->create();
+        $tenant = Tenant::factory()->create(['is_primary' => true]);
         $this->actingInPanel(User::factory()->superAdmin()->create(), $tenant);
         $page = Livewire::test(ManageModules::class);
         $key = $page->instance()->getTable()->getRecords()->keys()->last();
@@ -230,6 +232,7 @@ class PanelTableTest extends TestCase
     public function test_tables_have_no_search_box(): void
     {
         $tenant = Tenant::factory()->create();
+        $tenant->makePrimary();
         $this->actingInPanel(User::factory()->superAdmin()->create(), $tenant);
 
         foreach ([ListUsers::class, ManageTenants::class] as $page) {

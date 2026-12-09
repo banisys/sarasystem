@@ -4,9 +4,10 @@ namespace App\Filament\Pages;
 
 use App\Features\ModuleChangeRefused;
 use App\Features\ModuleManager;
-use App\Filament\Support\IndependentOfTenant;
+use App\Models\Tenant;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Facades\Filament;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
@@ -22,7 +23,7 @@ use UnitEnum;
  * Super-admin list of the installation's modules (features) with a switch for
  * each one (ADR 0042). It lives in the core, so no module can take it away.
  */
-class ManageModules extends Page implements HasTable, IndependentOfTenant
+class ManageModules extends Page implements HasTable
 {
     use InteractsWithTable;
 
@@ -40,7 +41,9 @@ class ManageModules extends Page implements HasTable, IndependentOfTenant
 
     public static function canAccess(): bool
     {
-        return (bool) auth()->user()?->isSuperAdmin();
+        $tenant = Filament::getTenant();
+
+        return $tenant instanceof Tenant && $tenant->is_primary && (bool) auth()->user()?->isSuperAdmin();
     }
 
     public function table(Table $table): Table

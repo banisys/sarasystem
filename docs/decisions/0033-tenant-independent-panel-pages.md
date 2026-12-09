@@ -16,7 +16,7 @@ Resources and pages opt in to the independent label with [IndependentOfTenant](.
 
 The [tenant-menu view override](../../resources/views/vendor/filament-panels/components/tenant-menu.blade.php) displays «مستقل از شعبه» and a globe in the trigger on marked pages, including its collapsed-sidebar tooltip. The native dropdown lists tenants by their real names and supports switching. Other pages show the current tenant's name and avatar.
 
-The access map and role list use the standard switcher with the current tenant's name, like the document types list. The role create, edit and view pages continue to show the independent label.
+The access map, role list, branch list, and modules page use the standard switcher with the current tenant's name, like the document types list. Role create, edit, and view pages and branch create and edit pages opt in individually to the independent label.
 
 ## Consequences
 - This marker changes presentation only; it does not change queries, authorization, the current tenant or URLs.

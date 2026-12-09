@@ -17,6 +17,10 @@
     $isIndependentOfTenant = app(\App\Filament\Support\PanelPageContext::class)->isIndependentOfTenant();
     $currentTenantName = $isIndependentOfTenant ? 'مستقل از شعبه' : filament()->getTenantName($currentTenant);
 
+    $primaryTenantIcon = svg('sara-crown', attributes: [
+        'style' => 'display: inline-block; width: 1em; height: 1em; margin-inline-start: 0.25em; vertical-align: middle; color: #d4a017;',
+    ]);
+
     $items = $this->getTenantMenuItems();
 
     $tenants = $this->getSwitchableTenants();
@@ -99,6 +103,9 @@
 
                 <span class="fi-tenant-menu-trigger-tenant-name">
                     {{ $currentTenantName }}
+                    @if ((! $isIndependentOfTenant) && $currentTenant->is_primary)
+                        {{ $primaryTenantIcon }}
+                    @endif
                 </span>
             </span>
 
@@ -163,6 +170,9 @@
 
                                 <span class="fi-dropdown-list-item-label">
                                     {{ $tenantName }}
+                                    @if ($tenant->is_primary)
+                                        {{ $primaryTenantIcon }}
+                                    @endif
                                 </span>
                             </a>
                         @else
@@ -172,6 +182,9 @@
                                 tag="a"
                             >
                                 {{ $tenantName }}
+                                @if ($tenant->is_primary)
+                                    {{ $primaryTenantIcon }}
+                                @endif
                             </x-filament::dropdown.list.item>
                         @endif
                     </div>

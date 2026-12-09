@@ -12,7 +12,7 @@ Clients can pay per feature ([ADR 0041](0041-independent-modules-per-feature-lic
 - **Page and service in the core, with declared dependencies and preparation (chosen).**
 
 ## Decision
-- [ManageModules](../../app/Filament/Pages/ManageModules.php) («ماژول‌ها», `/cpadmin/{tenant}/modules`) and the service [ModuleManager](../../app/Features/ModuleManager.php) live in the core. Super admin only; `IndependentOfTenant`.
+- [ManageModules](../../app/Filament/Pages/ManageModules.php) («ماژول‌ها», `/cpadmin/{tenant}/modules`) and the service [ModuleManager](../../app/Features/ModuleManager.php) live in the core. Accessible to super admins in the primary tenant only. Other branches hide the sidebar entry and return HTTP 403 for direct requests. The tenant switcher shows the primary branch name.
 - The status stays in `modules_statuses.json` (nwidart).
 - `requires` in `module.json` lists the modules a module builds on (School: Class, Student). A module that an enabled module requires can't be switched off; one whose requirements are off can't be switched on. Both are refused with a message naming the modules. Requirements are not switched on automatically.
 - No module is protected: the core is not a module.
