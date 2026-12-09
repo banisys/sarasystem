@@ -142,7 +142,15 @@ class ContractsTabTest extends TestCase
         ])
             ->mountAction('prepare')
             ->assertFormFieldExists('contract_type_id', 'mountedActionSchema0', fn ($field): bool => array_keys($field->getOptions()) === [$this->type->id] && ! isset($field->getOptions()[$amendmentType->id]))
-            ->setActionData(['contract_type_id' => $this->type->id, 'starts_on' => '2026-12-01'])
+            ->set('mountedActions.0.data.contract_type_id', (string) $this->type->id)
+            ->assertSet('mountedActions.0.data', fn (array $data): bool => array_key_exists('starts_on', $data))
+            ->assertMountedActionModalSeeHtml([
+                'متن قرارداد',
+                '<span class="contract-auto-value" style="text-decoration: underline dotted; text-underline-offset: 0.2em;">سارا محمدی</span>',
+                '<span data-type="mergeTag" data-id="starts_on">..................</span>',
+            ])
+            ->set('mountedActions.0.data.starts_on', '2026-12-01')
+            ->assertMountedActionModalSeeHtml('<span data-type="mergeTag" data-id="starts_on">1405/09/10</span>')
             ->callMountedAction()
             ->assertHasNoActionErrors()
             ->assertDispatchedTo(ContractsRelationManager::class, 'contract-draft-created');

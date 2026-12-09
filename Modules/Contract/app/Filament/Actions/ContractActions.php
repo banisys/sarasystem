@@ -5,6 +5,7 @@ namespace Modules\Contract\Filament\Actions;
 use App\Filament\CustomFields\CustomFieldInputs;
 use App\Models\User;
 use Filament\Actions\Action;
+use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Field;
 use Filament\Forms\Components\FileUpload;
@@ -13,8 +14,14 @@ use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Schemas\Components\Group;
+use Filament\Schemas\Components\Html;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Text;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\HtmlString;
 use Modules\Contract\Enums\ContractStatus;
 use Modules\Contract\Forms\ContractForm;
@@ -53,6 +60,64 @@ class ContractActions
             $form->asks('amount') ? TextInput::make('amount')->label('مبلغ (ریال)')->integer()->minValue(0)->required($form->requires('amount')) : null,
             ...CustomFieldInputs::components($form),
         ]));
+    }
+
+    /**
+     * @return list<Field|Section|Text>
+     */
+    public static function termsWithPreview(ContractType $type, Model $subject, ?Contract $contract = null): array
+    {
+        $editable = $contract === null || $contract->isDraft();
+        $fields = $editable ? array_map(
+            fn (Field $field): Field => $field->live(debounce: 350),
+            self::termsFields($type),
+        ) : [];
+
+        return [
+            ...($editable ? $fields : [Text::make('این قرارداد صادر شده است: '.$contract->status->getLabel())]),
+            Section::make('متن قرارداد')
+                ->description($editable ? 'خط نقطه‌چین یعنی مقدار از اطلاعات سامانه آمده است، مثل نام و کد ملی. مقادیری مثل مبلغ و تاریخ شروع را در فیلدهای بالا وارد کنید.' : null)
+                ->compact()
+                ->columnSpanFull()
+                ->schema([
+                    Html::make(fn (Contracts $contracts): HtmlString => self::html(
+                        $contracts->withPreviewTerms($contract, $type, $subject, self::previewTerms($fields)),
+                        showHeading: false,
+                        highlightAutomatic: true,
+                    )),
+                ]),
+        ];
+    }
+
+    /**
+     * Read valid fields independently so incomplete inputs stay blank in the preview.
+     *
+     * @param  list<Field>  $fields
+     * @return array<string, mixed>
+     */
+    private static function previewTerms(array $fields): array
+    {
+        $terms = [];
+
+        foreach ($fields as $field) {
+            $value = $field->mutateStateForValidation($field->getState());
+            $path = $field->getStatePath();
+            $rules = [];
+            $field->dehydrateValidationRules($rules);
+
+            if ($field instanceof CheckboxList) {
+                $rules[$path][] = 'array';
+                $rules[$path.'.*'][] = 'string';
+            } elseif (! is_scalar($value) && $value !== null) {
+                continue;
+            }
+
+            if (Validator::make(Arr::undot([$path => $value]), $rules)->passes()) {
+                Arr::set($terms, $field->getName(), $value);
+            }
+        }
+
+        return $terms;
     }
 
     public static function preview(): Action

@@ -24,6 +24,8 @@ Defining scope of the redesign: which LMS features to keep, drop and add.
 - Real SMS provider driver (choose provider: Kavenegar / Ghasedak / …; credentials from the user).
 
 ## Done
+- 2026-12-09 — Added the cartable's live contract text preview to «قرارداد جدید» on employee and learner records.
+- 2026-12-09 — Fixed the start date in the employee contract dialog by initializing the terms fields when a contract type is selected.
 - 2026-12-08 — Moved «بارگذاری مدرک» to the employee documents page header.
 - 2026-12-08 — Moved «قرارداد جدید» to the employee contracts page header ([ADR 0211](decisions/0211-relation-page-header-actions.md)).
 - 2026-12-08 — Removed the employee edit and session calendar buttons from the standalone contracts and documents pages.

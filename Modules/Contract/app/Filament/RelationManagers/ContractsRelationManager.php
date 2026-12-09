@@ -79,18 +79,27 @@ class ContractsRelationManager extends RelationManager implements ProvidesRelati
             ->icon(Heroicon::OutlinedPlus)
             ->authorize('create', Contract::class)
             ->modalWidth('3xl')
+            ->modalSubmitActionLabel('ذخیره پیش‌نویس')
             ->schema([
                 Select::make('contract_type_id')
                     ->label('نوع قرارداد')
                     ->options(fn (): array => self::typeOptions($ownerRecord))
                     ->required()
-                    ->live(),
-                Group::make(fn (Get $get): array => ContractActions::termsFields(ContractType::definedTypes()->find($get('contract_type_id'))))
+                    ->live()
+                    ->afterStateUpdated(fn (Select $component) => $component->getContainer()
+                        ->getComponent('contractTerms', withHidden: true)?->getChildSchema()?->fill()),
+                Group::make(function (Get $get) use ($ownerRecord): array {
+                    $typeId = filter_var($get('contract_type_id'), FILTER_VALIDATE_INT);
+                    $type = $typeId === false ? null : self::draftTypes()->find($typeId);
+
+                    return $type === null ? [] : ContractActions::termsWithPreview($type, $ownerRecord);
+                })
+                    ->key('contractTerms')
                     ->columns(2)
                     ->visible(fn (Get $get): bool => filled($get('contract_type_id'))),
             ])
             ->action(function (array $data, Contracts $contracts, Component $livewire) use ($ownerRecord, $onPage): void {
-                $type = ContractType::definedTypes()->active()->amendments(false)->findOrFail($data['contract_type_id']);
+                $type = self::draftTypes()->findOrFail($data['contract_type_id']);
 
                 /** @var User $user */
                 $user = auth()->user();
@@ -109,6 +118,14 @@ class ContractsRelationManager extends RelationManager implements ProvidesRelati
      */
     private static function typeOptions(Model $ownerRecord): array
     {
-        return ContractParties::forRecord($ownerRecord) === null ? [] : ContractType::definedTypes()->active()->amendments(false)->ordered()->pluck('title', 'id')->all();
+        return ContractParties::forRecord($ownerRecord) === null ? [] : self::draftTypes()->ordered()->pluck('title', 'id')->all();
+    }
+
+    /**
+     * @return Builder<ContractType>
+     */
+    private static function draftTypes(): Builder
+    {
+        return ContractType::definedTypes()->active()->amendments(false);
     }
 }
