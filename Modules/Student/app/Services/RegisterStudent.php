@@ -15,8 +15,8 @@ use Modules\Student\Exceptions\StudentRegistrationException;
 use Modules\Student\Models\Student;
 
 /**
- * Registers a learner's account and membership together for both quick entry
- * and workflow admission.
+ * Registers a learner's account and membership together for quick entry,
+ * Excel import and workflow admission.
  */
 class RegisterStudent
 {

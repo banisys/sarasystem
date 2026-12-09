@@ -3,6 +3,8 @@
 - **Date:** 2026-12-09
 - **Status:** accepted
 
+[ADR 0215](0215-learner-excel-import.md) adds bulk registration from Excel in the same list.
+
 ## Context
 
 Staff need to enter learners directly from the branch’s learner list, following the quick employee entry pattern in [ADR 0038](0038-quick-employee-entry.md). Public preregistration and admission serve applicants who need a review.

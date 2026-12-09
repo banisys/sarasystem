@@ -2,15 +2,12 @@
 
 namespace Modules\Student\Filament\Actions;
 
-use App\Authorization\DefaultRoles;
 use App\Authorization\RoleAssignment;
 use App\Models\Role;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Rules\IranianMobile;
 use App\Support\Identifiers;
-use BezhanSalleh\FilamentShield\Support\Utils;
-use Closure;
 use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
 use Filament\Forms\Components\DatePicker;
@@ -21,12 +18,13 @@ use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
-use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Validation\Rule;
 use Modules\Student\Exceptions\StudentRegistrationException;
 use Modules\Student\Models\Student;
+use Modules\Student\Rules\LearnerIdentifier;
 use Modules\Student\Services\RegisterStudent;
+use Modules\Student\Support\LearnerRegistrationRoles;
 
 class QuickCreateStudentAction
 {
@@ -84,11 +82,7 @@ class QuickCreateStudentAction
                         ->label('کد ملی یا کد اتباع')
                         ->required()
                         ->maxLength(12)
-                        ->rule(fn (): Closure => function (string $attribute, mixed $value, Closure $fail): void {
-                            if (! self::isValidIdentifier((string) $value)) {
-                                $fail('کد ملی یا کد ۱۲ رقمی اتباع معتبر نیست.');
-                            }
-                        })
+                        ->rule(new LearnerIdentifier)
                         ->live(onBlur: true)
                         ->helperText(fn (?string $state): ?string => ($user = self::manageableUser($state)) !== null
                             ? "حساب موجود «{$user->name}» برای ثبت‌نام استفاده می‌شود."
@@ -124,8 +118,8 @@ class QuickCreateStudentAction
                 ]),
             Select::make('role_ids')
                 ->label('نقش‌ها در این '.config('sarasystem.tenant_label'))
-                ->options(fn (): array => self::assignableRoles()->mapWithKeys(fn (Role $role): array => [$role->getKey() => $role->display_name])->all())
-                ->default(fn (): array => self::assignableRoles()->whereNull('tenant_id')->where('name', DefaultRoles::LEARNER)->modelKeys())
+                ->options(fn (): array => LearnerRegistrationRoles::assignable(auth()->user(), Tenant::current())->mapWithKeys(fn (Role $role): array => [$role->getKey() => $role->display_name])->all())
+                ->default(fn (): array => LearnerRegistrationRoles::defaultIds(LearnerRegistrationRoles::assignable(auth()->user(), Tenant::current())))
                 ->multiple()
                 ->searchable()
                 ->validationMessages(['in' => 'شما اجازه‌ی دادن یکی از نقش‌های انتخاب‌شده را ندارید.'])
@@ -133,30 +127,14 @@ class QuickCreateStudentAction
         ];
     }
 
-    private static function isValidIdentifier(string $value): bool
-    {
-        $value = Identifiers::toLatinDigits(trim($value));
-
-        return Identifiers::isValidNationalCode($value) || (strlen($value) === 12 && ctype_digit($value));
-    }
-
     private static function manageableUser(?string $nationalCode): ?User
     {
-        if ($nationalCode === null || ! self::isValidIdentifier($nationalCode)) {
+        if ($nationalCode === null || ! LearnerIdentifier::isValid($nationalCode)) {
             return null;
         }
 
         $user = User::query()->where('national_code', Identifiers::toLatinDigits(trim($nationalCode)))->first();
 
         return $user !== null && RoleAssignment::canManage(auth()->user(), $user, Tenant::current()) ? $user : null;
-    }
-
-    /**
-     * @return Collection<int, Role>
-     */
-    private static function assignableRoles(): Collection
-    {
-        return RoleAssignment::assignableRoles(auth()->user(), Tenant::current())
-            ->reject(fn (Role $role): bool => in_array($role->name, [Utils::getPanelUserRoleName(), Role::SUPER_ADMIN], true));
     }
 }

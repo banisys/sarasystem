@@ -24,6 +24,7 @@ Defining scope of the redesign: which LMS features to keep, drop and add.
 - Real SMS provider driver (choose provider: Kavenegar / Ghasedak / …; credentials from the user).
 
 ## Done
+- 2026-12-09 — Added «ورود از فایل» to the learner list with a downloadable Excel template, branch role selection and a failed-row report ([ADR 0215](decisions/0215-learner-excel-import.md)).
 - 2026-12-09 — Added quick learner registration and «ثبت و بعدی» to each branch’s learner list. Set the local action title to «ثبت سریع دانش‌آموز» and checked the form in the head-office panel ([ADR 0214](decisions/0214-quick-learner-registration.md)).
 - 2026-12-09 — Moved the primary branch crown to the left of its name in the admin tenant menu and colored it gold.
 - 2026-12-09 — Added the crown beside the primary branch name in the admin tenant menu.
