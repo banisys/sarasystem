@@ -9,7 +9,7 @@ use App\Models\User;
 use Filament\Actions\Testing\TestAction;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
-use Modules\Student\Filament\Resources\Students\Pages\ViewStudent;
+use Modules\Student\Filament\Resources\Students\Pages\ViewStudentRelation;
 use Modules\Student\Filament\Resources\Students\RelationManagers\GuardiansRelationManager;
 use Modules\Student\Filament\Resources\Students\StudentResource;
 use Modules\Student\Models\Student;
@@ -17,7 +17,7 @@ use Tests\Concerns\InteractsWithTenants;
 use Tests\TestCase;
 
 /**
- * The «اولیا» tab of a learner (ADR 0027).
+ * The «اولیا» page of a learner (ADR 0027).
  */
 class GuardiansTabTest extends TestCase
 {
@@ -51,7 +51,7 @@ class GuardiansTabTest extends TestCase
         $existing = User::factory()->create(['national_code' => '0012345679', 'name' => 'لیلا محمدی']);
 
         $this->actingInPanel($this->clerk, $this->west);
-        Livewire::test(GuardiansRelationManager::class, ['ownerRecord' => $this->learner, 'pageClass' => ViewStudent::class])
+        Livewire::test(GuardiansRelationManager::class, ['ownerRecord' => $this->learner, 'pageClass' => ViewStudentRelation::class])
             ->callAction(TestAction::make('addGuardian')->table(), data: ['national_code' => '۰۰۱۳۵۴۲۴۱۹', 'relationship' => 'father'])
             ->assertNotified('کاربری با این کد ملی نیست؛ نام و موبایل ولی را وارد کنید.')
             ->callAction(TestAction::make('addGuardian')->table(), data: ['national_code' => '0013542419', 'name' => 'محمد محمدی', 'mobile' => '09121234567', 'relationship' => 'father', 'receives_sms' => true])
@@ -74,14 +74,14 @@ class GuardiansTabTest extends TestCase
         $link = Guardianship::query()->create(['guardian_id' => $mother->id, 'ward_id' => $this->learner->user_id, 'relationship' => 'mother']);
 
         $this->actingInPanel($this->clerk, $this->west);
-        $tab = Livewire::test(GuardiansRelationManager::class, ['ownerRecord' => $this->learner, 'pageClass' => ViewStudent::class])
+        $guardians = Livewire::test(GuardiansRelationManager::class, ['ownerRecord' => $this->learner, 'pageClass' => ViewStudentRelation::class])
             ->callAction(TestAction::make('loginMobile')->table(), data: ['source' => (string) $link->id])
             ->assertHasNoActionErrors();
 
         $this->assertSame('09127778899', $this->learner->user->fresh()->mobile);
         $this->assertTrue($link->fresh()->provides_login_mobile);
 
-        $tab->callAction(TestAction::make('loginMobile')->table(), data: ['source' => 'own', 'mobile' => '۰۹۳۵۱۱۱۲۲۳۳'])
+        $guardians->callAction(TestAction::make('loginMobile')->table(), data: ['source' => 'own', 'mobile' => '۰۹۳۵۱۱۱۲۲۳۳'])
             ->assertHasNoActionErrors();
 
         $this->assertSame('09351112233', $this->learner->user->fresh()->mobile);
@@ -97,11 +97,11 @@ class GuardiansTabTest extends TestCase
         $link = Guardianship::query()->create(['guardian_id' => User::factory()->create()->id, 'ward_id' => $this->learner->user_id, 'relationship' => 'father']);
 
         $this->actingInPanel($viewer, $this->west);
-        Livewire::test(GuardiansRelationManager::class, ['ownerRecord' => $this->learner, 'pageClass' => ViewStudent::class])
+        Livewire::test(GuardiansRelationManager::class, ['ownerRecord' => $this->learner, 'pageClass' => ViewStudentRelation::class])
             ->assertCanSeeTableRecords([$link])
             ->assertActionHidden(TestAction::make('addGuardian')->table())
             ->assertActionHidden(TestAction::make('removeGuardian')->table($link));
 
-        $this->get(StudentResource::getUrl('view', ['record' => $this->learner], tenant: $this->west))->assertOk();
+        $this->get(StudentResource::getUrl('view', ['record' => $this->learner], tenant: $this->west).'/guardianships')->assertOk();
     }
 }

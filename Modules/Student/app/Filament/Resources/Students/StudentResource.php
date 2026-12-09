@@ -10,6 +10,7 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
 use Modules\Student\Filament\Resources\Students\Pages\ListStudents;
 use Modules\Student\Filament\Resources\Students\Pages\ViewStudent;
+use Modules\Student\Filament\Resources\Students\Pages\ViewStudentRelation;
 use Modules\Student\Filament\Resources\Students\RelationManagers\GuardiansRelationManager;
 use Modules\Student\Filament\Resources\Students\Schemas\StudentForm;
 use Modules\Student\Filament\Resources\Students\Schemas\StudentInfolist;
@@ -20,8 +21,8 @@ use Modules\Student\Models\Student;
  * Learners of the current tenant (ADR 0018), called as the installation
  * says (`sarasystem.learner_label`: دانش‌آموز، دانشجو، هنرآموز، …). They
  * are created by admission workflows; their membership is edited in a modal.
- * Their page has their parents and guardians (ADR 0027) and the tabs other
- * modules add, e.g. contracts and documents (ModelRelationManagers).
+ * Row actions open their guardians (ADR 0027) and the related records other
+ * modules register, such as contracts and documents.
  */
 class StudentResource extends Resource
 {
@@ -84,6 +85,7 @@ class StudentResource extends Resource
         return [
             'index' => ListStudents::route('/'),
             'view' => ViewStudent::route('/{record}'),
+            'viewRelation' => ViewStudentRelation::route('/{record}/{relationship}'),
         ];
     }
 }

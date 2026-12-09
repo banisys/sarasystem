@@ -37,12 +37,12 @@ Until now the preregistration form had one mobile, confirmed by SMS ([ADR 0018](
   - `provides_login_mobile` (at most one per ward). `Guardians::useLoginMobileOf($ward, $guardianship | null, $ownMobile)` chooses it.
   - `Guardians::mobileChanged()` runs when a user's mobile changes (`User::updated` in `AppServiceProvider`). The ward's mobile follows the marked guardian's. A ward who changes their own mobile stops following.
 - **Admin:**
-  - The «اولیا» tab shows «موبایل ورود فرزند» and has the action «موبایل ورود …»: the learner's own (with a mobile) or one guardian's.
+  - The «اولیا» page shows «موبایل ورود فرزند» and has the action «موبایل ورود …»: the learner's own (with a mobile) or one guardian's.
   - Adding a guardian can mark them at once.
   - The preregistration page shows the parents' section.
 
 ## Consequences
 - A school's child without a phone signs in with their national code, and the code goes to the chosen parent's phone. Signing in with that mobile asks for a national code, since parent and child share it.
 - Organizations that don't turn the fields on see no change.
-- The parents' details can't be edited in the admission workflow's «ویرایش اطلاعات» yet. Mistakes are fixed after admission in the «اولیا» tab or on the users.
+- The parents' details can't be edited in the admission workflow's «ویرایش اطلاعات» yet. Mistakes are fixed after admission in the «اولیا» page or on the users.
 - Existing learners admitted before this keep their mobiles; the «موبایل ورود» action sets them up.

@@ -5,15 +5,23 @@ namespace Modules\Student\Filament\Resources\Students\Tables;
 use App\Filament\Support\PersonRecordActions;
 use App\Filament\Support\TextFilter;
 use App\Support\Identifiers;
+use BackedEnum;
+use Filament\Actions\Action;
 use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
 use Filament\Forms\Components\TextInput;
+use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Str;
 use Modules\Student\Enums\StudentStatus;
+use Modules\Student\Filament\Resources\Students\Pages\ViewStudentRelation;
+use Modules\Student\Filament\Resources\Students\StudentResource;
+use Modules\Student\Models\Student;
 
 class StudentsTable
 {
@@ -66,10 +74,36 @@ class StudentsTable
                     ->options(StudentStatus::class),
             ])
             ->recordActions([
-                ViewAction::make(),
+                ViewAction::make()
+                    ->label('اطلاعات')
+                    ->icon(Heroicon::OutlinedInformationCircle)
+                    ->modal()
+                    ->modalHeading(fn (Student $record): string => trim('اطلاعات '.$record->user?->name)),
+                ...self::relationActions(),
                 EditAction::make(),
                 // From other modules, e.g. the sessions of their classes (ADR 0048).
                 ...PersonRecordActions::for(PersonRecordActions::LEARNER),
             ]);
+    }
+
+    /** @return list<Action> */
+    private static function relationActions(): array
+    {
+        $actions = [];
+
+        foreach (StudentResource::getRelations() as $manager) {
+            $actions[] = Action::make('view_'.$manager::getRelationshipName())
+                ->label(fn (Student $record): string => $manager::getTitle($record, ViewStudentRelation::class))
+                ->icon(fn (Student $record): string|BackedEnum|Htmlable => $manager::getIcon($record, ViewStudentRelation::class) ?? Heroicon::OutlinedFolder)
+                ->color('gray')
+                ->visible(fn (Student $record): bool => StudentResource::canView($record)
+                    && $manager::canViewForRecord($record, ViewStudentRelation::class))
+                ->url(fn (Student $record): string => StudentResource::getUrl('viewRelation', [
+                    'record' => $record,
+                    'relationship' => Str::kebab($manager::getRelationshipName()),
+                ]));
+        }
+
+        return $actions;
     }
 }

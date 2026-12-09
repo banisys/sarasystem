@@ -57,14 +57,10 @@ class ContractsTabTest extends TestCase
         $this->employee = $this->employeeIn($this->branch, User::factory()->create(['name' => 'سارا محمدی']));
     }
 
-    public function test_employee_information_has_no_related_content_and_learner_tabs_remain(): void
+    public function test_employee_information_has_no_related_content(): void
     {
         $this->assertContains(ContractsRelationManager::class, EmployeeResource::getRelations());
         $this->assertContains(DocumentsRelationManager::class, EmployeeResource::getRelations());
-        $this->assertContains(ContractsRelationManager::class, StudentResource::getRelations());
-
-        $student = Student::factory()->for($this->branch)->create();
-
         $this->actingAs($this->admin);
         $this->get(EmployeeResource::getUrl('view', ['record' => $this->employee], tenant: $this->branch))
             ->assertOk()
@@ -73,9 +69,38 @@ class ContractsTabTest extends TestCase
             ->assertDontSee('relationManagerTabs')
             ->assertDontSeeLivewire(ContractsRelationManager::class)
             ->assertDontSeeLivewire(DocumentsRelationManager::class);
-        $this->get(StudentResource::getUrl('view', ['record' => $student], tenant: $this->branch))
+    }
+
+    public function test_a_learner_row_opens_contracts_on_a_dedicated_page(): void
+    {
+        $student = Student::factory()->for($this->branch)->create();
+        $url = StudentResource::getUrl('view', ['record' => $student], tenant: $this->branch).'/contracts';
+
+        $this->actingAs($this->admin)
+            ->get(StudentResource::getUrl('index', tenant: $this->branch))
             ->assertOk()
-            ->assertSee('قراردادها');
+            ->assertSee('href="'.$url.'"', false);
+        $this->get($url)
+            ->assertOk()
+            ->assertSeeLivewire(ContractsRelationManager::class)
+            ->assertSee('قرارداد جدید')
+            ->assertDontSee('relationManagerTabs');
+    }
+
+    public function test_learner_contracts_require_contract_view_permission(): void
+    {
+        $student = Student::factory()->for($this->branch)->create();
+        $clerk = User::factory()->create();
+        $this->makeStaff($clerk, $this->branch);
+        $this->roleWithPermissions('learners_clerk', ['ViewAny:Student', 'View:Student']);
+        $this->grantRole($clerk, $this->branch, 'learners_clerk');
+        $url = StudentResource::getUrl('view', ['record' => $student], tenant: $this->branch).'/contracts';
+
+        $this->actingAs($clerk)
+            ->get(StudentResource::getUrl('index', tenant: $this->branch))
+            ->assertOk()
+            ->assertDontSee('href="'.$url.'"', false);
+        $this->get($url)->assertNotFound();
     }
 
     public function test_employee_rows_open_each_authorized_content_section_on_its_own(): void

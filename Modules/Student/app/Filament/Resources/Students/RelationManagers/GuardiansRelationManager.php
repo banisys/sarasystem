@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Rules\IranianMobile;
 use App\Rules\NationalCode;
 use App\Support\Identifiers;
+use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\Radio;
@@ -29,7 +30,7 @@ use Illuminate\Database\Eloquent\Model;
 use Modules\Student\Models\Student;
 
 /**
- * The «اولیا» tab of a learner (ADR 0027): their parents and guardians.
+ * The «اولیا» page of a learner (ADR 0027): their parents and guardians.
  * A guardian is found by national code or made from the form, gets the
  * guardian role here, and then sees the learner's classes in the user
  * panel. The learner may sign in with one guardian's mobile (ADR 0028).
@@ -40,6 +41,8 @@ class GuardiansRelationManager extends RelationManager
     protected static string $relationship = 'guardianships';
 
     protected static ?string $title = 'اولیا';
+
+    protected static string|BackedEnum|null $icon = Heroicon::OutlinedUserGroup;
 
     protected static ?string $modelLabel = 'ولی';
 

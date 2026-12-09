@@ -76,4 +76,4 @@ The user chose:
 - Checking a document in a workflow step bypasses the type's check roles. Whoever designs the workflow decides who checks.
 - No versioning: a re-upload deletes the old files.
 - No reminders before expiry yet: it is a list filter.
-- The learner page has a «مدارک» tab. The employee row action opens that employee’s documents directly ([ADR 0209](0209-employee-tab-actions.md)). The «مدارک» list can also show documents by person.
+- The «مدارک» row action opens the employee’s or learner’s documents on a dedicated page ([ADR 0209](0209-employee-tab-actions.md), [ADR 0213](0213-learner-row-actions.md)). The «مدارک» list can also show documents by person.

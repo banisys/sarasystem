@@ -18,4 +18,4 @@ A relation manager may implement `ProvidesRelationPageActions` to supply actions
 
 ## Consequences
 
-The Employee module uses the core interface. The learner’s contracts and documents tabs still offer their actions in the table header.
+The Employee and Student modules use the core interface on their dedicated contracts and documents pages ([ADR 0213](0213-learner-row-actions.md)).

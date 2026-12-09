@@ -84,7 +84,7 @@ The user chose:
 - Employee and Student don't depend on the module; without it, steps' contract settings take no effect.
 - Issued texts are fixed: a wrong issued contract is cancelled and a new one issued.
 - No money yet: the amount is a value for the text. Installments, discounts and payments wait for a finance module, which can attach to contracts.
-- The learner page shows a «قراردادها» tab, and the employee row action opens its contracts directly ([ADR 0209](0209-employee-tab-actions.md)). Both require the Contract module and permission to view contracts. See [ContractsRelationManager](../../Modules/Contract/app/Filament/RelationManagers/ContractsRelationManager.php).
+- The «قراردادها» row action opens the learner’s or employee’s contracts on a dedicated page ([ADR 0213](0213-learner-row-actions.md), [ADR 0209](0209-employee-tab-actions.md)). The action requires the Contract module and permission to view contracts. See [ContractsRelationManager](../../Modules/Contract/app/Filament/RelationManagers/ContractsRelationManager.php).
 - After staff select a type in «قرارداد جدید» on a person's contracts page, they see the same inline live preview as in the cartable, with automatic values from that person's record. «ذخیره پیش‌نویس» saves the contract for later issuance.
 - Open work includes contract approval workflows, Word template import, and the organization's own signature.
 - An electronic signature here is an SMS-confirmed acceptance with an audit trail, not a certificate-based digital signature.

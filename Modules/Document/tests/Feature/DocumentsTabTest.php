@@ -13,15 +13,57 @@ use Modules\Document\Models\Document;
 use Modules\Document\Tests\Concerns\MakesDocuments;
 use Modules\Employee\Filament\Resources\Employees\Pages\ViewEmployeeRelation;
 use Modules\Employee\Models\Employee;
+use Modules\Student\Filament\Resources\Students\Pages\ViewStudentRelation;
+use Modules\Student\Filament\Resources\Students\StudentResource;
+use Modules\Student\Models\Student;
 use Tests\Concerns\InteractsWithTenants;
 use Tests\TestCase;
 
 /**
- * The «مدارک» tab on employees' and learners' pages (ADR 0019).
+ * The «مدارک» pages of employees and learners (ADR 0019).
  */
 class DocumentsTabTest extends TestCase
 {
     use InteractsWithTenants, MakesDocuments, RefreshDatabase;
+
+    public function test_a_learner_row_opens_documents_on_a_dedicated_page(): void
+    {
+        Storage::fake('local');
+
+        $branch = Tenant::factory()->create();
+        $branch->makePrimary();
+        $admin = User::factory()->create();
+        $admin->makeSuperAdmin($branch);
+        $type = $this->documentType($branch);
+        $student = Student::factory()->for($branch)->create();
+        $url = StudentResource::getUrl('view', ['record' => $student], tenant: $branch).'/documents';
+
+        $this->actingAs($admin)
+            ->get(StudentResource::getUrl('index', tenant: $branch))
+            ->assertOk()
+            ->assertSee('href="'.$url.'"', false);
+        $this->get($url)
+            ->assertOk()
+            ->assertSeeLivewire(DocumentsRelationManager::class)
+            ->assertSee('بارگذاری مدرک')
+            ->assertDontSee('relationManagerTabs');
+
+        $this->actingInPanel($admin, $branch);
+        Livewire::test(ViewStudentRelation::class, [
+            'record' => $student->getRouteKey(),
+            'relationship' => 'documents',
+        ])
+            ->callAction('upload', data: ['document_type_id' => $type->id, 'files' => [self::image()]])
+            ->assertHasNoActionErrors()
+            ->assertDispatchedTo(DocumentsRelationManager::class, 'person-document-uploaded');
+
+        $this->assertDatabaseHas(Document::class, [
+            'document_type_id' => $type->id,
+            'documentable_type' => $student->getMorphClass(),
+            'documentable_id' => $student->id,
+            'tenant_id' => $branch->id,
+        ]);
+    }
 
     public function test_the_employee_documents_page_uploads_a_document_from_its_header(): void
     {

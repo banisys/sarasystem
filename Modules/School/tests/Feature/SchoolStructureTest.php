@@ -492,7 +492,15 @@ class SchoolStructureTest extends TestCase
             ->assertCanNotSeeTableRecords(Enrollment::withoutTenantScope()->where('user_id', $theirs->id)->get());
 
         $this->get(EnrollmentResource::getUrl('index', tenant: $this->west))->assertOk();
-        $this->get(StudentResource::getUrl('view', ['record' => $student], tenant: $this->west))->assertOk()->assertSee('پرونده‌ی تحصیلی');
+        $url = StudentResource::getUrl('view', ['record' => $student], tenant: $this->west).'/school-enrollments';
+        $this->get(StudentResource::getUrl('index', tenant: $this->west))
+            ->assertOk()
+            ->assertSee('href="'.$url.'"', false);
+        $this->get($url)
+            ->assertOk()
+            ->assertSee('پرونده‌ی تحصیلی')
+            ->assertSee('پایه')
+            ->assertDontSee('relationManagerTabs');
     }
 
     private function learner(): User

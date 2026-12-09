@@ -24,6 +24,7 @@ Defining scope of the redesign: which LMS features to keep, drop and add.
 - Real SMS provider driver (choose provider: Kavenegar / Ghasedak / …; credentials from the user).
 
 ## Done
+- 2026-12-09 — Moved learner information, guardians, academic records, contracts and documents into separate row actions. The learner detail URL now opens without tabs ([ADR 0213](decisions/0213-learner-row-actions.md)).
 - 2026-12-09 — Added the cartable's live contract text preview to «قرارداد جدید» on employee and learner records.
 - 2026-12-09 — Fixed the start date in the employee contract dialog by initializing the terms fields when a contract type is selected.
 - 2026-12-08 — Moved «بارگذاری مدرک» to the employee documents page header.

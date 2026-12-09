@@ -13,6 +13,7 @@ use Modules\Student\Filament\Resources\Preregistrations\PreregistrationResource;
 use Modules\Student\Filament\Resources\Programs\Pages\ListPrograms;
 use Modules\Student\Filament\Resources\Programs\ProgramResource;
 use Modules\Student\Filament\Resources\Students\Pages\ListStudents;
+use Modules\Student\Filament\Resources\Students\RelationManagers\GuardiansRelationManager;
 use Modules\Student\Filament\Resources\Students\StudentResource;
 use Modules\Student\Models\Preregistration;
 use Modules\Student\Models\Program;
@@ -103,6 +104,44 @@ class StudentAdminTest extends TestCase
         $student->refresh();
         $this->assertSame('S-1', $student->student_code);
         $this->assertSame(StudentStatus::Left, $student->status);
+    }
+
+    public function test_learner_information_opens_in_a_modal_and_the_existing_page_has_no_tabs(): void
+    {
+        $student = Student::factory()->for($this->west)->create(['student_code' => 'N-403']);
+
+        $this->actingInPanel($this->manager, $this->west);
+
+        Livewire::test(ListStudents::class)
+            ->mountAction(TestAction::make('view')->table($student))
+            ->assertMountedActionModalSee(['اطلاعات', 'N-403']);
+
+        $this->get(StudentResource::getUrl('view', ['record' => $student], tenant: $this->west).'?relation=0')
+            ->assertOk()
+            ->assertSee('N-403')
+            ->assertDontSee('relationManagerTabs')
+            ->assertDontSeeLivewire(GuardiansRelationManager::class);
+    }
+
+    public function test_the_guardians_row_action_opens_a_page_in_the_learners_tenant(): void
+    {
+        $student = Student::factory()->for($this->west)->create();
+        $url = StudentResource::getUrl('view', ['record' => $student], tenant: $this->west);
+
+        $this->actingInPanel($this->manager, $this->west);
+
+        $this->get(StudentResource::getUrl('index', tenant: $this->west))
+            ->assertOk()
+            ->assertSee('href="'.$url.'/guardianships"', false);
+        $this->get($url.'/guardianships')
+            ->assertOk()
+            ->assertSeeLivewire(GuardiansRelationManager::class)
+            ->assertSee('افزودن ولی')
+            ->assertDontSee('relationManagerTabs');
+
+        $this->get($url.'/unknown')->assertNotFound();
+        $this->get(StudentResource::getUrl('view', ['record' => $student], tenant: $this->primary).'/guardianships')
+            ->assertNotFound();
     }
 
     public function test_the_learner_label_follows_the_installation(): void

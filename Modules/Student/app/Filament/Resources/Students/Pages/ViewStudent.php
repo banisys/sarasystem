@@ -20,17 +20,9 @@ class ViewStudent extends ViewRecord
         return $student->user?->name ?? config('sarasystem.learner_label');
     }
 
-    /**
-     * The details are the first tab, before the tabs other modules add.
-     */
-    public function hasCombinedRelationManagerTabsWithContent(): bool
+    protected function getAllRelationManagers(): array
     {
-        return true;
-    }
-
-    public function getContentTabLabel(): ?string
-    {
-        return 'اطلاعات';
+        return [];
     }
 
     protected function getHeaderActions(): array
