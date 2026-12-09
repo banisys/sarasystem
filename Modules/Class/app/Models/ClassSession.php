@@ -17,6 +17,7 @@ use Illuminate\Support\Facades\URL;
 use Modules\Class\Database\Factories\ClassSessionFactory;
 use Modules\Class\Enums\ClassMode;
 use Modules\Class\Enums\SessionKind;
+use Modules\Class\Enums\SessionParticipantRole;
 use Modules\Class\Enums\SessionStatus;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
@@ -24,7 +25,8 @@ use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
 /**
  * One meeting of a class (ADR 0023): built from a schedule, or added by
- * hand as a non-instructional or exam session. Taking its attendance or recording
+ * hand as a non-instructional or exam session. A free session (ADR 0216)
+ * has no class; its hosts, guests and participants are its own. Taking its attendance or recording
  * what it covered (topics, summary, homework, materials) marks it held
  * (ADR 0024, ADR 0025). It has any number of teachers, each of whom
  * may be replaced by a substitute (ADR 0068). A session changed by hand
@@ -32,7 +34,7 @@ use Spatie\MediaLibrary\MediaCollections\Models\Media;
  * rebuilt by its schedule; past sessions never are.
  */
 #[Fillable([
-    'tenant_id', 'classroom_id', 'schedule_id', 'subject_id', 'title', 'starts_at', 'ends_at', 'mode', 'location',
+    'tenant_id', 'classroom_id', 'schedule_id', 'subject_id', 'title', 'starts_at', 'ends_at', 'mode', 'location', 'meeting_url',
     'kind', 'status', 'cancel_reason', 'is_modified', 'original_starts_at', 'note', 'changed_by_id', 'changed_at',
     'covered_topic_ids', 'summary', 'homework', 'homework_due_on', 'homework_max_score', 'content_recorded_by_id', 'content_recorded_at', 'shared_lesson_ids',
 ])]
@@ -43,6 +45,9 @@ class ClassSession extends Model implements HasMedia
 
     /** Its teachers, each with an optional substitute (ADR 0068). */
     public const TEACHERS_TABLE = 'class_session_teachers';
+
+    /** A free session's hosts, guests and participants (ADR 0216). */
+    public const PARTICIPANTS_TABLE = 'class_session_participants';
 
     /** Files handed out in the session or with its homework (ADR 0025). */
     public const MATERIALS_COLLECTION = 'materials';
@@ -116,13 +121,25 @@ class ClassSession extends Model implements HasMedia
      */
     public function scopeAttendedBy(Builder $query, User $user): void
     {
-        $query->where(fn (Builder $query) => $query
+        $query->whereNotNull('class_sessions.classroom_id')->where(fn (Builder $query) => $query
             ->whereHas('classroom.members', fn (Builder $member) => $member
                 ->where('user_id', $user->getKey())
                 ->attendees()
                 ->whereRaw('(class_members.joined_on is null or class_members.joined_on <= cast(class_sessions.starts_at as date))')
                 ->whereRaw('(class_members.left_on is null or class_members.left_on >= cast(class_sessions.starts_at as date))'))
             ->orWhereHas('attendances', fn (Builder $attendance) => $attendance->where('user_id', $user->getKey())));
+    }
+
+    /**
+     * A free session the user hosts, is a guest of or takes part in (ADR 0216).
+     *
+     * @param  Builder<ClassSession>  $query
+     */
+    public function scopeWithParticipant(Builder $query, User $user): void
+    {
+        $query->whereExists(fn (QueryBuilder $row) => $row->from(self::PARTICIPANTS_TABLE)
+            ->whereColumn(self::PARTICIPANTS_TABLE.'.session_id', 'class_sessions.id')
+            ->where('user_id', $user->getKey()));
     }
 
     /**
@@ -140,6 +157,31 @@ class ClassSession extends Model implements HasMedia
     {
         return $this->kind === SessionKind::Regular && ! $this->is_modified && $this->status === SessionStatus::Scheduled
             && ! $this->hasSubstitute() && blank($this->note) && ! $this->hasContent() && blank($this->shared_lesson_ids);
+    }
+
+    public function isFree(): bool
+    {
+        return $this->kind === SessionKind::Free;
+    }
+
+    /**
+     * The user's role in a free session, or null.
+     */
+    public function participantRoleOf(User $user): ?SessionParticipantRole
+    {
+        $participant = $this->participants->first(fn (User $participant): bool => $participant->is($user));
+
+        return $participant === null ? null : SessionParticipantRole::from($participant->pivot->role);
+    }
+
+    /**
+     * Names of a free session's people with the role, e.g. «مریم احمدی، سارا رضایی».
+     */
+    public function participantNames(SessionParticipantRole $role): ?string
+    {
+        $names = $this->participants->filter(fn (User $participant): bool => $participant->pivot->role === $role->value)->pluck('name');
+
+        return $names->isEmpty() ? null : $names->join('، ');
     }
 
     public function hasContent(): bool
@@ -283,6 +325,18 @@ class ClassSession extends Model implements HasMedia
     {
         return $this->belongsToMany(User::class, self::TEACHERS_TABLE, 'session_id', 'substitute_id')
             ->withPivot('teacher_id');
+    }
+
+    /**
+     * A free session's people; pivot `role` (SessionParticipantRole).
+     *
+     * @return BelongsToMany<User, $this>
+     */
+    public function participants(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, self::PARTICIPANTS_TABLE, 'session_id', 'user_id')
+            ->withPivot('role')
+            ->orderBy('users.name');
     }
 
     /**

@@ -31,7 +31,7 @@ class SessionExamSource implements ExamContextSource
     public function resolve(int $id, User $user): ?ExamContext
     {
         $session = ClassSession::query()->takingPlace()->with(['classroom', 'teachers'])->find($id);
-        if ($session === null) {
+        if ($session?->classroom === null) {
             return null;
         }
 

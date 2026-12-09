@@ -858,6 +858,9 @@ class SessionPlanner
     private function classTitle(ClassSession $clash, ?Classroom $classroom): string
     {
         $other = $clash->classroom;
+        if ($other === null) {
+            return 'جلسه‌ی آزاد «'.$clash->title.'»';
+        }
 
         return $other->title.($other->tenant_id !== $classroom?->tenant_id ? ' - '.$other->tenant->name : '');
     }

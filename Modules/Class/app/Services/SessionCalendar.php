@@ -133,6 +133,7 @@ class SessionCalendar
         $period = self::period(in_array($view, self::VIEWS, true) ? $view : 'month', $date);
         $counts = Attendance::query()
             ->where('user_id', $learner->getKey())
+            ->whereNotNull('classroom_id')
             ->whereHas('session', fn (Builder $session) => $session->whereBetween('starts_at', [$period['first']->startOfDay(), $period['last']->endOfDay()]))
             ->get()
             ->countBy(fn (Attendance $attendance): string => $attendance->status->value);

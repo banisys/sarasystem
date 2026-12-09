@@ -9,6 +9,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Modules\Class\Enums\ClassMode;
 use Modules\Class\Enums\SessionKind;
+use Modules\Class\Enums\SessionParticipantRole;
 use Modules\Class\Enums\Weekday;
 use Modules\Class\Models\Attendance;
 use Modules\Class\Models\ClassMember;
@@ -22,7 +23,7 @@ use Nwidart\Modules\Facades\Module;
 
 /**
  * A person's classes and academic calendar in the user panel (ADR 0026,
- * ADR 0111, ADR 0117).
+ * ADR 0111, ADR 0117), with the free sessions they are in (ADR 0216).
  */
 class MyClasses
 {
@@ -35,13 +36,15 @@ class MyClasses
     {
         return ClassSession::query()->where(fn (Builder $query) => $query
             ->whereIn('classroom_id', ClassMember::query()->select('classroom_id')->where('user_id', $user->getKey()))
-            ->orWhere(fn (Builder $query) => $query->withTeacher($user)));
+            ->orWhere(fn (Builder $query) => $query->withTeacher($user))
+            ->orWhere(fn (Builder $query) => $query->withParticipant($user)));
     }
 
     public function hasAny(User $user): bool
     {
         return ClassMember::query()->where('user_id', $user->getKey())->exists()
-            || ClassSession::query()->withTeacher($user)->exists();
+            || ClassSession::query()->withTeacher($user)->exists()
+            || ClassSession::query()->withParticipant($user)->exists();
     }
 
     public function canBrowseMemberships(User $user): bool
@@ -122,6 +125,16 @@ class MyClasses
      */
     public function roleIn(User $user, ClassSession $session): array
     {
+        if ($session->isFree()) {
+            $role = $session->participantRoleOf($user);
+
+            return [
+                'label' => $role?->getLabel() ?? '',
+                'is_teacher' => $role === SessionParticipantRole::Host,
+                'is_attendee' => $role?->attends() ?? false,
+            ];
+        }
+
         $isSubstitute = $session->teachers->contains(fn (User $teacher): bool => $teacher->pivot->substitute_id === $user->getKey());
         $isTeacher = $isSubstitute || $session->teachers->contains($user);
         $members = ClassMember::query()->where('classroom_id', $session->classroom_id)->where('user_id', $user->getKey())->with('classRole')->get();
@@ -150,7 +163,8 @@ class MyClasses
         $query = ClassSession::query()
             ->where(fn (Builder $query) => $query
                 ->attendedBy($user)
-                ->orWhere(fn (Builder $query) => $query->taughtBy($user)));
+                ->orWhere(fn (Builder $query) => $query->taughtBy($user))
+                ->orWhere(fn (Builder $query) => $query->withParticipant($user)));
         $subjects = Subject::definedSubjects()->whereIn('id', (clone $query)->select('subject_id'))->pluck('title', 'id');
         $subjectId = $subjectId !== null && $subjects->has($subjectId) ? $subjectId : null;
 
@@ -158,7 +172,7 @@ class MyClasses
             ->whereBetween('starts_at', [$first->startOfDay(), $last->endOfDay()])
             ->when($classroomId !== null, fn (Builder $query) => $query->where('classroom_id', $classroomId))
             ->when($subjectId !== null, fn (Builder $query) => $query->where('subject_id', $subjectId))
-            ->with(['classroom.onlineRooms.server', 'subject', 'teachers', 'substitutes'])
+            ->with(['classroom.onlineRooms.server', 'subject', 'teachers', 'substitutes', 'participants'])
             ->orderBy('starts_at')
             ->orderBy('class_sessions.id')
             ->get();
@@ -219,7 +233,7 @@ class MyClasses
 
         return [
             'id' => $session->getKey(),
-            'class' => $session->classroom->title,
+            'class' => $session->classroom?->title ?? $session->kind->getLabel(),
             'title' => $session->title,
             'subject' => $session->subject?->title,
             'time' => $session->starts_at->format('H:i').'–'.$session->ends_at->format('H:i'),
@@ -228,7 +242,8 @@ class MyClasses
             // The platform it meets on online (ADR 0073); the way in is
             // added for the person themselves (MyClassController).
             'online_platform' => app(OnlineRooms::class)->forSession($session)?->platformName(),
-            'teacher' => $session->teacherNames(),
+            'teacher' => $session->isFree() ? $session->participantNames(SessionParticipantRole::Host) : $session->teacherNames(),
+            'is_free' => $session->isFree(),
             'status' => $session->status->value,
             'status_label' => $session->status->getLabel(),
             'kind_label' => $session->kind->getLabel(),

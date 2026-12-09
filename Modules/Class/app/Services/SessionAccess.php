@@ -4,6 +4,7 @@ namespace Modules\Class\Services;
 
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
+use Modules\Class\Enums\SessionParticipantRole;
 use Modules\Class\Enums\SessionStatus;
 use Modules\Class\Models\ClassMember;
 use Modules\Class\Models\ClassSession;
@@ -14,7 +15,9 @@ use Modules\Class\Models\ClassSession;
  * role is not an attendee role: teacher, supervisor, supporter, …) at any
  * time, past, present or future; whoever may edit the class from a few
  * minutes before it starts; an attendee whose class role has the given flag
- * from then until some days after. Never on a cancelled session.
+ * from then until some days after. Never on a cancelled session. A free
+ * session (ADR 0216) has its hosts as staff and is managed with the
+ * «جلسات آزاد» permissions.
  */
 class SessionAccess
 {
@@ -37,7 +40,7 @@ class SessionAccess
             return 'از کمی پیش از شروع جلسه باز می‌شود.';
         }
 
-        if ($session->classroom !== null && $user->can('update', $session->classroom)) {
+        if ($this->canManage($user, $session)) {
             return null;
         }
 
@@ -53,11 +56,26 @@ class SessionAccess
     }
 
     /**
+     * May edit the session's class, or free sessions.
+     */
+    public function canManage(User $user, ClassSession $session): bool
+    {
+        return $session->isFree()
+            ? $user->can('Update:FreeSession')
+            : $session->classroom !== null && $user->can('update', $session->classroom);
+    }
+
+    /**
      * One of the session's teachers or substitutes, or a current member of its
-     * class whose class role is not an attendee role (ADR 0070).
+     * class whose class role is not an attendee role (ADR 0070); a free
+     * session's hosts.
      */
     public function isClassStaff(User $user, ClassSession $session): bool
     {
+        if ($session->isFree()) {
+            return $session->participantRoleOf($user) === SessionParticipantRole::Host;
+        }
+
         return $this->teachesSession($user, $session) || ClassMember::withoutTenantScope()
             ->where('classroom_id', $session->classroom_id)
             ->where('user_id', $user->getKey())
@@ -72,6 +90,10 @@ class SessionAccess
      */
     public function isStaffOf(User $user, ClassSession $session, string $roleFlag): bool
     {
+        if ($session->isFree()) {
+            return $this->isClassStaff($user, $session);
+        }
+
         if ($this->teachesSession($user, $session)) {
             return true;
         }

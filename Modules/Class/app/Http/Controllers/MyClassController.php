@@ -20,6 +20,8 @@ use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Class\Enums\AttendanceStatus;
 use Modules\Class\Enums\ClassMode;
+use Modules\Class\Enums\SessionParticipantRole;
+use Modules\Class\Enums\SessionStatus;
 use Modules\Class\Filament\Actions\SessionActions;
 use Modules\Class\Models\ClassMember;
 use Modules\Class\Models\ClassSession;
@@ -33,6 +35,7 @@ use Modules\Class\Services\MyClasses;
 use Modules\Class\Services\Online\OnlineEntry;
 use Modules\Class\Services\Online\OnlineRooms;
 use Modules\Class\Services\PlanForecast;
+use Modules\Class\Services\SessionAccess;
 use Modules\Class\Services\SessionContentBook;
 use Modules\Class\Services\SessionExamSource;
 use Modules\Class\Services\SessionLessons;
@@ -47,7 +50,8 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
  * sessions, a session's details, content, homework and materials, their own
  * attendance, and — for who may — taking attendance and recording content.
  * Learners hand in homework, and teachers grade it (ADR 0030). A parent or
- * guardian sees a ward's the same way, read only (ADR 0027).
+ * guardian sees a ward's the same way, read only (ADR 0027). A free
+ * session (ADR 0216) has only details, gallery and attendance.
  */
 class MyClassController extends Controller
 {
@@ -159,13 +163,18 @@ class MyClassController extends Controller
             'session' => [
                 ...$myClasses->sessionCard($session),
                 // Only for the person themselves, not a guardian (ADR 0073).
-                'join_url' => $isOwn && $entry->offers($user, $session) ? route('class.online.enter', $session) : null,
+                'join_url' => $isOwn ? $this->joinUrl($user, $session, $entry) : null,
                 ...($isOwn && Module::isEnabled('Exam')
                     ? app(SessionExamSource::class)->panelLinks($session, $user)
                     : ['exams_url' => null, 'exam_paper_url' => null]),
                 'when' => SessionActions::when($session),
                 'moved_from' => $session->wasMoved() ? SessionActions::when($session, original: true) : null,
                 'cancel_reason' => $session->cancel_reason,
+                'free' => $session->isFree() ? [
+                    'guests' => $session->participantNames(SessionParticipantRole::Guest),
+                    'participants' => $session->participantNames(SessionParticipantRole::Participant),
+                    'note' => $session->note,
+                ] : null,
                 'content' => $session->hasContent() ? [
                     'topics' => PlanTopic::query()->whereKey($session->covered_topic_ids ?? [])->orderBy('sort')->pluck('title'),
                     'summary' => $session->summary,
@@ -280,8 +289,27 @@ class MyClassController extends Controller
         ]);
     }
 
+    /**
+     * A free session's own meeting link, for its people while it is not
+     * cancelled; a class session's way into its online room (ADR 0073).
+     */
+    private function joinUrl(User $user, ClassSession $session, OnlineEntry $entry): ?string
+    {
+        if ($session->isFree()) {
+            return $session->status !== SessionStatus::Cancelled && $session->deliveryMode()->meetsOnline() && $session->participantRoleOf($user) !== null
+                ? $session->meeting_url
+                : null;
+        }
+
+        return $entry->offers($user, $session) ? route('class.online.enter', $session) : null;
+    }
+
     private function canUploadGallery(User $user, ClassSession $session): bool
     {
+        if ($session->isFree()) {
+            return app(SessionAccess::class)->isClassStaff($user, $session);
+        }
+
         return in_array($user->getKey(), $session->actualTeacherIds(), true)
             || ClassMember::query()->where('classroom_id', $session->classroom_id)->whereBelongsTo($user)->activeToday()
                 ->whereHas('classRole', fn (Builder $role) => $role->where('is_attendee', false))->exists();

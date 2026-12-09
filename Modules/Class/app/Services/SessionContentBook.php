@@ -22,6 +22,10 @@ class SessionContentBook
 
     public function refusal(User $user, ClassSession $session): ?string
     {
+        if ($session->isFree()) {
+            return 'جلسه‌ی آزاد مطالب و تکلیف ندارد.';
+        }
+
         return $this->access->refusal($user, $session, 'records_content', (int) config('class.content.locks_after_days'), 'شما مطالب جلسه‌های این کلاس را ثبت نمی‌کنید.');
     }
 

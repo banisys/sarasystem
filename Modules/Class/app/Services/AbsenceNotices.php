@@ -85,6 +85,8 @@ class AbsenceNotices
         $when = MyClasses::jalali($session->starts_at->toImmutable(), 'l Y/m/d').' ساعت '.$session->starts_at->format('H:i');
         $subject = $session->subject ? " ({$session->subject->title})" : '';
 
-        return "{$wardName} در جلسه‌ی «{$session->classroom->title}»{$subject} {$when} غایب بود. {$tenant?->name} - ".config('app.name');
+        $title = $session->classroom?->title ?? $session->title;
+
+        return "{$wardName} در جلسه‌ی «{$title}»{$subject} {$when} غایب بود. {$tenant?->name} - ".config('app.name');
     }
 }

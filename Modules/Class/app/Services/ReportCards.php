@@ -192,6 +192,7 @@ class ReportCards
     private function attendance(ReportCardContext $context, ScorePeriod $period): array
     {
         $counts = Attendance::withoutTenantScope()->where('class_attendances.tenant_id', $context->tenant->getKey())->where('user_id', $context->learner->getKey())
+            ->whereNotNull('classroom_id')
             ->when($context->classroomId !== null, fn (Builder $query) => $query->where('classroom_id', $context->classroomId))
             ->whereHas('session', fn (Builder $session) => $session->withoutGlobalScopes()
                 ->whereDate('starts_at', '>=', $period->starts_on)->whereDate('starts_at', '<=', $period->ends_on))

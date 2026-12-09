@@ -8,6 +8,7 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Modules\Class\Enums\SessionKind;
 use Modules\Class\Filament\Actions\SessionActions;
@@ -44,6 +45,16 @@ class ClassSessionResource extends Resource
     protected static ?string $modelLabel = 'جلسه';
 
     protected static ?string $pluralModelLabel = 'جلسه‌ها';
+
+    /**
+     * Free sessions have their own list (ADR 0216).
+     *
+     * @return Builder<ClassSession>
+     */
+    public static function getEloquentQuery(): Builder
+    {
+        return parent::getEloquentQuery()->whereNotNull('class_sessions.classroom_id');
+    }
 
     public static function canCreate(): bool
     {

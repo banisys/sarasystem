@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Modules\Class\Enums\AttendanceStatus;
+use Modules\Class\Enums\SessionParticipantRole;
 use Modules\Class\Enums\SessionStatus;
 use Modules\Class\Models\Attendance;
 use Modules\Class\Models\ClassMember;
@@ -19,7 +20,8 @@ use Modules\Class\Models\ClassSession;
  * (or substitute) and the class's members whose role takes attendance may
  * take it until a few days after; whoever may edit the class, at any time.
  * Taking it marks the session held, and guardians are told about new
- * absences by SMS (ADR 0029).
+ * absences by SMS (ADR 0029). A free session's list is its guests and
+ * participants (ADR 0216).
  */
 class AttendanceRegister
 {
@@ -31,6 +33,16 @@ class AttendanceRegister
      */
     public function attendees(ClassSession $session): Collection
     {
+        $recordedIds = Attendance::withoutTenantScope()->where('session_id', $session->getKey())->pluck('user_id');
+
+        if ($session->isFree()) {
+            $participantIds = $session->participants
+                ->filter(fn (User $participant): bool => SessionParticipantRole::from($participant->pivot->role)->attends())
+                ->modelKeys();
+
+            return User::query()->whereKey($recordedIds->merge($participantIds)->unique())->orderBy('name')->get();
+        }
+
         $day = $session->starts_at->toDateString();
 
         $memberIds = ClassMember::withoutTenantScope()
@@ -39,7 +51,6 @@ class AttendanceRegister
             ->where(fn (Builder $query) => $query->whereNull('joined_on')->orWhereDate('joined_on', '<=', $day))
             ->where(fn (Builder $query) => $query->whereNull('left_on')->orWhereDate('left_on', '>=', $day))
             ->pluck('user_id');
-        $recordedIds = Attendance::withoutTenantScope()->where('session_id', $session->getKey())->pluck('user_id');
 
         return User::query()->whereKey($memberIds->merge($recordedIds)->unique())->orderBy('name')->get();
     }

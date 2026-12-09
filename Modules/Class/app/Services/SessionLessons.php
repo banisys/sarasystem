@@ -44,7 +44,7 @@ class SessionLessons
     /** @param list<string> $codes */
     public function update(ClassSession $session, User $user, array $codes): void
     {
-        abort_unless($this->library !== null && $session->kind !== SessionKind::Exam, 404);
+        abort_unless($this->availableIn($session), 404);
         abort_unless($session->status !== SessionStatus::Cancelled && $this->access->isClassStaff($user, $session), 403);
 
         $idsByCode = $this->library->idsByCode($codes);
@@ -73,7 +73,7 @@ class SessionLessons
 
     private function availableIn(ClassSession $session): bool
     {
-        return $this->library !== null && $session->kind !== SessionKind::Exam && $session->status !== SessionStatus::Cancelled;
+        return $this->library !== null && ! in_array($session->kind, [SessionKind::Exam, SessionKind::Free], true) && $session->status !== SessionStatus::Cancelled;
     }
 
     private function isOnRoster(ClassSession $session, User $viewer): bool

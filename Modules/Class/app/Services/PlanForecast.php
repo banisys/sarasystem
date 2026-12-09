@@ -31,7 +31,7 @@ class PlanForecast
      */
     public function topicsFor(ClassSession $session): array
     {
-        return $this->forClassroom($session->classroom_id)[$session->getKey()] ?? [];
+        return $session->classroom_id === null ? [] : $this->forClassroom($session->classroom_id)[$session->getKey()] ?? [];
     }
 
     /**

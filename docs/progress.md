@@ -24,8 +24,14 @@ Defining scope of the redesign: which LMS features to keep, drop and add.
 - Real SMS provider driver (choose provider: Kavenegar / Ghasedak / …; credentials from the user).
 
 ## Done
+- 2026-12-09 — Added «جلسات آزاد» under «مدیریت کاربران»: sessions without a class with a title, time, delivery mode, place or meeting link, and hosts, guests and participants from the branch's users. They appear in each person's «تقویم جلسات», with only details, gallery and attendance on the session page ([ADR 0216](decisions/0216-free-sessions.md)).
+- 2026-12-09 — Reduced the corner radius of ordered topic cards on the teaching plan overview.
 - 2026-12-09 — Added «ورود از فایل» to the learner list with a downloadable Excel template, branch role selection and a failed-row report ([ADR 0215](decisions/0215-learner-excel-import.md)).
+- 2026-12-09 — Renamed the local quick registration button and dialog to «ثبت سریع فراگیر».
 - 2026-12-09 — Added quick learner registration and «ثبت و بعدی» to each branch’s learner list. Set the local action title to «ثبت سریع دانش‌آموز» and checked the form in the head-office panel ([ADR 0214](decisions/0214-quick-learner-registration.md)).
+- 2026-12-09 — Removed the duplicate «اولیا» heading above the guardians table.
+- 2026-12-09 — Moved «افزودن ولی» next to the title of the learner’s guardians page. Saving refreshes the guardians table ([ADR 0211](decisions/0211-relation-page-header-actions.md)).
+- 2026-12-09 — Moved «موبایل ورود فراگیر» from the guardians page to the learner’s row actions ([ADR 0028](decisions/0028-guardian-details-and-login-mobile.md)).
 - 2026-12-09 — Moved the primary branch crown to the left of its name in the admin tenant menu and colored it gold.
 - 2026-12-09 — Added the crown beside the primary branch name in the admin tenant menu.
 - 2026-12-09 — Replaced the primary branch star with a crown in the branch list.

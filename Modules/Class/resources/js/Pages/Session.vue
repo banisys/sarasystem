@@ -25,7 +25,8 @@ import SharedSessionLessons from '../Components/SharedSessionLessons.vue';
 
 // One session in «تقویم جلسات» (ADR 0026): details, what it covered,
 // homework and materials, one's own attendance, and — for who may — the
-// attendance, content and grading forms, each in its own tab.
+// attendance, content and grading forms, each in its own tab. A free
+// session (ADR 0216) has only details, gallery and attendance.
 const props = defineProps({
     session: { type: Object, required: true },
     role: { type: Object, required: true },
@@ -59,11 +60,11 @@ const statusBadge = {
 // ── Tabs
 const tabs = computed(() => [
     { key: 'details', label: 'جزئیات', icon: 'document', badge: null },
-    ...(props.reminderTimeline ? [{ key: 'reminders', label: 'یادآوری‌ها', icon: 'clipboard', badge: null }] : []),
+    ...(props.reminderTimeline && !props.session.is_free ? [{ key: 'reminders', label: 'یادآوری‌ها', icon: 'clipboard', badge: null }] : []),
     { key: 'gallery', label: 'گالری', icon: 'video', badge: null },
     ...(props.attendance ? [{ key: 'attendance', label: 'حضور و غیاب', icon: 'users', badge: props.attendance.length }] : []),
-    ...(!props.session.is_exam ? [{ key: 'content', label: 'مطالب و تکلیف', icon: 'book', badge: null }] : []),
-    ...(props.submissions ? [{ key: 'submissions', label: 'تکالیف دریافتی', icon: 'clipboard', badge: `${handedIn.value}/${props.submissions.length}` }] : []),
+    ...(!props.session.is_exam && !props.session.is_free ? [{ key: 'content', label: 'مطالب و تکلیف', icon: 'book', badge: null }] : []),
+    ...(props.submissions && !props.session.is_free ? [{ key: 'submissions', label: 'تکالیف دریافتی', icon: 'clipboard', badge: `${handedIn.value}/${props.submissions.length}` }] : []),
 ]);
 const page = usePage();
 const sessionUrl = computed(() => new URL(page.url, 'http://localhost'));
@@ -233,13 +234,13 @@ const initial = (name) => name?.trim()?.charAt(0) ?? '?';
 </script>
 
 <template>
-    <Head :title="session.class" />
+    <Head :title="session.is_free ? session.title : session.class" />
 
     <AppLayout>
         <div class="space-y-5">
             <UiPageHeader
-                :title="session.class"
-                :description="session.subject"
+                :title="session.is_free ? session.title : session.class"
+                :description="session.is_free ? session.kind_label : session.subject"
                 icon="calendar"
                 :back-href="route('my-classes.index', ward ? { for: ward.id } : {})"
                 :back-label="ward ? `تقویم جلسات ${ward.name}` : 'تقویم جلسات'"
@@ -277,7 +278,7 @@ const initial = (name) => name?.trim()?.charAt(0) ?? '?';
                             <div class="flex items-start gap-3 bg-ui-surface p-4">
                                 <PanelIcon name="user" class="mt-0.5 size-5 shrink-0 text-brand-700" />
                                 <div class="min-w-0">
-                                    <dt class="text-xs text-gray-500 panel-dark:text-ui-muted">مدرس</dt>
+                                    <dt class="text-xs text-gray-500 panel-dark:text-ui-muted">{{ session.is_free ? 'میزبان' : 'مدرس' }}</dt>
                                     <dd class="text-sm font-medium text-gray-900 panel-dark:text-ui-ink">{{ session.teacher || '—' }}</dd>
                                 </div>
                             </div>
@@ -294,6 +295,21 @@ const initial = (name) => name?.trim()?.charAt(0) ?? '?';
                                     <dt class="text-xs text-gray-500 panel-dark:text-ui-muted">{{ ward ? `نقش ${ward.name}` : 'نقش شما' }}</dt>
                                     <dd class="text-sm font-medium text-gray-900 panel-dark:text-ui-ink">{{ role.label }}</dd>
                                 </div>
+                            </div>
+                        </dl>
+
+                        <dl v-if="session.free && (session.free.guests || session.free.participants || session.free.note)" class="grid gap-3 border-t border-ui-line p-4 text-sm sm:grid-cols-2">
+                            <div v-if="session.free.guests">
+                                <dt class="text-xs text-ui-muted">مهمان‌ها</dt>
+                                <dd class="font-medium text-ui-ink">{{ session.free.guests }}</dd>
+                            </div>
+                            <div v-if="session.free.participants">
+                                <dt class="text-xs text-ui-muted">شرکت‌کنندگان</dt>
+                                <dd class="font-medium text-ui-ink">{{ session.free.participants }}</dd>
+                            </div>
+                            <div v-if="session.free.note" class="sm:col-span-2">
+                                <dt class="text-xs text-ui-muted">توضیح</dt>
+                                <dd class="whitespace-pre-line text-ui-ink">{{ session.free.note }}</dd>
                             </div>
                         </dl>
 
@@ -318,7 +334,7 @@ const initial = (name) => name?.trim()?.charAt(0) ?? '?';
                                 rel="noopener"
                             >
                                 <PanelIcon name="video" class="size-5" />
-                                ورود به کلاس آنلاین
+                                {{ session.is_free ? 'ورود به جلسه‌ی آنلاین' : 'ورود به کلاس آنلاین' }}
                             </PanelButton>
                         </div>
                     </PanelCard>
