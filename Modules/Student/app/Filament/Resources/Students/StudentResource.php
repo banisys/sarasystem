@@ -20,7 +20,7 @@ use Modules\Student\Models\Student;
 /**
  * Learners of the current tenant (ADR 0018), called as the installation
  * says (`sarasystem.learner_label`: دانش‌آموز، دانشجو، هنرآموز، …). They
- * are created by admission workflows; their membership is edited in a modal.
+ * are created by quick entry or admission workflows; membership is edited in a modal.
  * Row actions open their guardians (ADR 0027) and the related records other
  * modules register, such as contracts and documents.
  */
@@ -65,11 +65,6 @@ class StudentResource extends Resource
     public static function table(Table $table): Table
     {
         return StudentsTable::configure($table);
-    }
-
-    public static function canCreate(): bool
-    {
-        return false;
     }
 
     public static function getRelations(): array

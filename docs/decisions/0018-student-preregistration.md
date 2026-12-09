@@ -5,6 +5,8 @@
 
 Extended by [ADR 0035](0035-program-tenant-availability.md): programs remain centrally managed but can be offered in one, several or all active tenants; preferred-tenant choices and admission follow that availability.
 
+[ADR 0214](0214-quick-learner-registration.md) adds direct registration from the branch’s learner list.
+
 ## Context
 SaraSystem serves schools, universities, institutes and companies ([overview](../overview.md)). They all have **learners**: the people who are put into classes so that education can happen. A learner can be:
 - a pupil (دانش‌آموز);
@@ -65,7 +67,7 @@ What the applicant chooses:
 - **Admission is a workflow** (`PreregistrationSubject`):
   - A new preregistration starts its program's workflow.
   - «ویرایش اطلاعات» can change the program, names and contact fields, and the answers to added fields.
-  - The last approval asks for the tenant (default: the applicant's choice), the enrollment date, a learner code and roles. The `student` role is preselected when it exists and the approver may give it.
+  - The last approval asks for the tenant (default: the applicant's choice), the enrollment date, a learner code and roles. The `learner` role is preselected when it exists and the approver may give it.
   - It then runs `AdmitStudent`: it creates or reuses the user, gives the roles and creates the learner row in that tenant.
 
 ## Consequences

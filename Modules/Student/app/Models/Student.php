@@ -19,8 +19,7 @@ use Modules\Student\Enums\StudentStatus;
  * institute's trainee or a company's employee in training; the person who
  * is put into classes. Identity (name, mobile, national code) is the global
  * user's; this row holds the membership as a learner in one tenant. Created
- * when a preregistration is approved at the last step of its admission
- * workflow.
+ * through quick entry or at the last step of an admission workflow.
  */
 #[Fillable(['tenant_id', 'user_id', 'preregistration_id', 'student_code', 'status', 'enrolled_at', 'left_at'])]
 class Student extends Model

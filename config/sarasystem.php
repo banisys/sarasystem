@@ -32,6 +32,8 @@ return [
 
     'learner_plural_label' => env('LEARNER_PLURAL_LABEL', 'فراگیران'),
 
+    'learner_quick_registration_label' => env('LEARNER_QUICK_REGISTRATION_LABEL'),
+
     /*
     |--------------------------------------------------------------------------
     | Guardian role
