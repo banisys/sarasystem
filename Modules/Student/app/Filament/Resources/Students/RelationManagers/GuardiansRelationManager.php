@@ -2,6 +2,7 @@
 
 namespace Modules\Student\Filament\Resources\Students\RelationManagers;
 
+use App\Filament\Support\ProvidesRelationPageActions;
 use App\Guardians\GuardianException;
 use App\Guardians\GuardianRelationship;
 use App\Guardians\Guardians;
@@ -14,19 +15,18 @@ use App\Support\Identifiers;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
-use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Resources\RelationManagers\RelationManager;
-use Filament\Schemas\Components\Utilities\Get;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Livewire\Component;
 use Modules\Student\Models\Student;
 
 /**
@@ -36,7 +36,7 @@ use Modules\Student\Models\Student;
  * panel. The learner may sign in with one guardian's mobile (ADR 0028).
  * Whoever may edit the learner manages them.
  */
-class GuardiansRelationManager extends RelationManager
+class GuardiansRelationManager extends RelationManager implements ProvidesRelationPageActions
 {
     protected static string $relationship = 'guardianships';
 
@@ -47,6 +47,19 @@ class GuardiansRelationManager extends RelationManager
     protected static ?string $modelLabel = 'ولی';
 
     protected static ?string $pluralModelLabel = 'اولیا';
+
+    public bool $usesPageHeaderActions = false;
+
+    /** @param Student $ownerRecord */
+    public static function getRelationPageActions(Model $ownerRecord): array
+    {
+        return [self::addGuardianAction($ownerRecord, onPage: true)];
+    }
+
+    protected function getListeners(): array
+    {
+        return [...parent::getListeners(), 'learner-guardian-added' => '$refresh'];
+    }
 
     public function isReadOnly(): bool
     {
@@ -61,6 +74,7 @@ class GuardiansRelationManager extends RelationManager
     public function table(Table $table): Table
     {
         return $table
+            ->when($this->usesPageHeaderActions, fn (Table $table): Table => $table->heading(null))
             ->modifyQueryUsing(fn (Builder $query) => $query->with('guardian'))
             ->columns([
                 TextColumn::make('guardian.name')
@@ -83,58 +97,7 @@ class GuardiansRelationManager extends RelationManager
                     ->boolean()
                     ->falseIcon(null),
             ])
-            ->headerActions([
-                $this->loginMobileAction(),
-                Action::make('addGuardian')
-                    ->label('افزودن ولی')
-                    ->icon(Heroicon::OutlinedUserPlus)
-                    ->visible(fn (): bool => $this->canManage())
-                    ->schema([
-                        TextInput::make('national_code')
-                            ->label('کد ملی ولی')
-                            ->helperText('اگر این کد ملی در سامانه باشد، همان کاربر ولی می‌شود و نام و موبایل لازم نیست.')
-                            ->required()
-                            ->rule(new NationalCode)
-                            ->dehydrateStateUsing(fn (?string $state): string => Identifiers::toLatinDigits(trim((string) $state))),
-                        TextInput::make('name')
-                            ->label('نام و نام خانوادگی')
-                            ->maxLength(255),
-                        TextInput::make('mobile')
-                            ->label('موبایل')
-                            ->rule(new IranianMobile)
-                            ->dehydrateStateUsing(fn (?string $state): ?string => filled($state) ? (Identifiers::normalizeMobile(Identifiers::toLatinDigits($state)) ?? $state) : null),
-                        Select::make('relationship')
-                            ->label('نسبت')
-                            ->options(GuardianRelationship::class)
-                            ->default(GuardianRelationship::Father->value)
-                            ->required(),
-                        Toggle::make('receives_sms')
-                            ->label('پیامک‌های مربوط به '.config('sarasystem.learner_label').' را بگیرد')
-                            ->default(true),
-                        Toggle::make('provides_login_mobile')
-                            ->label(config('sarasystem.learner_label').' با موبایل این ولی وارد شود')
-                            ->helperText('موبایل حساب '.config('sarasystem.learner_label').' همان موبایل ولی می‌شود و با تغییر آن عوض می‌شود.'),
-                    ])
-                    ->action(function (array $data, Guardians $guardians): void {
-                        $existing = User::query()->where('national_code', $data['national_code'])->exists();
-
-                        if (! $existing && (blank($data['name'] ?? null) || blank($data['mobile'] ?? null))) {
-                            Notification::make()->title('کاربری با این کد ملی نیست؛ نام و موبایل ولی را وارد کنید.')->danger()->send();
-
-                            return;
-                        }
-
-                        $this->attempt(fn () => $guardians->link(
-                            $this->learner()->user,
-                            $guardians->findOrCreateGuardian($data),
-                            GuardianRelationship::from($data['relationship'] instanceof GuardianRelationship ? $data['relationship']->value : $data['relationship']),
-                            (bool) ($data['receives_sms'] ?? true),
-                            $this->tenant(),
-                            $this->actor(),
-                            (bool) ($data['provides_login_mobile'] ?? false),
-                        ), 'ولی اضافه شد.');
-                    }),
-            ])
+            ->headerActions($this->usesPageHeaderActions ? [] : [self::addGuardianAction($this->learner())])
             ->recordActions([
                 Action::make('editGuardian')
                     ->label('ویرایش')
@@ -156,59 +119,73 @@ class GuardiansRelationManager extends RelationManager
                     ->requiresConfirmation()
                     ->modalDescription('اگر ولیِ کس دیگری در این '.config('sarasystem.tenant_label').' نباشد، نقش ولی هم از او گرفته می‌شود.')
                     ->visible(fn (): bool => $this->canManage())
-                    ->action(fn (Guardianship $record, Guardians $guardians) => $guardians->unlink($record, $this->tenant())),
+                    ->action(fn (Guardianship $record, Guardians $guardians) => $guardians->unlink($record, self::tenant())),
             ]);
     }
 
-    /**
-     * Whose mobile the learner signs in with (ADR 0028): their own, or one
-     * guardian's, which the learner's account then follows.
-     */
-    private function loginMobileAction(): Action
+    private static function addGuardianAction(Student $learner, bool $onPage = false): Action
     {
-        return Action::make('loginMobile')
-            ->label('موبایل ورود '.config('sarasystem.learner_label'))
-            ->icon(Heroicon::OutlinedDevicePhoneMobile)
-            ->visible(fn (): bool => $this->canManage() && $this->learner()->guardianships()->exists())
-            ->fillForm(fn (): array => [
-                'source' => (string) ($this->learner()->guardianships()->where('provides_login_mobile', true)->value('id') ?? 'own'),
-                'mobile' => $this->learner()->guardianships()->where('provides_login_mobile', true)->exists() ? null : $this->learner()->user->mobile,
-            ])
+        return Action::make('addGuardian')
+            ->label('افزودن ولی')
+            ->icon(Heroicon::OutlinedUserPlus)
+            ->authorize(fn (): bool => auth()->user()?->can('update', $learner) ?? false)
             ->schema([
-                Radio::make('source')
-                    ->label('با موبایلِ')
-                    // `+`, not `...`: spreading renumbers the guardianship ids.
-                    ->options(fn (): array => ['own' => 'خود '.config('sarasystem.learner_label')]
-                        + $this->learner()->guardianships()->with('guardian')->get()->mapWithKeys(fn (Guardianship $guardianship): array => [
-                            $guardianship->getKey() => $guardianship->relationship->getLabel().': '.$guardianship->guardian->name.' ('.($guardianship->guardian->mobile ?? 'بدون موبایل').')',
-                        ])->all())
+                TextInput::make('national_code')
+                    ->label('کد ملی ولی')
+                    ->helperText('اگر این کد ملی در سامانه باشد، همان کاربر ولی می‌شود و نام و موبایل لازم نیست.')
                     ->required()
-                    ->live(),
+                    ->rule(new NationalCode)
+                    ->dehydrateStateUsing(fn (?string $state): string => Identifiers::toLatinDigits(trim((string) $state))),
+                TextInput::make('name')
+                    ->label('نام و نام خانوادگی')
+                    ->maxLength(255),
                 TextInput::make('mobile')
-                    ->label('موبایل '.config('sarasystem.learner_label'))
+                    ->label('موبایل')
                     ->rule(new IranianMobile)
-                    ->required(fn (Get $get): bool => $get('source') === 'own')
-                    ->visible(fn (Get $get): bool => $get('source') === 'own')
                     ->dehydrateStateUsing(fn (?string $state): ?string => filled($state) ? (Identifiers::normalizeMobile(Identifiers::toLatinDigits($state)) ?? $state) : null),
+                Select::make('relationship')
+                    ->label('نسبت')
+                    ->options(GuardianRelationship::class)
+                    ->default(GuardianRelationship::Father->value)
+                    ->required(),
+                Toggle::make('receives_sms')
+                    ->label('پیامک‌های مربوط به '.config('sarasystem.learner_label').' را بگیرد')
+                    ->default(true),
+                Toggle::make('provides_login_mobile')
+                    ->label(config('sarasystem.learner_label').' با موبایل این ولی وارد شود')
+                    ->helperText('موبایل حساب '.config('sarasystem.learner_label').' همان موبایل ولی می‌شود و با تغییر آن عوض می‌شود.'),
             ])
-            ->action(function (array $data, Guardians $guardians): void {
-                $guardianship = $data['source'] === 'own' ? null : $this->learner()->guardianships()->findOrFail($data['source']);
+            ->action(function (array $data, Guardians $guardians, Component $livewire) use ($learner, $onPage): void {
+                $existing = User::query()->where('national_code', $data['national_code'])->exists();
 
-                $this->attempt(fn () => $guardians->useLoginMobileOf($this->learner()->user, $guardianship, $data['mobile'] ?? null), 'موبایل ورود ذخیره شد.');
+                if (! $existing && (blank($data['name'] ?? null) || blank($data['mobile'] ?? null))) {
+                    Notification::make()->title('کاربری با این کد ملی نیست؛ نام و موبایل ولی را وارد کنید.')->danger()->send();
+
+                    return;
+                }
+
+                try {
+                    $guardians->link(
+                        $learner->user,
+                        $guardians->findOrCreateGuardian($data),
+                        GuardianRelationship::from($data['relationship'] instanceof GuardianRelationship ? $data['relationship']->value : $data['relationship']),
+                        (bool) ($data['receives_sms'] ?? false),
+                        self::tenant(),
+                        self::actor(),
+                        (bool) ($data['provides_login_mobile'] ?? false),
+                    );
+                } catch (GuardianException $exception) {
+                    Notification::make()->title($exception->getMessage())->danger()->send();
+
+                    return;
+                }
+
+                if ($onPage) {
+                    $livewire->dispatch('learner-guardian-added')->to(self::class);
+                }
+
+                Notification::make()->title('ولی اضافه شد.')->success()->send();
             });
-    }
-
-    private function attempt(callable $operation, string $success): void
-    {
-        try {
-            $operation();
-        } catch (GuardianException $exception) {
-            Notification::make()->title($exception->getMessage())->danger()->send();
-
-            return;
-        }
-
-        Notification::make()->title($success)->success()->send();
     }
 
     private function canManage(): bool
@@ -222,13 +199,13 @@ class GuardiansRelationManager extends RelationManager
         return $this->getOwnerRecord();
     }
 
-    private function tenant(): Tenant
+    private static function tenant(): Tenant
     {
         /** @var Tenant */
         return Filament::getTenant();
     }
 
-    private function actor(): User
+    private static function actor(): User
     {
         /** @var User */
         return auth()->user();

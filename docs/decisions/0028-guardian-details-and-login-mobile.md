@@ -37,7 +37,7 @@ Until now the preregistration form had one mobile, confirmed by SMS ([ADR 0018](
   - `provides_login_mobile` (at most one per ward). `Guardians::useLoginMobileOf($ward, $guardianship | null, $ownMobile)` chooses it.
   - `Guardians::mobileChanged()` runs when a user's mobile changes (`User::updated` in `AppServiceProvider`). The ward's mobile follows the marked guardian's. A ward who changes their own mobile stops following.
 - **Admin:**
-  - The «اولیا» page shows «موبایل ورود فرزند» and has the action «موبایل ورود …»: the learner's own (with a mobile) or one guardian's.
+  - The «اولیا» page shows «موبایل ورود فرزند». In the learners list, staff who can view and edit a learner with guardians use the row action «موبایل ورود …» to choose the learner's own mobile or one guardian's.
   - Adding a guardian can mark them at once.
   - The preregistration page shows the parents' section.
 

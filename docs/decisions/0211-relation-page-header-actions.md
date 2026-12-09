@@ -14,7 +14,7 @@ The dedicated employee contracts page needs «قرارداد جدید» next to 
 
 ## Decision
 
-A relation manager may implement `ProvidesRelationPageActions` to supply actions for a dedicated relation page. The host sets `usesPageHeaderActions` on the embedded manager so it can omit the corresponding table action. Contract uses this for draft creation and Document uses it for uploads. Both refresh the embedded table after saving.
+A relation manager may implement `ProvidesRelationPageActions` to supply actions for a dedicated relation page. The host sets `usesPageHeaderActions` on the embedded manager so it can omit the corresponding table action. Contract uses this for draft creation, Document for uploads, and Student for adding guardians. Each refreshes the embedded table after saving.
 
 ## Consequences
 

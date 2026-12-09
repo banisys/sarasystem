@@ -44,7 +44,7 @@
                 @foreach ($overview['topics'] as $index => $topic)
                     <li class="relative">
                         <span class="absolute -start-[2.15rem] top-1.5 flex size-6 items-center justify-center rounded-full text-xs font-bold ring-4 ring-white dark:ring-gray-900 {{ $color($index)['cell'] }}">{{ $topic['number'] }}</span>
-                        <div class="rounded-xl border border-gray-200 p-3 dark:border-white/10">
+                        <div class="rounded-md border border-gray-200 p-3 dark:border-white/10">
                             <div class="flex flex-wrap items-center justify-between gap-2">
                                 <span class="font-semibold" dir="auto">{{ $topic['title'] }}</span>
                                 <span class="text-xs">

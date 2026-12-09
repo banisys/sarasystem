@@ -25,7 +25,7 @@ The legacy LMS has a `parent` role and parents' data in the User module; this is
   - `User::wards()` / `User::guardians()`.
   - [Guardians](../../app/Guardians/Guardians.php): `link()`, `unlink()`, `findOrCreateGuardian()`, `wardsIn($guardian, $tenant)`, `role()`.
   - Rules: the ward is a member of the tenant, nobody is their own guardian, and the actor may give the guardian role.
-- **Student module:** the learner row action «اولیا» opens a dedicated page ([ADR 0213](0213-learner-row-actions.md)) ([GuardiansRelationManager](../../Modules/Student/app/Filament/Resources/Students/RelationManagers/GuardiansRelationManager.php)): add by national code (name and mobile for a new user), edit the relationship and SMS flag, remove. Who may edit the learner (`Update:Student`) manages it.
+- **Student module:** the learner row action «اولیا» opens a dedicated page ([ADR 0213](0213-learner-row-actions.md)). The title and «افزودن ولی» appear together in the page header. Staff add a guardian by national code (with name and mobile for a new user). The [guardians table](../../Modules/Student/app/Filament/Resources/Students/RelationManagers/GuardiansRelationManager.php) lets staff edit the relationship and SMS flag or remove a guardian. Staff with permission to edit the learner (`Update:Student`) manage their guardians.
 - **Class module:**
   - `/profile/academic-calendar?for={ward}` and the session pages with `for` show a ward's calendar, sessions, content, homework, materials and the ward's own attendance, read only. A guardian never gets the attendance or content forms through a ward.
   - The side menu gets «تقویم جلسات {نام}» for each ward in the tenant who is in a class.
