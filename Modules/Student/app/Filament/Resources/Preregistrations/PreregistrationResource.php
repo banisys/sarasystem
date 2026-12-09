@@ -13,7 +13,6 @@ use Modules\Student\Filament\Resources\Preregistrations\Pages\ViewPreregistratio
 use Modules\Student\Filament\Resources\Preregistrations\Schemas\PreregistrationInfolist;
 use Modules\Student\Filament\Resources\Preregistrations\Tables\PreregistrationsTable;
 use Modules\Student\Models\Preregistration;
-use UnitEnum;
 
 /**
  * Preregistrations from the public «پیش‌ثبت‌نام» form (ADR 0018); they are
@@ -30,15 +29,18 @@ class PreregistrationResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedUserPlus;
 
-    protected static string|UnitEnum|null $navigationGroup = 'پیش‌ثبت‌نام';
-
-    protected static ?int $navigationSort = 1;
+    protected static ?int $navigationSort = 2;
 
     protected static ?string $slug = 'preregistrations';
 
     protected static ?string $modelLabel = 'متقاضی ثبت‌نام';
 
     protected static ?string $pluralModelLabel = 'متقاضیان ثبت‌نام';
+
+    public static function getNavigationGroup(): ?string
+    {
+        return config('sarasystem.learner_plural_label');
+    }
 
     public static function infolist(Schema $schema): Schema
     {

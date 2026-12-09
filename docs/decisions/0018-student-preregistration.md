@@ -54,7 +54,7 @@ What the applicant chooses:
   - **Statuses:** submitted, in review, rejected, admitted. Rejected and admitted close it.
 - **Primary tenant only.**
   - The form is at `/preregister` on the primary tenant's site; preregistrations belong to the primary tenant.
-  - «پیش‌ثبت‌نام → متقاضیان ثبت‌نام / برنامه‌های آموزشی» are in the primary tenant's panel only (core trait `OnlyInPrimaryTenant`).
+  - «فراگیران → متقاضیان ثبت‌نام / برنامه‌های آموزشی» are in the primary tenant's panel only (core trait `OnlyInPrimaryTenant`).
 - **Built-in fields:**
   - Always asked: program, first and last name, nationality, national code (or a 12-digit کد اتباع), gender and mobile.
   - Customizable, required by default: birth date (3 to 90 years old).

@@ -14,7 +14,7 @@ The user asked for an action on «کارکنان → کارمندان» that ope
 ## Decision
 **B.**
 - Core [PersonRecordActions](../../app/Filament/Support/PersonRecordActions.php): modules register actions for a kind of person, `STAFF` or `LEARNER`. The employees and learners tables (row actions) and their pages (header) add the actions of their kind. The action's record is the employee / learner row, and the person is its `user`.
-- Class registers «تقویم جلسات» for staff and «جلسه‌های کلاس» for learners. They link to pages of «کلاس‌ها → جلسه‌ها»: [TeacherSessions](../../Modules/Class/app/Filament/Resources/ClassSessions/Pages/TeacherSessions.php) at `class-sessions/teachers/{user}` and [LearnerSessions](../../Modules/Class/app/Filament/Resources/ClassSessions/Pages/LearnerSessions.php) at `class-sessions/learners/{user}`. Both are built on [PersonSessions](../../Modules/Class/app/Filament/Resources/ClassSessions/Pages/PersonSessions.php).
+- Class registers «تقویم جلسات» for staff and learners. They link to pages of «کلاس‌ها → جلسه‌ها»: [TeacherSessions](../../Modules/Class/app/Filament/Resources/ClassSessions/Pages/TeacherSessions.php) at `class-sessions/teachers/{user}` and [LearnerSessions](../../Modules/Class/app/Filament/Resources/ClassSessions/Pages/LearnerSessions.php) at `class-sessions/learners/{user}`. Both are built on [PersonSessions](../../Modules/Class/app/Filament/Resources/ClassSessions/Pages/PersonSessions.php).
   - Access: the sessions list's permission (`ViewAny:ClassSession`).
   - The person must belong to the current tenant, or have had sessions there before, otherwise the page returns 404.
   - Full width.

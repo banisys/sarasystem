@@ -8,7 +8,7 @@ use Modules\Class\Models\ClassSession;
 use Modules\Class\Services\SessionCalendar;
 
 /**
- * The sessions of a learner's classes (ADR 0048), from «جلسه‌های کلاس» on
+ * The sessions of a learner's classes (ADR 0048), from «تقویم جلسات» on
  * the learners list, with their own attendance.
  */
 class LearnerSessions extends PersonSessions

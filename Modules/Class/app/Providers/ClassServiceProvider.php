@@ -88,12 +88,11 @@ class ClassServiceProvider extends ModuleServiceProvider
         ]);
         app(DefaultRoles::class)->installing(fn () => app(DefaultClassRoles::class)->install());
 
-        // «تقویم جلسات» on the employees list and «جلسه‌های کلاس» on the
-        // learners list, and on their pages (ADR 0048).
+        // «تقویم جلسات» on employee and learner records (ADR 0048).
         foreach ([PersonRecordActions::STAFF => TeacherSessions::class, PersonRecordActions::LEARNER => LearnerSessions::class] as $kind => $page) {
             PersonRecordActions::register($kind, 'sessions', fn (): array => [
                 Action::make($kind === PersonRecordActions::STAFF ? 'teacherSessions' : 'learnerSessions')
-                    ->label($kind === PersonRecordActions::STAFF ? 'تقویم جلسات' : 'جلسه‌های کلاس')
+                    ->label('تقویم جلسات')
                     ->icon(Heroicon::OutlinedCalendarDays)
                     ->color('gray')
                     ->url(fn (Model $record): ?string => $record->user ? $page::getUrl(['user' => $record->user]) : null)

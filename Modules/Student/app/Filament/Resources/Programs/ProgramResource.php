@@ -12,7 +12,6 @@ use Modules\Student\Filament\Resources\Programs\Pages\ListPrograms;
 use Modules\Student\Filament\Resources\Programs\Schemas\ProgramForm;
 use Modules\Student\Filament\Resources\Programs\Tables\ProgramsTable;
 use Modules\Student\Models\Program;
-use UnitEnum;
 
 /**
  * The programs offered in the «پیش‌ثبت‌نام» form (ADR 0018); created and
@@ -30,9 +29,7 @@ class ProgramResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedAcademicCap;
 
-    protected static string|UnitEnum|null $navigationGroup = 'پیش‌ثبت‌نام';
-
-    protected static ?int $navigationSort = 2;
+    protected static ?int $navigationSort = 3;
 
     protected static ?string $slug = 'programs';
 
@@ -41,6 +38,11 @@ class ProgramResource extends Resource
     protected static ?string $modelLabel = 'برنامه‌ی آموزشی';
 
     protected static ?string $pluralModelLabel = 'برنامه‌های آموزشی';
+
+    public static function getNavigationGroup(): ?string
+    {
+        return config('sarasystem.learner_plural_label');
+    }
 
     public static function form(Schema $schema): Schema
     {
