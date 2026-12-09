@@ -95,6 +95,7 @@ class DocumentsTabTest extends TestCase
             'record' => $employee->getRouteKey(),
             'relationship' => 'documents',
         ])
+            ->assertSee('شناسنامه')
             ->callAction('upload', data: ['document_type_id' => $idCard->id, 'files' => [self::image()]])
             ->assertHasNoActionErrors()
             ->assertDispatchedTo(DocumentsRelationManager::class, 'person-document-uploaded');

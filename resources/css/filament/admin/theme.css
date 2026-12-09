@@ -432,6 +432,15 @@ body > .fi-dropdown-panel.fi-dropdown-list[style*='min-width: 12rem'] {
     @apply gap-y-2;
 }
 
+.employee-quick-entry-form .fi-grid.fi-sc-has-gap.fi-sc-dense {
+    grid-auto-rows: minmax(5.75rem, auto);
+}
+
+.employee-quick-entry-form .employee-quick-entry-role-field {
+    align-content: start;
+    min-height: 5.75rem;
+}
+
 .classroom-details-section .fi-in-entry .fi-in-entry-label,
 .employee-details-section .fi-in-entry .fi-in-entry-label {
     @apply text-xs font-normal text-gray-500 dark:text-gray-400;

@@ -70,7 +70,7 @@ class QuickEmployeeEntryTest extends TestCase
                 'personnel_code' => '1024',
                 'employment_type' => EmploymentType::Hourly->value,
                 'hired_at' => '2026-09-23',
-                'role_ids' => [$this->teacher->id],
+                'role_ids' => [(string) $this->teacher->id, (string) $this->janitor->id],
                 'panel_access' => false,
             ])
             ->assertHasNoFormErrors()
@@ -80,7 +80,8 @@ class QuickEmployeeEntryTest extends TestCase
         $this->assertSame('زهرا احمدی', $user->name);
         $this->assertSame('09121112233', $user->mobile);
         $this->assertNull($user->email);
-        $this->assertSame([$this->teacher->id], $user->roleIdsIn($this->west));
+        $this->assertEqualsCanonicalizing([$this->teacher->id, $this->janitor->id], $user->roleIdsIn($this->west));
+        $this->assertSame([], $user->roleIdsIn($this->north));
 
         $employee = Employee::withoutTenantScope()->where('user_id', $user->id)->sole();
         $this->assertSame($this->west->id, $employee->tenant_id);

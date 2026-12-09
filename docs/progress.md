@@ -27,6 +27,22 @@ Defining scope of the redesign: which LMS features to keep, drop and add.
 - 2026-12-09 — Moved learner information, guardians, academic records, contracts and documents into separate row actions. The learner detail URL now opens without tabs ([ADR 0213](decisions/0213-learner-row-actions.md)).
 - 2026-12-09 — Added the cartable's live contract text preview to «قرارداد جدید» on employee and learner records.
 - 2026-12-09 — Fixed the start date in the employee contract dialog by initializing the terms fields when a contract type is selected.
+- 2026-12-09 — Removed the extra space below the admin panel access toggle in quick employee entry.
+- 2026-12-09 — Matched the employee contracts heading to the documents heading using the shared admin template.
+- 2026-12-09 — Rendered the employee contracts table in the initial response, matching the employee documents page.
+- 2026-12-09 — Rendered the employee documents table in the initial response so the dedicated page opens with its table in place.
+- 2026-12-09 — Matched the employee documents heading to the class calendar heading using the shared admin template.
+- 2026-12-09 — Reduced the gap above the admin panel access row to the standard 12 px in quick employee entry.
+- 2026-12-09 — Reduced the gap between the roles and admin panel access rows in quick employee entry from 32 px to 20 px.
+- 2026-12-09 — Matched the quick employee role selector's height to the other inputs by keeping its label and control at their natural size inside the row.
+- 2026-12-09 — Increased the gap between the roles row and the admin panel access row to 32 px in quick employee entry.
+- 2026-12-09 — Removed the helper text below the role selector in quick employee entry.
+- 2026-12-09 — Reduced the quick employee entry row gap from 18 px to 12 px and verified equal row spacing at desktop and mobile widths.
+- 2026-12-09 — Matched the spacing of the remaining quick employee entry rows to the first two desktop rows, using a minimum row height that can expand for longer guidance or errors. Verified equal spacing at desktop and mobile widths.
+- 2026-12-09 — Increased the vertical gap between quick employee entry rows to 18 px and restored the standard 8 px gap between labels and inputs. Verified both gaps in the north branch dialog at desktop and mobile widths.
+- 2026-12-09 — Removed the quick employee entry section headings and cards. Verified the responsive field layout and sticky footer in the north branch dialog at desktop and mobile widths.
+- 2026-12-09 — Grouped quick employee entry into identity and contact, employment, and access. The columns adapt to the dialog width, guidance sits beside the relevant field, and the footer stays visible while scrolling. Checked the north branch dialog at desktop and mobile widths and passed all 18 quick entry tests and Pint.
+- 2026-12-09 — Replaced the quick employee entry role checklist with a searchable multi-select. Verified selecting two roles together in the north branch dialog and covered saving both roles in the current branch in the Employee tests.
 - 2026-12-08 — Moved «بارگذاری مدرک» to the employee documents page header.
 - 2026-12-08 — Moved «قرارداد جدید» to the employee contracts page header ([ADR 0211](decisions/0211-relation-page-header-actions.md)).
 - 2026-12-08 — Removed the employee edit and session calendar buttons from the standalone contracts and documents pages.

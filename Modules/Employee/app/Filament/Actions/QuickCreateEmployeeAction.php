@@ -10,13 +10,12 @@ use App\Support\Identifiers;
 use Closure;
 use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
-use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
-use Filament\Schemas\Components\Callout;
+use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
@@ -41,11 +40,14 @@ class QuickCreateEmployeeAction
             ->label('ثبت سریع کارمند')
             ->icon(Heroicon::OutlinedBolt)
             ->modalHeading('ثبت سریع کارمند')
-            ->modalDescription('کارمند با موبایل خود و کد پیامکی وارد سامانه می‌شود؛ بقیه‌ی اطلاعات پرونده را بعداً کامل کنید.')
+            ->stickyModalFooter()
             ->modalSubmitActionLabel('ثبت')
             ->createAnotherAction(fn (Action $action): Action => $action->label('ثبت و بعدی'))
             ->preserveFormDataWhenCreatingAnother(['job_title', 'employment_type', 'hired_at', 'role_ids', 'panel_access'])
-            ->schema(fn (Schema $schema): Schema => $schema->components(static::fields())->columns(2))
+            ->schema(fn (Schema $schema): Schema => $schema
+                ->components(static::fields())
+                ->dense()
+                ->extraAttributes(['class' => 'employee-quick-entry-form']))
             ->using(function (array $data, Action $action): Employee {
                 try {
                     return app(RegisterEmployee::class)->register(
@@ -83,62 +85,73 @@ class QuickCreateEmployeeAction
         $isNew = fn (Get $get): bool => static::existingUser($get('national_code')) === null;
 
         return [
-            TextInput::make('national_code')
-                ->label('کد ملی')
-                ->required()
-                ->rule(new NationalCode)
-                ->rule(fn (): Closure => static::notAlreadyEmployeeRule())
-                ->live(onBlur: true)
-                ->helperText(fn (?string $state): ?string => ($user = static::existingUser($state)) !== null
-                    ? "کاربری با این کد ملی هست ({$user->name})؛ همان حساب کارمند می‌شود و نام و موبایلش تغییر نمی‌کند."
-                    : null)
-                ->extraInputAttributes(['dir' => 'ltr']),
-            TextInput::make('name')
-                ->label('نام و نام خانوادگی')
-                ->required($isNew)
-                ->visible($isNew)
-                ->maxLength(255),
-            TextInput::make('mobile')
-                ->label('موبایل')
-                ->required($isNew)
-                ->visible($isNew)
-                ->rule(new IranianMobile)
-                // Not ->tel(): its pattern refuses Persian digits, which IranianMobile accepts.
-                ->extraInputAttributes(['dir' => 'ltr', 'inputmode' => 'tel']),
-            TextInput::make('job_title')
-                ->label('سمت')
-                ->required()
-                ->maxLength(255),
-            TextInput::make('personnel_code')
-                ->label('کد پرسنلی')
-                ->maxLength(20)
-                ->rule(Rule::unique((new Employee)->getTable(), 'personnel_code')),
-            Select::make('employment_type')
-                ->label('نوع همکاری')
-                ->options(EmploymentType::class)
-                ->default(EmploymentType::FullTime->value)
-                ->required(),
-            DatePicker::make('hired_at')
-                ->label('تاریخ شروع به کار')
-                ->jalali()
-                ->default(now())
-                ->required(),
-            CheckboxList::make('role_ids')
+            Grid::make()
+                ->dense()
+                ->gridContainer()
+                ->columns(['@xl' => 3])
+                ->schema([
+                    TextInput::make('national_code')
+                        ->label('کد ملی')
+                        ->required()
+                        ->rule(new NationalCode)
+                        ->rule(fn (): Closure => static::notAlreadyEmployeeRule())
+                        ->live(onBlur: true)
+                        ->helperText(fn (?string $state): ?string => ($user = static::existingUser($state)) !== null
+                            ? "حساب موجود «{$user->name}» برای این پرونده استفاده می‌شود."
+                            : null)
+                        ->extraInputAttributes(['dir' => 'ltr']),
+                    TextInput::make('name')
+                        ->label('نام و نام خانوادگی')
+                        ->required($isNew)
+                        ->visible($isNew)
+                        ->maxLength(255),
+                    TextInput::make('mobile')
+                        ->label('موبایل')
+                        ->required($isNew)
+                        ->visible($isNew)
+                        ->rule(new IranianMobile)
+                        ->helperText('کد ورود کارمند به این شماره ارسال می‌شود.')
+                        // Not ->tel(): its pattern refuses Persian digits, which IranianMobile accepts.
+                        ->extraInputAttributes(['dir' => 'ltr', 'inputmode' => 'tel']),
+                ]),
+            Grid::make()
+                ->dense()
+                ->gridContainer()
+                ->columns(['@md' => 2])
+                ->schema([
+                    TextInput::make('job_title')
+                        ->label('سمت')
+                        ->placeholder('مثلاً معلم ریاضی')
+                        ->required()
+                        ->maxLength(255),
+                    TextInput::make('personnel_code')
+                        ->label('کد پرسنلی')
+                        ->maxLength(20)
+                        ->rule(Rule::unique((new Employee)->getTable(), 'personnel_code')),
+                    Select::make('employment_type')
+                        ->label('نوع همکاری')
+                        ->options(EmploymentType::class)
+                        ->default(EmploymentType::FullTime->value)
+                        ->required(),
+                    DatePicker::make('hired_at')
+                        ->label('تاریخ شروع به کار')
+                        ->jalali()
+                        ->default(now())
+                        ->required(),
+                ]),
+            Select::make('role_ids')
                 ->label('نقش‌ها در این '.config('sarasystem.tenant_label'))
-                ->helperText('فقط نقش‌هایی که خودتان اجازه‌ی دادنشان را دارید.')
+                ->placeholder('نقش‌ها را انتخاب کنید')
+                ->extraFieldWrapperAttributes(['class' => 'employee-quick-entry-role-field'])
                 ->options(fn (): array => EmployeeRoles::options(auth()->user(), Tenant::current()))
+                ->multiple()
+                ->searchable()
                 ->rule(fn (): Closure => static::onlyOfferedRolesRule())
-                ->required()
-                ->columns(3)
-                ->columnSpanFull(),
+                ->validationMessages(['in' => 'شما اجازه‌ی دادن یکی از نقش‌های انتخاب‌شده را ندارید.'])
+                ->required(),
             Toggle::make('panel_access')
                 ->label('دسترسی به پنل مدیریت')
-                ->default(false)
-                ->columnSpanFull(),
-            Callout::make('فرق سمت و نقش')
-                ->description('«سمت» عنوان شغلی کارمند است (مثلاً «معلم ریاضی» یا «حسابدار») که در پرونده و فهرست کارمندان دیده می‌شود و هیچ دسترسی‌ای نمی‌دهد. «نقش» تعیین می‌کند کارمند در این '.config('sarasystem.tenant_label').' چه صفحه‌هایی را می‌بیند و چه کارهایی می‌تواند بکند؛ دو نفر با یک سمت می‌توانند نقش‌های متفاوتی داشته باشند.')
-                ->info()
-                ->columnSpanFull(),
+                ->default(false),
         ];
     }
 
@@ -151,9 +164,6 @@ class QuickCreateEmployeeAction
             : null;
     }
 
-    /**
-     * CheckboxList doesn't check submitted ids against its options.
-     */
     private static function onlyOfferedRolesRule(): Closure
     {
         return function (string $attribute, mixed $value, Closure $fail): void {

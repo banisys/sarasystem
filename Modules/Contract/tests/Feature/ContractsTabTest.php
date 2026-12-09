@@ -165,6 +165,7 @@ class ContractsTabTest extends TestCase
             'record' => $this->employee->getRouteKey(),
             'relationship' => 'contracts',
         ])
+            ->assertSee($this->type->title)
             ->mountAction('prepare')
             ->assertFormFieldExists('contract_type_id', 'mountedActionSchema0', fn ($field): bool => array_keys($field->getOptions()) === [$this->type->id] && ! isset($field->getOptions()[$amendmentType->id]))
             ->set('mountedActions.0.data.contract_type_id', (string) $this->type->id)

@@ -5,6 +5,8 @@ namespace Modules\Employee\Filament\Resources\Employees\Pages;
 use App\Filament\Support\ProvidesRelationPageActions;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Schema;
+use Illuminate\Contracts\Support\Htmlable;
+use Illuminate\Support\HtmlString;
 use Livewire\Attributes\Locked;
 
 class ViewEmployeeRelation extends ViewEmployee
@@ -28,10 +30,16 @@ class ViewEmployeeRelation extends ViewEmployee
 
     protected function getAllRelationManagers(): array
     {
-        return array_filter(
+        $managers = array_filter(
             static::getResource()::getRelations(),
             fn (string $manager): bool => $manager::getRelationshipName() === $this->relationship,
         );
+
+        if (in_array($this->relationship, ['documents', 'contracts'], true)) {
+            return array_map(fn (string $manager) => $manager::make(['lazy' => false]), $managers);
+        }
+
+        return $managers;
     }
 
     public function getTitle(): string
@@ -39,6 +47,16 @@ class ViewEmployeeRelation extends ViewEmployee
         $manager = $this->getRelationManager();
 
         return $manager::getTitle($this->getRecord(), static::class).' · '.parent::getTitle();
+    }
+
+    public function getHeading(): string|Htmlable
+    {
+        $manager = $this->getRelationManager();
+
+        return new HtmlString(view('filament.admin.page-heading', [
+            'title' => $manager::getTitle($this->getRecord(), static::class),
+            'context' => parent::getTitle(),
+        ])->render());
     }
 
     public function content(Schema $schema): Schema
@@ -69,6 +87,6 @@ class ViewEmployeeRelation extends ViewEmployee
     /** @return class-string<RelationManager> */
     private function getRelationManager(): string
     {
-        return array_values($this->getCachedRelationManagers())[0];
+        return $this->normalizeRelationManagerClass(array_values($this->getCachedRelationManagers())[0]);
     }
 }
