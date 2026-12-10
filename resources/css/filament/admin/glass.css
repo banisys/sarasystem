@@ -42,6 +42,7 @@ html.dark {
 
     --glass-backdrop-color: #1b2536;
     --glass-pane: rgb(15 23 42 / 0.42);
+    --glass-window: rgb(17 25 44 / 0.45);
     --glass-bar: rgb(10 16 30 / 0.55);
     --glass-float: rgb(17 25 44 / 0.88);
     --glass-line: rgb(255 255 255 / 0.08);
@@ -210,7 +211,7 @@ html.dark .fi-no-notification:not(.fi-inline) {
 /* A modal is clearer glass than the other floating layers: the backdrop's
    colours show through it, blurred. */
 html.dark .fi-modal .fi-modal-window {
-    background-color: rgb(17 25 44 / 0.45);
+    background-color: var(--glass-window);
     backdrop-filter: blur(28px) saturate(160%);
     --tw-ring-color: rgb(255 255 255 / 0.14);
 }

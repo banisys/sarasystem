@@ -24,6 +24,8 @@ Defining scope of the redesign: which LMS features to keep, drop and add.
 - Real SMS provider driver (choose provider: Kavenegar / Ghasedak / …; credentials from the user).
 
 ## Done
+- 2026-12-10 — Increased padding inside compact standalone admin form sections to 24 px.
+- 2026-12-10 — Applied the navy surface and a stronger border directly to standalone dark-mode form sections and raised their heading contrast.
 - 2026-12-10 — Documented the class dialog as the reference for staff forms and applied its shared defaults to Filament admin forms and dialogs ([ADR 0218](decisions/0218-admin-form-and-dialog-pattern.md)).
 - 2026-12-10 — Removed the separator above the class form action footer.
 - 2026-12-10 — Removed the separator between class form section headers and bodies, including the border on the body itself.

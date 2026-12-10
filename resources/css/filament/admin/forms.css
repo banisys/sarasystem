@@ -7,6 +7,20 @@
     border-top: 0;
 }
 
+.fi-main .fi-sc-form .fi-section.fi-compact:has(.fi-fo-field):not(.fi-section-not-contained, .fi-aside, .fi-modal-content *) {
+    & > .fi-section-header {
+        padding: 0.75rem 1.5rem;
+    }
+
+    &:not(.fi-divided) > .fi-section-content-ctn > .fi-section-content {
+        padding: 1.5rem;
+    }
+
+    &.fi-divided > .fi-section-content-ctn > .fi-section-content > * {
+        padding: 1.5rem;
+    }
+}
+
 :is(.fi-modal-content, .fi-sc-form):dir(rtl) .fi-fo-field-label > .fi-toggle {
     order: 1;
 }
@@ -66,6 +80,11 @@ html.dark :is(.fi-modal-content, .fi-sc-form) .fi-section:has(.fi-fo-field):not(
     border-radius: 0.5rem;
 }
 
+html.dark .fi-main .fi-sc-form .fi-section:has(.fi-fo-field):not(.fi-section-not-contained, .fi-aside, .fi-modal-content *) {
+    background-color: var(--glass-window);
+    border-color: var(--glass-line);
+}
+
 html.dark :is(.fi-modal-content, .fi-sc-form) .fi-section:has(.fi-fo-field) > .fi-section-header {
     background-color: color-mix(in srgb, var(--glass-pane) 45%, transparent);
     border-bottom: 0;
@@ -76,6 +95,10 @@ html.dark :is(.fi-modal-content, .fi-sc-form) .fi-section:has(.fi-fo-field) > .f
 html.dark :is(.fi-modal-content, .fi-sc-form) .fi-section:has(.fi-fo-field) > .fi-section-header .fi-section-header-heading {
     color: rgb(255 255 255 / 0.4);
     font-size: 0.9375rem;
+}
+
+html.dark .fi-main .fi-sc-form .fi-section:has(.fi-fo-field) > .fi-section-header .fi-section-header-heading:not(.fi-modal-content *) {
+    color: rgb(255 255 255 / 0.55);
 }
 
 html.dark :is(.fi-modal-content, .fi-sc-form) .fi-input-wrp:not(.fi-disabled) {
