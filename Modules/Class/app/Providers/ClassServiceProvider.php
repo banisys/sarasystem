@@ -106,7 +106,7 @@ class ClassServiceProvider extends ModuleServiceProvider
         // and each ward's calendar for their guardians (ADR 0027).
         UserPanel::navigationUsing('classes', function (User $user, Tenant $tenant): array {
             $myClasses = app(MyClasses::class);
-            $wards = app(Guardians::class)->wardsIn($user, $tenant)->filter(fn (User $ward): bool => $myClasses->hasAny($ward));
+            $wards = app(Guardians::class)->wardsIn($user, $tenant)->filter(fn (User $ward): bool => $myClasses->hasAny($ward, includeGuestInvitations: false));
 
             return [
                 ...($myClasses->hasAny($user) ? [['title' => 'تقویم جلسات', 'url' => route('my-classes.index'), 'icon' => 'calendar']] : []),

@@ -82,8 +82,12 @@ class FreeSessionForm
             })
             ->multiple()
             ->searchable()
-            ->helperText($role === SessionParticipantRole::Host ? 'میزبان‌ها حضور و غیاب مهمان‌ها و شرکت‌کنندگان را ثبت می‌کنند. با نام، موبایل یا کد ملی جست‌وجو کنید.' : null)
-            ->getSearchResultsUsing(fn (string $search, FreeSessions $sessions): array => $sessions->userOptions(Tenant::current(), $search))
-            ->getOptionLabelsUsing(fn (array $values, FreeSessions $sessions): array => $sessions->userOptions(Tenant::current(), selected: $values));
+            ->helperText(match ($role) {
+                SessionParticipantRole::Host => 'میزبان‌ها حضور و غیاب مهمان‌ها و شرکت‌کنندگان را ثبت می‌کنند. با نام، موبایل یا کد ملی جست‌وجو کنید.',
+                SessionParticipantRole::Guest => 'مهمان‌ها را فقط از میان کاربران سایر '.config('sarasystem.tenant_plural_label').' انتخاب کنید.',
+                SessionParticipantRole::Participant => null,
+            })
+            ->getSearchResultsUsing(fn (string $search, FreeSessions $sessions): array => $sessions->userOptions(Tenant::current(), $role, $search))
+            ->getOptionLabelsUsing(fn (array $values, FreeSessions $sessions, ?FreeSession $record): array => $sessions->userOptions(Tenant::current(), $role, selected: $values, session: $record));
     }
 }

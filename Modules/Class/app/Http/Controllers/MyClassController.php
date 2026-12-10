@@ -3,6 +3,7 @@
 namespace Modules\Class\Http\Controllers;
 
 use App\Guardians\Guardians;
+use App\Models\Scopes\TenantScope;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Rules\JalaliDate;
@@ -84,7 +85,7 @@ class MyClassController extends Controller
         $classroomId = $classes->containsStrict('id', $classroomId) ? $classroomId : null;
 
         return Inertia::render('Class::Index', [
-            'calendar' => $myClasses->calendar($user, Tenant::current(), $view, $date, $subject, $mode, classroomId: $classroomId),
+            'calendar' => $myClasses->calendar($user, Tenant::current(), $view, $date, $subject, $mode, classroomId: $classroomId, includeGuestInvitations: $user->is($request->user())),
             'classes' => $classes,
             'showClassList' => ! $user->is($request->user()) || ! $myClasses->canBrowseMemberships($user),
             'ward' => $user->is($request->user()) ? null : ['id' => $user->getKey(), 'name' => $user->name],
@@ -146,17 +147,19 @@ class MyClassController extends Controller
         ]);
     }
 
-    public function show(Request $request, ClassSession $session, MyClasses $myClasses, AttendanceRegister $register, SessionContentBook $book, PlanForecast $forecast, HomeworkBook $homework, OnlineEntry $entry, SessionReminders $reminders, ExamSeating $seating, SessionLessons $lessons): Response
+    public function show(Request $request, int $session, MyClasses $myClasses, AttendanceRegister $register, SessionContentBook $book, PlanForecast $forecast, HomeworkBook $homework, OnlineEntry $entry, SessionReminders $reminders, ExamSeating $seating, SessionLessons $lessons): Response
     {
         $user = $this->person($request);
-        abort_unless($myClasses->canSee($user, $session), 404);
-
-        // A guardian only looks.
         $isOwn = $user->is($request->user());
+        $session = $myClasses->visibleSession($user, $session, $isOwn);
+        $inSessionBranch = $session->tenant_id === Tenant::current()->getKey();
         $role = $myClasses->roleIn($user, $session);
-        $canTakeAttendance = $isOwn && $register->canTake($user, $session);
+        $canTakeAttendance = $isOwn && $inSessionBranch && $register->canTake($user, $session);
         $canRecordContent = $isOwn && $book->canRecord($user, $session);
-        $recorded = $session->attendances()->get()->keyBy('user_id');
+        $recorded = $session->attendances()
+            ->when(! $inSessionBranch, fn (Builder $rows) => $rows->withoutGlobalScope(TenantScope::class))
+            ->when(! $canTakeAttendance, fn (Builder $rows) => $rows->where('user_id', $user->getKey()))
+            ->get()->keyBy('user_id');
         $mine = $recorded->get($user->getKey());
 
         return Inertia::render('Class::Session', [
@@ -188,7 +191,7 @@ class MyClassController extends Controller
             'sharedLessons' => fn (): ?array => $lessons->forViewer($session, $user, $isOwn),
             'ward' => $isOwn ? null : ['id' => $user->getKey(), 'name' => $user->name],
             'gallery' => fn (): array => [
-                'can_upload' => $isOwn && $this->canUploadGallery($user, $session),
+                'can_upload' => $isOwn && $inSessionBranch && $this->canUploadGallery($user, $session),
                 'accept' => implode(',', ClassSession::GALLERY_MIME_TYPES),
                 'max_mb' => config('media-library.max_file_size') / (1024 * 1024),
                 'files' => $session->getMedia(ClassSession::GALLERY_COLLECTION)->map(fn (Media $media): array => [
@@ -274,9 +277,10 @@ class MyClassController extends Controller
         return back()->with('status', 'فایل به گالری اضافه شد.');
     }
 
-    public function showGalleryFile(Request $request, ClassSession $session, int $media, MyClasses $myClasses): BinaryFileResponse
+    public function showGalleryFile(Request $request, int $session, int $media, MyClasses $myClasses): BinaryFileResponse
     {
-        abort_unless($myClasses->canSee($this->person($request), $session), 404);
+        $user = $this->person($request);
+        $session = $myClasses->visibleSession($user, $session, $user->is($request->user()));
 
         $file = $session->media()->where('collection_name', ClassSession::GALLERY_COLLECTION)->findOrFail($media);
         $path = $file->getPath();

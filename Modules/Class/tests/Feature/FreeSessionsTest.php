@@ -7,13 +7,17 @@ use App\Models\Tenant;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Filament\Actions\Testing\TestAction;
+use Filament\Forms\Components\Select;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia;
 use Livewire\Livewire;
 use Modules\Class\Enums\AttendanceStatus;
 use Modules\Class\Enums\ClassMode;
 use Modules\Class\Enums\SessionKind;
+use Modules\Class\Enums\SessionParticipantRole;
 use Modules\Class\Enums\SessionStatus;
 use Modules\Class\Filament\Resources\ClassSessions\ClassSessionResource;
 use Modules\Class\Filament\Resources\FreeSessions\Pages\ListFreeSessions;
@@ -26,7 +30,7 @@ use Tests\TestCase;
 
 /**
  * «جلسات آزاد» (ADR 0216): sessions without a class, with hosts, guests and
- * participants from the branch's users. Today is Thursday 2026-10-29.
+ * participants from its branch and guests from other branches. Today is Thursday 2026-10-29.
  */
 class FreeSessionsTest extends TestCase
 {
@@ -60,7 +64,8 @@ class FreeSessionsTest extends TestCase
         $this->makeStaff($this->manager, $this->west);
         $this->grantRole($this->manager, $this->west, 'session_manager');
         $this->host = $this->member('میزبان');
-        $this->guest = $this->member('مهمان');
+        $this->guest = User::factory()->create(['name' => 'مهمان']);
+        $this->grantRole($this->guest, $this->east, 'member');
         $this->participant = $this->member('شرکت‌کننده');
     }
 
@@ -69,7 +74,13 @@ class FreeSessionsTest extends TestCase
         $this->actingInPanel($this->manager, $this->west);
 
         Livewire::test(ListFreeSessions::class)
-            ->callAction('create', data: $this->form())
+            ->mountAction('create')
+            ->assertSchemaComponentExists('guest_ids', checkComponentUsing: fn (Select $field): bool => str_contains(
+                $field->getChildSchema(Select::BELOW_CONTENT_SCHEMA_KEY)->toHtmlString(),
+                'مهمان‌ها را فقط از میان کاربران سایر '.config('sarasystem.tenant_plural_label').' انتخاب کنید.',
+            ))
+            ->setActionData($this->form())
+            ->callMountedAction()
             ->assertHasNoActionErrors();
 
         $session = FreeSession::query()->sole();
@@ -104,6 +115,36 @@ class FreeSessionsTest extends TestCase
         $this->assertRefused('افراد جلسه باید از کاربران همین '.config('sarasystem.tenant_label').' باشند.', ['participant_ids' => [$outsider->id]]);
     }
 
+    public function test_only_users_exclusively_from_other_branches_can_be_added_as_guests(): void
+    {
+        $dualMember = $this->member('مهمان مشترک');
+        $this->grantRole($dualMember, $this->east, 'member');
+        $noBranch = User::factory()->create(['name' => 'مهمان بدون شعبه']);
+
+        $options = app(FreeSessions::class)->userOptions($this->west, SessionParticipantRole::Guest, 'مهمان');
+        $this->assertSame([$this->guest->id], array_keys($options));
+
+        $message = 'مهمان‌ها را فقط از میان کاربران سایر '.config('sarasystem.tenant_plural_label').' انتخاب کنید.';
+        foreach ([$this->participant, $dualMember, $noBranch] as $user) {
+            $this->assertRefused($message, ['guest_ids' => [$user->id]]);
+        }
+    }
+
+    public function test_an_existing_local_guest_can_be_retained_when_editing(): void
+    {
+        $session = $this->freeSession();
+        $localGuest = $this->member('مهمان قبلی');
+        $session->participants()->attach($localGuest->id, ['role' => SessionParticipantRole::Guest->value]);
+
+        $this->actingInPanel($this->manager, $this->west);
+        Livewire::test(ListFreeSessions::class)
+            ->callAction(TestAction::make('edit')->table($session), data: ['title' => 'عنوان جدید'])
+            ->assertHasNoActionErrors();
+
+        $this->assertSame('عنوان جدید', $session->fresh()->title);
+        $this->assertSame(SessionParticipantRole::Guest, $session->participantRoleOf($localGuest));
+    }
+
     public function test_the_list_needs_the_free_session_permissions(): void
     {
         $this->actingAs($this->host)->withSession([ResolveCurrentTenant::SESSION_KEY => $this->west->id]);
@@ -121,8 +162,8 @@ class FreeSessionsTest extends TestCase
     {
         $session = $this->freeSession();
 
-        foreach ([$this->host, $this->guest, $this->participant] as $person) {
-            $this->as($person, route('panel-branch.my-classes.index', ['panelBranch' => $this->west->slug, 'date' => '2026-11-01']))
+        foreach ([[$this->host, $this->west], [$this->guest, $this->east], [$this->participant, $this->west]] as [$person, $branch]) {
+            $this->as($person, route('panel-branch.my-classes.index', ['panelBranch' => $branch->slug, 'date' => '2026-11-01']))
                 ->assertInertia(fn (AssertableInertia $page) => $page
                     ->where('calendar.days.9.sessions.0.id', $session->id)
                     ->where('calendar.days.9.sessions.0.title', 'جلسه‌ی هم‌اندیشی')
@@ -149,6 +190,21 @@ class FreeSessionsTest extends TestCase
             ->where('attendance', null)
             ->where('gallery.can_upload', false));
 
+        $guestUrl = route('panel-branch.my-classes.session', ['panelBranch' => $this->east->slug, 'session' => $session]);
+        $this->as($this->guest, $guestUrl)->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('role.label', 'مهمان')
+            ->where('session.join_url', 'https://meet.example.com/free')
+            ->where('attendance', null)
+            ->where('gallery.can_upload', false));
+
+        $uninvited = User::factory()->create();
+        $this->grantRole($uninvited, $this->east, 'member');
+        $this->as($uninvited, $guestUrl)->assertNotFound();
+        Storage::fake('local');
+        $media = $session->addMedia(UploadedFile::fake()->image('board.jpg'))->toMediaCollection(ClassSession::GALLERY_COLLECTION);
+        $galleryUrl = route('panel-branch.my-classes.gallery.show', ['panelBranch' => $this->east->slug, 'session' => $session, 'media' => $media]);
+        $this->as($this->guest, $galleryUrl)->assertOk();
+        $this->as($uninvited, $galleryUrl)->assertNotFound();
         $this->as($this->member('دیگری'), route('my-classes.session', $session))->assertNotFound();
     }
 

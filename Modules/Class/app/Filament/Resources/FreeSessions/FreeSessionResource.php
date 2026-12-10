@@ -13,8 +13,8 @@ use Modules\Class\Filament\Resources\FreeSessions\Tables\FreeSessionsTable;
 use Modules\Class\Models\FreeSession;
 
 /**
- * «جلسات آزاد» (ADR 0216): sessions without a class, for the current
- * branch's users. Each person sees their sessions in «تقویم جلسات».
+ * «جلسات آزاد» (ADR 0216): sessions without a class, hosted in the current
+ * branch with guests from other branches (ADR 0217). Each person sees their sessions in «تقویم جلسات».
  */
 class FreeSessionResource extends Resource
 {

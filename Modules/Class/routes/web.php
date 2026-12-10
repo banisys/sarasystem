@@ -23,10 +23,10 @@ Route::middleware(['auth', 'auth.session'])->get('/online-classes/sessions/{sess
 // «تقویم جلسات» in the user panel, inside the current tenant (docs/decisions/0026-my-classes.md).
 UserPanel::routes('academic-calendar', function (): void {
     Route::get('/', [MyClassController::class, 'index'])->name('index');
-    Route::get('/sessions/{session}', [MyClassController::class, 'show'])->name('session');
+    Route::get('/sessions/{session}', [MyClassController::class, 'show'])->whereNumber('session')->name('session');
     Route::post('/sessions/{session}/gallery', [MyClassController::class, 'uploadGalleryFile'])->name('gallery.store');
     Route::get('/sessions/{session}/gallery/{media}', [MyClassController::class, 'showGalleryFile'])
-        ->whereNumber('media')->name('gallery.show');
+        ->whereNumber(['session', 'media'])->name('gallery.show');
     Route::patch('/sessions/{session}/seating', [MyClassController::class, 'updateSeating'])->name('seating.update');
     Route::post('/sessions/{session}/reminders/{target}', [MyClassController::class, 'addReminder'])->name('reminders.store');
     Route::post('/sessions/{session}/attendance', [MyClassController::class, 'attendance'])->name('attendance');

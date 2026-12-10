@@ -5,6 +5,7 @@ namespace Modules\Class\Services;
 use App\Models\Tenant;
 use App\Models\User;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Modules\Class\Enums\ClassMode;
 use Modules\Class\Enums\SessionParticipantRole;
@@ -13,7 +14,7 @@ use Modules\Class\Models\FreeSession;
 
 /**
  * Saving free sessions (ADR 0216): a title, a time, how it is held and its
- * hosts, guests and participants, each a user of the session's branch.
+ * hosts and participants from its branch, and guests from other branches.
  */
 class FreeSessions
 {
@@ -34,7 +35,7 @@ class FreeSessions
         }
 
         $mode = $data['mode'] instanceof ClassMode ? $data['mode'] : (ClassMode::tryFrom((string) ($data['mode'] ?? '')) ?? throw new ClassException('روش برگزاری معتبر نیست.'));
-        $people = $this->people($tenant, $data);
+        $people = $this->people($tenant, $data, $session);
 
         return DB::transaction(function () use ($session, $tenant, $data, $start, $end, $mode, $people): FreeSession {
             $session ??= new FreeSession(['tenant_id' => $tenant->getKey(), 'status' => SessionStatus::Scheduled]);
@@ -58,14 +59,12 @@ class FreeSessions
     }
 
     /**
-     * Who may be added: users with a role in the branch.
-     *
      * @param  list<int|string>|null  $selected
      * @return array<int, string>
      */
-    public function userOptions(Tenant $tenant, string $search = '', ?array $selected = null): array
+    public function userOptions(Tenant $tenant, SessionParticipantRole $role, string $search = '', ?array $selected = null, ?FreeSession $session = null): array
     {
-        $query = User::query()->inTenant($tenant);
+        $query = $this->eligibleUsers($tenant, $role, $selected === null ? null : $session);
 
         if ($selected !== null) {
             $query->whereKey($selected);
@@ -88,14 +87,19 @@ class FreeSessions
      *
      * @throws ClassException
      */
-    private function people(Tenant $tenant, array $data): array
+    private function people(Tenant $tenant, array $data, ?FreeSession $session): array
     {
         $people = [];
         foreach (SessionParticipantRole::cases() as $role) {
-            foreach ($data[$role->value.'_ids'] ?? [] as $id) {
-                if (filled($id) && ! isset($people[(int) $id])) {
-                    $people[(int) $id] = ['role' => $role->value];
-                }
+            $ids = collect($data[$role->value.'_ids'] ?? [])->filter(fn ($id): bool => filled($id))->map(fn ($id): int => (int) $id)->unique();
+            if ($ids->isNotEmpty() && $this->eligibleUsers($tenant, $role, $session)->whereKey($ids->all())->count() !== $ids->count()) {
+                throw new ClassException($role === SessionParticipantRole::Guest
+                    ? 'مهمان‌ها را فقط از میان کاربران سایر '.config('sarasystem.tenant_plural_label').' انتخاب کنید.'
+                    : 'افراد جلسه باید از کاربران همین '.config('sarasystem.tenant_label').' باشند.');
+            }
+
+            foreach ($ids as $id) {
+                $people[$id] ??= ['role' => $role->value];
             }
         }
 
@@ -103,10 +107,24 @@ class FreeSessions
             throw new ClassException('دست‌کم یک میزبان انتخاب کنید.');
         }
 
-        if (User::query()->inTenant($tenant)->whereKey(array_keys($people))->count() !== count($people)) {
-            throw new ClassException('افراد جلسه باید از کاربران همین '.config('sarasystem.tenant_label').' باشند.');
+        return $people;
+    }
+
+    /** @return Builder<User> */
+    private function eligibleUsers(Tenant $tenant, SessionParticipantRole $role, ?FreeSession $session): Builder
+    {
+        if ($role !== SessionParticipantRole::Guest) {
+            return User::query()->inTenant($tenant);
         }
 
-        return $people;
+        return User::query()->where(function (Builder $users) use ($tenant, $session): void {
+            $users->where(fn (Builder $users) => $users
+                ->whereHas('tenants', fn (Builder $branches) => $branches->whereKeyNot($tenant->getKey()))
+                ->whereDoesntHave('tenants', fn (Builder $branches) => $branches->whereKey($tenant->getKey())));
+
+            if ($session !== null) {
+                $users->orWhereIn('users.id', $session->participants()->wherePivot('role', SessionParticipantRole::Guest->value)->reorder()->select('users.id'));
+            }
+        });
     }
 }

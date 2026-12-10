@@ -40,11 +40,12 @@ class MyClasses
             ->orWhere(fn (Builder $query) => $query->withParticipant($user)));
     }
 
-    public function hasAny(User $user): bool
+    public function hasAny(User $user, bool $includeGuestInvitations = true): bool
     {
         return ClassMember::query()->where('user_id', $user->getKey())->exists()
             || ClassSession::query()->withTeacher($user)->exists()
-            || ClassSession::query()->withParticipant($user)->exists();
+            || ClassSession::query()->withParticipant($user)->exists()
+            || ($includeGuestInvitations && $this->guestInvitations($user)->exists());
     }
 
     public function canBrowseMemberships(User $user): bool
@@ -117,6 +118,29 @@ class MyClasses
         return $this->sessions($user)->whereKey($session->getKey())->exists();
     }
 
+    public function visibleSession(User $user, int $sessionId, bool $includeGuestInvitations): ClassSession
+    {
+        $session = $this->sessions($user)->find($sessionId);
+
+        if ($session === null && $includeGuestInvitations) {
+            return $this->guestInvitations($user)->findOrFail($sessionId);
+        }
+
+        abort_if($session === null, 404);
+
+        return $session;
+    }
+
+    /** @return Builder<ClassSession> */
+    private function guestInvitations(User $user): Builder
+    {
+        return ClassSession::withoutTenantScope()
+            ->where('kind', SessionKind::Free)
+            ->whereHas('participants', fn (Builder $people) => $people
+                ->whereKey($user->getKey())
+                ->where(ClassSession::PARTICIPANTS_TABLE.'.role', SessionParticipantRole::Guest));
+    }
+
     /**
      * What the user is in the session: «مدرس» (teacher or substitute) or
      * their class roles there; whether attendance is taken for them.
@@ -155,18 +179,25 @@ class MyClasses
      *     days: list<array<string, mixed>>
      * }
      */
-    public function calendar(User $user, Tenant $tenant, string $view, CarbonImmutable $date, ?int $subjectId = null, ?ClassMode $mode = null, ?int $classroomId = null): array
+    public function calendar(User $user, Tenant $tenant, string $view, CarbonImmutable $date, ?int $subjectId = null, ?ClassMode $mode = null, ?int $classroomId = null, bool $includeGuestInvitations = true): array
     {
         ['first' => $first, 'last' => $last, 'previous' => $previous, 'next' => $next, 'label' => $label] = SessionCalendar::period($view, $date);
         $label = $view === 'day' ? self::jalali($date, 'l Y/m/d') : $label;
 
-        $query = ClassSession::query()
+        $branchSessions = ClassSession::query()
             ->where(fn (Builder $query) => $query
                 ->attendedBy($user)
                 ->orWhere(fn (Builder $query) => $query->taughtBy($user))
                 ->orWhere(fn (Builder $query) => $query->withParticipant($user)));
-        $subjects = Subject::definedSubjects()->whereIn('id', (clone $query)->select('subject_id'))->pluck('title', 'id');
+        $subjects = Subject::definedSubjects()->whereIn('id', (clone $branchSessions)->select('subject_id'))->pluck('title', 'id');
         $subjectId = $subjectId !== null && $subjects->has($subjectId) ? $subjectId : null;
+
+        $query = $branchSessions;
+        if ($includeGuestInvitations) {
+            $query = ClassSession::withoutTenantScope()->where(fn (Builder $sessions) => $sessions
+                ->whereIn('class_sessions.id', $branchSessions->select('class_sessions.id'))
+                ->orWhereIn('class_sessions.id', $this->guestInvitations($user)->select('class_sessions.id')));
+        }
 
         $sessions = $query
             ->whereBetween('starts_at', [$first->startOfDay(), $last->endOfDay()])
@@ -181,7 +212,7 @@ class MyClasses
             $sessions = $sessions->filter(fn (ClassSession $session): bool => $session->deliveryMode() === $mode);
         }
 
-        $attendance = Attendance::query()->where('user_id', $user->getKey())->whereIn('session_id', $sessions->modelKeys())->get()->keyBy('session_id');
+        $attendance = Attendance::withoutTenantScope()->where('user_id', $user->getKey())->whereIn('session_id', $sessions->modelKeys())->get()->keyBy('session_id');
         $submissions = HomeworkSubmission::query()->where('user_id', $user->getKey())->whereIn('session_id', $sessions->modelKeys())->get()->keyBy('session_id');
         $holidays = Holiday::applyingIn($tenant)->whereDate('starts_on', '<=', $last)->whereDate('ends_on', '>=', $first)->get();
 
