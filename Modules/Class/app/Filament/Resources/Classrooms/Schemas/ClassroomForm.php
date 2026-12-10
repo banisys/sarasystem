@@ -10,10 +10,13 @@ use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Forms\Components\ToggleButtons;
 use Filament\Notifications\Notification;
+use Filament\Schemas\Components\Grid;
+use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Filament\Support\Exceptions\Halt;
+use Filament\Support\Icons\Heroicon;
 use Illuminate\Database\Eloquent\Builder;
 use Modules\Class\Enums\OnlinePlatform;
 use Modules\Class\Models\ClassOnlineRoom;
@@ -32,13 +35,28 @@ class ClassroomForm
 {
     public static function configure(Schema $schema): Schema
     {
-        return $schema
-            ->components([
+        return $schema->columns(1)->components([
+            Section::make('مشخصات کلاس')
+                ->compact()
+                ->schema([self::details()]),
+            Section::make('کلاس آنلاین')
+                ->compact()
+                ->schema([self::onlineSettings()]),
+        ]);
+    }
+
+    private static function details(): Grid
+    {
+        return Grid::make(['@3xs' => 2, '@lg' => 3])
+            ->gridContainer()
+            ->dense()
+            ->schema([
                 TextInput::make('title')
-                    ->label('عنوان')
-                    ->placeholder('مثلاً: هفتم الف، زبان انگلیسی - مقدماتی ۲، دوره‌ی ایمنی کارگاه')
+                    ->label('عنوان کلاس')
+                    ->placeholder('مثلاً زبان انگلیسی، مقدماتی ۲')
                     ->required()
-                    ->maxLength(255),
+                    ->maxLength(255)
+                    ->columnSpan(['@3xs' => 2]),
                 TextInput::make('code')
                     ->label('کد')
                     ->maxLength(30)
@@ -54,37 +72,56 @@ class ClassroomForm
                         $set('starts_on', $term?->starts_on?->toDateString());
                         $set('ends_on', $term?->ends_on?->toDateString());
                     }),
+                DatePicker::make('starts_on')
+                    ->label('تاریخ شروع')
+                    ->jalali()
+                    ->prefixIcon(Heroicon::OutlinedCalendarDays),
+                DatePicker::make('ends_on')
+                    ->label('تاریخ پایان')
+                    ->jalali()
+                    ->prefixIcon(Heroicon::OutlinedCalendarDays)
+                    ->afterOrEqual('starts_on'),
                 Select::make('parent_id')
-                    ->label('زیرکلاسِ')
-                    ->helperText('مثلاً گروه آزمایشگاه یک کلاس؛ اعضای آن از کلاس اصلی می‌آیند.')
+                    ->label('کلاس اصلی')
+                    ->placeholder('کلاس مستقل')
+                    ->helperText('برای زیرکلاس انتخاب کنید.')
                     ->relationship('parent', 'title', fn (Builder $query, ?Classroom $record) => $query->topLevel()->when($record, fn (Builder $query) => $query->whereKeyNot($record->getKey())))
                     ->searchable()
                     ->preload()
                     ->disabled(fn (?Classroom $record): bool => $record !== null && $record->children()->exists()),
-                DatePicker::make('starts_on')
-                    ->label('شروع')
-                    ->jalali(),
-                DatePicker::make('ends_on')
-                    ->label('پایان')
-                    ->jalali()
-                    ->afterOrEqual('starts_on'),
-                // Fields other modules add, e.g. the School module's grade (ADR 0031).
-                ...ClassroomExtensions::components('form'),
-                TextInput::make('capacity')
-                    ->label('ظرفیت')
-                    ->helperText('تعداد شرکت‌کنندگان؛ خالی یعنی بدون محدودیت.')
-                    ->numeric()
-                    ->minValue(1)
-                    ->maxValue(10000),
                 TextInput::make('location')
                     ->label('مکان پیش‌فرض')
                     ->placeholder('مثلاً: ساختمان ۲، کلاس ۱۰۴')
                     ->maxLength(255),
+                TextInput::make('capacity')
+                    ->label('ظرفیت شرکت‌کنندگان')
+                    ->helperText('خالی یعنی بدون محدودیت.')
+                    ->numeric()
+                    ->minValue(1)
+                    ->maxValue(10000),
+                // Fields other modules add, e.g. the School module's grade (ADR 0031).
+                ...ClassroomExtensions::components('form'),
+                Textarea::make('description')
+                    ->label('توضیحات')
+                    ->rows(2)
+                    ->columnSpan(['@3xs' => 2]),
+                Toggle::make('is_active')
+                    ->label('کلاس فعال')
+                    ->default(true),
+            ]);
+    }
+
+    private static function onlineSettings(): Grid
+    {
+        return Grid::make(['@md' => 2])
+            ->gridContainer()
+            ->dense()
+            ->schema([
                 // Where it meets online, each platform from a day on (ADR 0073).
                 Select::make('online_choice')
                     ->label('بستر کلاس آنلاین')
                     ->placeholder('انتخاب نشده')
-                    ->helperText('بستر مشترک جلسات آنلاین. سرورها در «کلاس‌ها ← سرورهای کلاس آنلاین» تعریف می‌شوند.')
+                    ->helperText('سرورها از منوی «سرورهای کلاس آنلاین» تعریف می‌شوند.')
                     ->options(fn (?Classroom $record): array => OnlineRooms::choices(self::currentRoom($record)?->choice()))
                     ->columnSpan(fn (Get $get): int|string => $get('online_choice') === OnlinePlatform::Link->value ? 1 : 'full')
                     ->selectablePlaceholder(fn (?Classroom $record): bool => self::currentRoom($record) === null)
@@ -113,7 +150,7 @@ class ClassroomForm
                         }
                     }),
                 TextInput::make('meeting_url')
-                    ->label('لینک کلاس آنلاین')
+                    ->label('لینک ورود به کلاس')
                     ->placeholder('https://meet.google.com/… یا نشانی Skyroom')
                     ->url()
                     ->rule('url:http,https')
@@ -129,6 +166,7 @@ class ClassroomForm
                         ? 'برای تغییر آن، بستر کلاس را از تاریخی به بستر یا سرور دیگری ببرید.'
                         : 'یک اتاق: نشانی ثابت و فایل‌ها و اسلایدها برای جلسه‌ی بعد می‌ماند. هر جلسه یک اتاق: ضبط و گزارش حضور هر جلسه جدا است.')
                     ->default('class')
+                    ->columnSpanFull()
                     ->inline()
                     ->required()
                     ->dehydrated(false)
@@ -137,21 +175,14 @@ class ClassroomForm
                     ->loadStateFromRelationshipsUsing(fn (ToggleButtons $component, ?Classroom $record) => $component->state(self::currentRoom($record)?->per_session ? 'session' : 'class')),
                 DatePicker::make('online_from')
                     ->label('بستر تازه از تاریخ')
+                    ->prefixIcon(Heroicon::OutlinedCalendarDays)
                     ->helperText('جلسه‌های پیش از این روز در بستر قبلی می‌مانند؛ از این روز به بعد در بستر تازه برگزار می‌شوند.')
                     ->jalali()
                     ->default(fn (): string => today()->toDateString())
                     ->required(fn (Get $get, ?Classroom $record): bool => self::switchesPlatform($get, $record))
                     ->dehydrated(false)
                     ->visible(fn (Get $get, ?Classroom $record): bool => self::switchesPlatform($get, $record)),
-                Textarea::make('description')
-                    ->label('توضیحات')
-                    ->rows(2)
-                    ->columnSpanFull(),
-                Toggle::make('is_active')
-                    ->label('فعال')
-                    ->default(true),
-            ])
-            ->columns(2);
+            ]);
     }
 
     /**

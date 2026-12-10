@@ -78,7 +78,10 @@ class ClassroomsTable
                 ScoreBookAction::make(),
                 ...ClassroomExtensions::components('actions'),
                 EditAction::make()
-                    ->modalWidth('3xl'),
+                    ->modalWidth('3xl')
+                    ->modalSubmitActionLabel('ذخیرهٔ تغییرات')
+                    ->stickyModalFooter()
+                    ->extraModalWindowAttributes(['class' => 'classroom-form-modal']),
                 DeleteAction::make()
                     ->visible(fn (Classroom $record): bool => $record->members_count === 0 && $record->children_count === 0)
                     ->modalDescription('کلاسی که عضو یا زیرکلاس دارد حذف نمی‌شود؛ آن را غیرفعال کنید.'),
