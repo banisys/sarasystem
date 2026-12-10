@@ -12,6 +12,10 @@ SaraSystem is a **generic product**: one installation serves one organization, w
 
 The first deployment target is the **Saraye Danesh (سرای دانش)** K-12 school chain in Iran: about 20 schools/branches plus a head office (ستاد), online/virtual schools, about 11k students and about 50k users. The legacy system is mainly used for SIS and school operations: students, classes, online sessions, exams, contracts/payments and staff HR.
 
+## Public website and product demo
+
+**Madreseyeto** («مدرسه‌یتو») is a separate project in `../madreseyeto` for school administrators exploring SaraSystem. The planned website at `madreseyeto.ir` introduces the product and accepts demo requests. The planned interactive demo at `demo.madreseyeto.ir` runs SaraSystem with fictional sample data. Both releases are deferred until the public site is complete. See [ADR 0219](decisions/0219-madreseye-to-and-sarasystem-demo.md).
+
 ## Users
 From the legacy role list, grouped:
 - **Head office (ستاد):** CEO, main-office managers (education, finance, informatics), developers/superadmins

@@ -300,4 +300,7 @@ The ports are chosen so they don't clash with LMS (80, 5173, 3306, 8080; Adminer
 Scheduled tasks (e.g. contract reminders, [ADR 0021](decisions/0021-contract-amendments-renewals-reminders.md)) are run by the `scheduler` service (same image, `php artisan schedule:work` as user sail). List them with `php artisan schedule:list`. Queued jobs (e.g. absence SMS, [ADR 0029](decisions/0029-absence-sms.md)) are run by the `queue` service; jobs are tenant-aware (spatie), so they run in the tenant they were dispatched from. Tests use the `sync` queue.
 
 ## Deployment
+
+[ADR 0219](decisions/0219-madreseye-to-and-sarasystem-demo.md) defines the planned public setup. Madreseyeto (`../madreseyeto`) serves `madreseyeto.ir` and keeps feature content, media, and demo requests in its own application and storage. The interactive demo at `demo.madreseyeto.ir` runs a separate SaraSystem installation with its own database and fictional data. Development stays local until the Madreseyeto website is ready.
+
 _(TODO: environments, how it's deployed.)_ The server needs the scheduler: a cron entry running `php artisan schedule:run` every minute, or a `schedule:work` process. It also needs a queue worker (`php artisan queue:work`, e.g. under supervisor), restarted on each deploy (`php artisan queue:restart`).

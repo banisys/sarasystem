@@ -17,6 +17,7 @@ Defining scope of the redesign: which LMS features to keep, drop and add.
 - Step-by-step tutorial (`Tutorial` module, ADR 0040): five scenarios are built. The next planned scenario is «آموزش سازمانی کارکنان». See [scenario designs](tutorial-scenarios.md) for the remaining work.
 
 ## Next
+- Madreseyeto: prepare the feature content and make it available on the public site. After the website is complete, publish it at `madreseyeto.ir` and publish a separate SaraSystem demo with fictional data at `demo.madreseyeto.ir`. See [ADR 0219](decisions/0219-madreseye-to-and-sarasystem-demo.md).
 - Contracts: approval workflow before issuing and the organization's signature. A future finance module can attach installments and payments to contracts.
 - Use customizable forms (ADR 0017) in the next forms (e.g. enrollment contracts). Possible additions: file fields, conditional fields.
 - Workflows: cancel / reassign a running case (super admin or workflow owner; from «همه‌ی پرونده‌ها»), attachments on notes.
@@ -24,6 +25,7 @@ Defining scope of the redesign: which LMS features to keep, drop and add.
 - Real SMS provider driver (choose provider: Kavenegar / Ghasedak / …; credentials from the user).
 
 ## Done
+- 2026-12-10 — Set up Madreseyeto as an independent local project in `../madreseyeto`. It has a Persian landing page, a demo request inbox, and an admin editor for feature descriptions and media. [ADR 0219](decisions/0219-madreseye-to-and-sarasystem-demo.md).
 - 2026-12-10 — Reduced the spacing below admin breadcrumbs from 64 px to 48 px.
 - 2026-12-10 — Added 8 px of right padding to shared admin page titles.
 - 2026-12-10 — Reduced shared admin page titles to 20 px on small screens and 26 px from the small breakpoint.
