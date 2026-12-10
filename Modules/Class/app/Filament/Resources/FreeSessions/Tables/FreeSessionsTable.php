@@ -4,6 +4,7 @@ namespace Modules\Class\Filament\Resources\FreeSessions\Tables;
 
 use App\Filament\Support\TextFilter;
 use App\Models\Tenant;
+use App\Models\User;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\DeleteAction;
@@ -30,7 +31,7 @@ class FreeSessionsTable
     public static function configure(Table $table): Table
     {
         return $table
-            ->modifyQueryUsing(fn (Builder $query) => $query->with('participants')->withCount('attendances'))
+            ->modifyQueryUsing(fn (Builder $query) => $query->with('participants.tenants:id,name')->withCount('attendances'))
             ->defaultSort('starts_at', 'desc')
             ->columns([
                 TextColumn::make('title')->label('عنوان')->searchable()->wrap(),
@@ -44,7 +45,12 @@ class FreeSessionsTable
                     ->wrap(),
                 TextColumn::make('guests')
                     ->label('مهمان‌ها')
-                    ->state(fn (FreeSession $record): ?string => $record->participantNames(SessionParticipantRole::Guest))
+                    ->state(fn (FreeSession $record, FreeSessions $sessions): array => $record->participants
+                        ->where('pivot.role', SessionParticipantRole::Guest->value)
+                        ->map(fn (User $guest): string => $sessions->guestLabel($guest))
+                        ->values()
+                        ->all())
+                    ->listWithLineBreaks()
                     ->placeholder('—')
                     ->wrap()
                     ->toggleable(),

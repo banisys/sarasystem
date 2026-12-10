@@ -14,7 +14,7 @@ Free sessions use the organizing branch for hosts and participants. The guest fi
 
 ## Decision
 
-Use the second option in both search and save validation. An existing guest can stay on the guest list when an organizer edits a session. Removing that guest makes any later addition subject to current eligibility.
+Use the second option in both search and save validation. The guest picker and the guest column in the admin table include the user’s branch names so organizers can distinguish users with the same name. An existing guest can stay on the guest list when an organizer edits a session. Removing that guest makes any later addition subject to current eligibility.
 
 ## Consequences
 

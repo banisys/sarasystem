@@ -76,9 +76,24 @@ class FreeSessions
                 ->orderBy('name')->limit(50);
         }
 
-        return $query->get(['id', 'name', 'national_code'])->mapWithKeys(fn (User $user): array => [
-            $user->getKey() => $user->name.(filled($user->national_code) ? ' ('.$user->national_code.')' : ''),
-        ])->all();
+        $showBranches = $role === SessionParticipantRole::Guest;
+        if ($showBranches) {
+            $query->with('tenants:id,name');
+        }
+
+        return $query->get(['id', 'name', 'national_code'])->mapWithKeys(function (User $user) use ($showBranches): array {
+            $label = $user->name.(filled($user->national_code) ? ' ('.$user->national_code.')' : '');
+
+            return [$user->getKey() => $showBranches ? $this->guestLabel($user, $label) : $label];
+        })->all();
+    }
+
+    public function guestLabel(User $user, ?string $label = null): string
+    {
+        $label ??= $user->name;
+        $branches = $user->tenants->sortBy('name')->pluck('name')->join('، ');
+
+        return $branches === '' ? $label : $label.' — '.$branches;
     }
 
     /**

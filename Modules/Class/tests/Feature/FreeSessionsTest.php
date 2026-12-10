@@ -96,6 +96,7 @@ class FreeSessionsTest extends TestCase
 
         Livewire::test(ListFreeSessions::class)
             ->assertCanSeeTableRecords([$session])
+            ->assertTableColumnStateSet('guests', [$this->guest->name.' — '.$this->east->name], $session)
             ->callAction(TestAction::make('edit')->table($session), data: ['title' => 'جلسه‌ی تازه', 'guest_ids' => []])
             ->assertHasNoActionErrors();
         $this->assertSame('جلسه‌ی تازه', $session->fresh()->title);
@@ -123,6 +124,7 @@ class FreeSessionsTest extends TestCase
 
         $options = app(FreeSessions::class)->userOptions($this->west, SessionParticipantRole::Guest, 'مهمان');
         $this->assertSame([$this->guest->id], array_keys($options));
+        $this->assertStringEndsWith(' — '.$this->east->name, $options[$this->guest->id]);
 
         $message = 'مهمان‌ها را فقط از میان کاربران سایر '.config('sarasystem.tenant_plural_label').' انتخاب کنید.';
         foreach ([$this->participant, $dualMember, $noBranch] as $user) {
