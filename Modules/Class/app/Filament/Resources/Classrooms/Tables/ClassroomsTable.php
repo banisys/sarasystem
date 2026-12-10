@@ -80,8 +80,7 @@ class ClassroomsTable
                 EditAction::make()
                     ->modalWidth('3xl')
                     ->modalSubmitActionLabel('ذخیرهٔ تغییرات')
-                    ->stickyModalFooter()
-                    ->extraModalWindowAttributes(['class' => 'classroom-form-modal']),
+                    ->stickyModalFooter(),
                 DeleteAction::make()
                     ->visible(fn (Classroom $record): bool => $record->members_count === 0 && $record->children_count === 0)
                     ->modalDescription('کلاسی که عضو یا زیرکلاس دارد حذف نمی‌شود؛ آن را غیرفعال کنید.'),

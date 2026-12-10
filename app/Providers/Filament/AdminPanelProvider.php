@@ -33,6 +33,7 @@ use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Resources\Pages\ListRecords;
 use Filament\Schemas\Components\Form;
+use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Wizard\Step;
 use Filament\Support\Colors\Color;
 use Filament\Support\Facades\FilamentIcon;
@@ -214,6 +215,19 @@ class AdminPanelProvider extends PanelProvider
         RichEditor::configureUsing(fn (RichEditor $editor) => $editor->plugins([new AdminRichEditorPlugin]));
         Repeater::configureUsing(fn (Repeater $repeater) => $repeater->persistCollapsed());
         FormBuilder::configureUsing(fn (FormBuilder $builder) => $builder->persistCollapsed());
+
+        Section::configureUsing(function (Section $section): void {
+            if (Filament::getCurrentOrDefaultPanel()?->getId() !== 'admin') {
+                return;
+            }
+
+            $isFormSection = fn (Section $section): bool => $section->isContained()
+                && ! $section->isAside()
+                && filled($section->getHeading())
+                && filled($section->getChildSchema()?->getFlatFields(withHidden: true));
+
+            $section->compact($isFormSection)->collapsible($isFormSection);
+        });
 
         // Let server validation return the Persian errors instead of browser bubbles.
         Form::configureUsing(fn (Form $form) => $form->extraAttributes(['novalidate' => true], merge: true));

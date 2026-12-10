@@ -99,17 +99,19 @@ class SchoolServiceProvider extends ModuleServiceProvider
         $showsSchoolFields = fn (Get $get, string $operation): bool => $operation !== 'create' || (bool) $get('is_school_class');
 
         ClassroomExtensions::register('school', [
+            'formToggles' => fn (): array => [
+                Toggle::make('is_school_class')
+                    ->label('تابع برنامهٔ درسی رسمی')
+                    ->visibleOn('create')
+                    ->live()
+                    ->dehydrated(false),
+            ],
             'form' => fn (): array => [
-                Grid::make(['@md' => fn (string $operation): int => $operation === 'create' ? 3 : 2])
+                Grid::make(['@md' => 2])
                     ->gridContainer()
                     ->columnSpanFull()
+                    ->visible($showsSchoolFields)
                     ->schema([
-                        Toggle::make('is_school_class')
-                            ->label('تابع برنامهٔ درسی رسمی')
-                            ->visibleOn('create')
-                            ->inline(false)
-                            ->live()
-                            ->dehydrated(false),
                         Select::make('school_grade_id')
                             ->label('پایه')
                             ->options(fn (): array => Grade::options())

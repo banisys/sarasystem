@@ -37,7 +37,6 @@ class TeachingScheduleActions
             ->modalWidth('3xl')
             ->modalSubmitActionLabel('ثبت برنامه درسی')
             ->stickyModalFooter()
-            ->extraModalWindowAttributes(['class' => 'class-scheduling-modal'])
             ->fillForm(fn (): array => [
                 'is_shared' => false,
                 'additional_classroom_ids' => [],
@@ -65,7 +64,6 @@ class TeachingScheduleActions
                 && $record->classroom_id === $classroom->getKey() && $record->tenant_id === $classroom->tenant_id)
             ->modalWidth('3xl')
             ->stickyModalFooter()
-            ->extraModalWindowAttributes(['class' => 'class-scheduling-modal'])
             ->modalDescription(function (ClassSchedule $record): string {
                 $preserved = 'جلسه‌های گذشته و جلسه‌هایی که دستی تغییر کرده‌اند عوض نمی‌شوند.';
 

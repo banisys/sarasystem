@@ -24,6 +24,30 @@ Defining scope of the redesign: which LMS features to keep, drop and add.
 - Real SMS provider driver (choose provider: Kavenegar / Ghasedak / …; credentials from the user).
 
 ## Done
+- 2026-12-10 — Documented the class dialog as the reference for staff forms and applied its shared defaults to Filament admin forms and dialogs ([ADR 0218](decisions/0218-admin-form-and-dialog-pattern.md)).
+- 2026-12-10 — Removed the separator above the class form action footer.
+- 2026-12-10 — Removed the separator between class form section headers and bodies, including the border on the body itself.
+- 2026-12-10 — Set the dark-mode class dialog title to normal font weight and 75% white.
+- 2026-12-10 — Removed the outer ring from the dark-mode class form dialogs.
+- 2026-12-10 — Set the dark-mode class form section border opacity to 5%.
+- 2026-12-10 — Set the dark-mode class form section heading text to 40% white.
+- 2026-12-10 — Positioned class form switch labels to the right of their controls in RTL.
+- 2026-12-10 — Grouped the class status and optional school curriculum switches in one responsive row.
+- 2026-12-10 — Reduced the white tint on dark-mode class dialog section backgrounds from 4% to 2%.
+- 2026-12-10 — Anchored the class form action bar to the bottom of the window during scrolling and resizing.
+- 2026-12-10 — Animated opening and closing the class form sections, respecting reduced-motion preferences.
+- 2026-12-10 — Made both sections in the class create and edit dialogs collapsible and kept them expanded by default.
+- 2026-12-10 — Increased the class create and edit dialogs' field row gap from 18 to 24 px.
+- 2026-12-10 — Reduced the white tint on enabled input backgrounds in dark-mode class dialogs from 5% to 2%.
+- 2026-12-10 — Rounded the dark-mode class dialog sections and matched the action footer background to the dialog header.
+- 2026-12-10 — Reduced the dark-mode class dialog section header background opacity from about 25% to 19%.
+- 2026-12-10 — Reduced the white tint on dark-mode class dialog section backgrounds from 8% to 4%.
+- 2026-12-10 — Added a faint white border to dark-mode class dialog sections and made their header backgrounds more transparent.
+- 2026-12-10 — Matched the dark-mode class dialog section heading color to the field labels and restored the panel's default heading weight.
+- 2026-12-10 — Darkened the class dialog section header bars relative to their bodies and reduced the dark-mode headings to 15 px.
+- 2026-12-10 — Reduced the dark-mode class dialog section headings to 16 px and added a blue tint to their header bars.
+- 2026-12-10 — Lightened section backgrounds and made section headings larger, semibold, and light blue in the dark-mode class create and edit dialogs.
+- 2026-12-10 — Increased the class create and edit dialogs' field row gap from 12 to 18 px.
 - 2026-12-10 — Refined the class create and edit dialogs with a responsive details grid, a separate online settings section, and sticky save actions.
 - 2026-12-10 — Refined the class calendar's three add dialogs. Grouped the non-instructional session's date and times, organized the teaching schedule into timing and delivery sections, and numbered the exam sittings. The layouts adapt to dialog width, teacher pickers support search, and save buttons stay visible while scrolling. Teaching schedule and exam sitting edits use the same layouts.
 - 2026-12-10 — Added branch names next to each user in the free-session guest picker and guest column.
@@ -951,6 +975,7 @@ Defining scope of the redesign: which LMS features to keep, drop and add.
 - 2026-10-22 — Project docs scaffold created.
 
 ## Known issues / tech debt
+- `SessionLessonSharingTest::test_exam_and_cancelled_sessions_refuse_new_lesson_sharing` expects a 403 for a cancelled session but receives 404. The failure reproduces on the baseline before the shared admin form changes.
 - A new branch starts without role permissions ([ADR 0202](decisions/0202-role-permissions-per-tenant.md)). The tutorial's automatic steps grant the defaults, but a branch created manually during a paused tutorial needs `DefaultRoles::grantIn()` or manual role setup.
 - Parallel tests can hit Blade compilation errors when old `storage/framework/views/test_*` folders belong to another user. The full suite passed with `VIEW_COMPILED_PATH` set to a fresh writable temporary directory inside the container.
 - In the paused school's tutorial, turn on «تابع برنامهٔ درسی رسمی» before submitting the class creation form. The tutorial's auto-fill supplies the grade.

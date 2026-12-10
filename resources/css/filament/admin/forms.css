@@ -1,0 +1,92 @@
+/* Shared admin form and dialog pattern (ADR 0218). */
+:is(.fi-modal-content, .fi-sc-form) .fi-grid.fi-sc-has-gap.fi-sc-dense:has(.fi-fo-field) {
+    row-gap: 1.5rem;
+}
+
+:is(.fi-modal-content, .fi-sc-form) .fi-section.fi-section-has-header:has(.fi-fo-field) > .fi-section-content-ctn {
+    border-top: 0;
+}
+
+:is(.fi-modal-content, .fi-sc-form):dir(rtl) .fi-fo-field-label > .fi-toggle {
+    order: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    @supports (interpolate-size: allow-keywords) and (transition-behavior: allow-discrete) {
+        :is(.fi-modal-content, .fi-sc-form) .fi-section.fi-collapsible:has(.fi-fo-field) > .fi-section-content-ctn {
+            --section-overflow-timing: step-end;
+
+            interpolate-size: allow-keywords;
+            height: auto;
+            transition:
+                height 200ms ease-in-out,
+                opacity 200ms ease-in-out,
+                overflow 200ms var(--section-overflow-timing) allow-discrete,
+                display 200ms allow-discrete;
+
+            @starting-style {
+                height: 0;
+                opacity: 0;
+                overflow: clip;
+            }
+        }
+
+        :is(.fi-modal-content, .fi-sc-form) .fi-section.fi-collapsed:has(.fi-fo-field) > .fi-section-content-ctn {
+            --section-overflow-timing: step-start;
+
+            height: 0;
+            opacity: 0;
+            overflow: clip;
+        }
+    }
+}
+
+.fi-modal:is(.fi-modal-resizable, .fi-modal-fullscreen):not(.fi-modal-slide-over) > .fi-modal-window-ctn > .fi-modal-window:has(> .fi-modal-content .fi-fo-field) {
+    overflow: hidden;
+
+    & > :is(.fi-modal-header, .fi-modal-footer) {
+        flex-shrink: 0;
+    }
+
+    & > .fi-modal-content {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+    }
+}
+
+.fi-modal:is(.fi-modal-resizable, .fi-modal-fullscreen, .fi-modal-slide-over):not(.fi-width-screen) > .fi-modal-window-ctn > .fi-modal-window > .fi-modal-footer {
+    border-top: 0;
+}
+
+html.dark :is(.fi-modal-content, .fi-sc-form) .fi-section:has(.fi-fo-field):not(.fi-section-not-contained):not(.fi-aside) {
+    background-color: rgb(255 255 255 / 0.02);
+    border: 1px solid rgb(255 255 255 / 0.05);
+    border-radius: 0.5rem;
+}
+
+html.dark :is(.fi-modal-content, .fi-sc-form) .fi-section:has(.fi-fo-field) > .fi-section-header {
+    background-color: color-mix(in srgb, var(--glass-pane) 45%, transparent);
+    border-bottom: 0;
+    border-start-start-radius: inherit;
+    border-start-end-radius: inherit;
+}
+
+html.dark :is(.fi-modal-content, .fi-sc-form) .fi-section:has(.fi-fo-field) > .fi-section-header .fi-section-header-heading {
+    color: rgb(255 255 255 / 0.4);
+    font-size: 0.9375rem;
+}
+
+html.dark :is(.fi-modal-content, .fi-sc-form) .fi-input-wrp:not(.fi-disabled) {
+    background-color: rgb(255 255 255 / 0.02);
+}
+
+html.dark .fi-modal:is(.fi-modal-resizable, .fi-modal-fullscreen, .fi-modal-slide-over):not(.fi-width-screen) > .fi-modal-window-ctn > .fi-modal-window {
+    --tw-ring-color: transparent;
+}
+
+html.dark .fi-modal:is(.fi-modal-resizable, .fi-modal-fullscreen, .fi-modal-slide-over):not(.fi-width-screen) > .fi-modal-window-ctn > .fi-modal-window > .fi-modal-header .fi-modal-heading {
+    color: rgb(255 255 255 / 0.75);
+    font-weight: normal;
+}

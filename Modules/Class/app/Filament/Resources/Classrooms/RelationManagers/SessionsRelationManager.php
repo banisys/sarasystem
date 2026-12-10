@@ -109,7 +109,6 @@ class SessionsRelationManager extends RelationManager
             ->modalWidth('2xl')
             ->modalSubmitActionLabel('ثبت جلسه')
             ->stickyModalFooter()
-            ->extraModalWindowAttributes(['class' => 'class-scheduling-modal'])
             ->fillForm(fn (array $arguments): array => [
                 'mode' => $this->classroom()->mode->value,
                 'date' => $this->parseDate($arguments['date'] ?? null)?->toDateString(),

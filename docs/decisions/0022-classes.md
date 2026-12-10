@@ -53,7 +53,11 @@ Later steps get their own ADRs.
   - «کلاس‌ها»: every tenant. Created and edited in a modal from the classes list; the class detail page has no edit button in its header. (Replaced by ADR 0061: no tabs, row actions instead.) The class page started with «اطلاعات»: grouped sections for class details, delivery/dates and notes, with muted labels and emphasized values in responsive fact cards (including module-provided entries). The main tabs use related icons and a clearly colored active state, with scoped light/dark styling and Filament’s narrow-screen overflow handling. It has the tab «اعضا» plus tabs other modules add through `ModelRelationManagers`, so `School` can add its own without Class depending on it.
   - «ترم‌های آموزشی» and «نقش‌های کلاس»: primary tenant only.
   - «تعطیلات»: every tenant. The organization's holidays are listed but can't be edited outside the primary tenant.
-- The create and edit dialogs group the term with its dates, keep class details in a responsive grid, and put the optional platform settings under «کلاس آنلاین». Save actions stay visible when the dialog scrolls.
+- The create and edit dialogs group the term with its dates, keep class details in a responsive grid with more vertical space between rows, and put the optional platform settings under «کلاس آنلاین». Save actions stay visible when the dialog scrolls.
+- In dark mode, the sections have rounded corners, a faint white border, and darker translucent header bars with muted 15 px headings. The dialog header and action footer share the same background color.
+- Both form sections can be collapsed independently and start expanded. Opening and closing animate in supported browsers when reduced motion is off. The form body scrolls inside the window so the action bar stays at the bottom as the window is resized or switched to full screen.
+- The details section groups switches in a shared row below the description, with a single column in narrow dialogs. Optional modules contribute switches through `ClassroomExtensions`.
+- The class dialogs are the reference for the [shared admin form and dialog pattern](0218-admin-form-and-dialog-pattern.md).
 - **Permissions:** managing members needs `Update:Classroom`; there is no separate permission.
 
 ## Consequences

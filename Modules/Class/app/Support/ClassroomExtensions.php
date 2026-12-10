@@ -15,14 +15,14 @@ use Closure;
 class ClassroomExtensions
 {
     /**
-     * @var array<string, array{form?: Closure(): list<mixed>, infolist?: Closure(): list<mixed>, columns?: Closure(): list<mixed>, filters?: Closure(): list<mixed>, actions?: Closure(): list<mixed>}>
+     * @var array<string, array{form?: Closure(): list<mixed>, formToggles?: Closure(): list<mixed>, infolist?: Closure(): list<mixed>, columns?: Closure(): list<mixed>, filters?: Closure(): list<mixed>, actions?: Closure(): list<mixed>}>
      */
     protected static array $extensions = [];
 
     /**
      * Registering a name again replaces it (the app boots once per test).
      *
-     * @param  array{form?: Closure(): list<mixed>, infolist?: Closure(): list<mixed>, columns?: Closure(): list<mixed>, filters?: Closure(): list<mixed>, actions?: Closure(): list<mixed>}  $parts
+     * @param  array{form?: Closure(): list<mixed>, formToggles?: Closure(): list<mixed>, infolist?: Closure(): list<mixed>, columns?: Closure(): list<mixed>, filters?: Closure(): list<mixed>, actions?: Closure(): list<mixed>}  $parts
      */
     public static function register(string $name, array $parts): void
     {
@@ -30,7 +30,7 @@ class ClassroomExtensions
     }
 
     /**
-     * @param  'form'|'infolist'|'columns'|'filters'|'actions'  $part
+     * @param  'form'|'formToggles'|'infolist'|'columns'|'filters'|'actions'  $part
      * @return list<mixed>
      */
     public static function components(string $part): array

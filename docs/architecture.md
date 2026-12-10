@@ -21,6 +21,7 @@ Full list of packages and the reasoning: [ADR 0001](decisions/0001-tech-stack.md
 | Public site | Visitors (school info, registration, blog) | Inertia + Vue | `/` |
 
 ### Admin panel (Filament)
+- **Forms and dialogs** ([ADR 0218](decisions/0218-admin-form-and-dialog-pattern.md)): the class form defines the shared section, field, and pinned action bar pattern for the admin panel.
 - **Rich text editing** ([ADR 0149](decisions/0149-admin-rich-editor-tools.md)): admin editors share controls for HTML source and per-block text direction. The full-screen button expands the editor within the panel content area. Contract rendering retains explicit direction when resolving merge tags.
 - **Pinned rows** ([ADR 0142](decisions/0142-admin-table-row-pins.md)): the row actions menu can pin records to the top of a table. Preferences belong to a user, branch, and table. Filters still apply, and pinned records come first before pagination.
 - **Hierarchical selection:** [TreeSelect](../app/Filament/Forms/Components/TreeSelect.php) supports single and multiple selection of supplied nodes. Exam uses it for category forms and filtering. [ADR 0081](decisions/0081-admin-tree-select.md).

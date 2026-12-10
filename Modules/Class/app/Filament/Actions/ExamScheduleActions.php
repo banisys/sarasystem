@@ -37,7 +37,6 @@ class ExamScheduleActions
             ->modalDescription('برای هر امتحان، یک جلسه به برنامهٔ کلاس اضافه کنید.')
             ->modalSubmitActionLabel('ثبت جلسه‌های امتحانی')
             ->stickyModalFooter()
-            ->extraModalWindowAttributes(['class' => 'class-scheduling-modal'])
             ->schema([
                 Repeater::make('sessions')
                     ->label('جلسه‌های امتحانی')
@@ -83,7 +82,6 @@ class ExamScheduleActions
                 'teacher_ids' => $record->teachers->modelKeys(),
             ])
             ->stickyModalFooter()
-            ->extraModalWindowAttributes(['class' => 'class-scheduling-modal'])
             ->schema(fn (ClassSession $record): array => [self::form($record->classroom, $record)])
             ->action(function (ClassSession $record, array $data, SessionPlanner $planner): void {
                 abort_unless(self::canEdit($record->classroom), 403);

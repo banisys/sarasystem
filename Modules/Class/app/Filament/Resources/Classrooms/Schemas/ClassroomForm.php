@@ -38,9 +38,11 @@ class ClassroomForm
         return $schema->columns(1)->components([
             Section::make('مشخصات کلاس')
                 ->compact()
+                ->collapsible()
                 ->schema([self::details()]),
             Section::make('کلاس آنلاین')
                 ->compact()
+                ->collapsible()
                 ->schema([self::onlineSettings()]),
         ]);
     }
@@ -104,10 +106,15 @@ class ClassroomForm
                 Textarea::make('description')
                     ->label('توضیحات')
                     ->rows(2)
-                    ->columnSpan(['@3xs' => 2]),
-                Toggle::make('is_active')
-                    ->label('کلاس فعال')
-                    ->default(true),
+                    ->columnSpanFull(),
+                Grid::make(['@md' => 2])
+                    ->columnSpanFull()
+                    ->schema([
+                        Toggle::make('is_active')
+                            ->label('کلاس فعال')
+                            ->default(true),
+                        ...ClassroomExtensions::components('formToggles'),
+                    ]),
             ]);
     }
 

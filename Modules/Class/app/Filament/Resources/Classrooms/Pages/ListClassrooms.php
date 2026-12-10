@@ -18,8 +18,7 @@ class ListClassrooms extends ListRecords
                 ->modalWidth('3xl')
                 ->modalSubmitActionLabel('ثبت کلاس')
                 ->createAnotherAction(fn (Action $action): Action => $action->label('ثبت و بعدی'))
-                ->stickyModalFooter()
-                ->extraModalWindowAttributes(['class' => 'classroom-form-modal']),
+                ->stickyModalFooter(),
         ];
     }
 }
