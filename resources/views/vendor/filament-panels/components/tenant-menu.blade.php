@@ -78,15 +78,12 @@
                 x-tooltip="tooltip"
             @endif
             type="button"
+            aria-label="{{ strip_tags($currentTenantName instanceof Htmlable ? $currentTenantName->toHtml() : $currentTenantName) }}"
             class="fi-tenant-menu-trigger"
+            style="padding-right: 1rem;"
         >
             @if ($isIndependentOfTenant)
                 <x-filament::icon :icon="Heroicon::OutlinedGlobeAlt" />
-            @else
-                <x-filament-panels::avatar.tenant
-                    :tenant="$currentTenant"
-                    loading="lazy"
-                />
             @endif
 
             <span
@@ -111,7 +108,7 @@
 
             {{
                 \Filament\Support\generate_icon_html(Heroicon::ChevronDown, alias: PanelsIconAlias::TENANT_MENU_TOGGLE_BUTTON, attributes: new ComponentAttributeBag([
-                    'x-show' => $isSidebarCollapsibleOnDesktop ? '$store.sidebar.isOpen' : null,
+                    'x-show' => ($isIndependentOfTenant && $isSidebarCollapsibleOnDesktop) ? '$store.sidebar.isOpen' : null,
                 ]))
             }}
         </button>
@@ -145,7 +142,6 @@
 
                 @foreach ($tenants as $tenant)
                     @php
-                        $tenantImage = filament()->getTenantAvatarUrl($tenant);
                         $tenantName = filament()->getTenantName($tenant);
                         $tenantUrl = filament()->getUrl($tenant);
                     @endphp
@@ -159,15 +155,6 @@
                                 {{ \Filament\Support\generate_href_html($tenantUrl) }}
                                 class="fi-dropdown-list-item"
                             >
-                                @if ($tenantImage)
-                                    <div
-                                        class="fi-dropdown-list-item-image"
-                                        style="
-                                            background-image: url('{{ $tenantImage }}');
-                                        "
-                                    ></div>
-                                @endif
-
                                 <span class="fi-dropdown-list-item-label">
                                     {{ $tenantName }}
                                     @if ($tenant->is_primary)
@@ -178,7 +165,6 @@
                         @else
                             <x-filament::dropdown.list.item
                                 :href="$tenantUrl"
-                                :image="$tenantImage"
                                 tag="a"
                             >
                                 {{ $tenantName }}

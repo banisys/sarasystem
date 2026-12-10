@@ -29,6 +29,7 @@ use Filament\Support\Enums\GridDirection;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\ColorColumn;
 use Filament\Tables\Columns\IconColumn;
+use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
@@ -112,7 +113,7 @@ class TenantResource extends Resource
             ->components([
                 Tabs::make('tenant-details')
                     ->columnSpanFull()
-                    ->persistTabInQueryString($schema->getOperation() === 'create' ? 'tab' : null)
+                    ->persistTabInQueryString()
                     ->tabs([
                         Tab::make('مشخصات')
                             ->key('details')
@@ -227,6 +228,15 @@ class TenantResource extends Resource
         return $table
             ->recordTitleAttribute('name')
             ->columns([
+                ImageColumn::make('logo_path')
+                    ->label('لوگوی اصلی')
+                    ->disk('local')
+                    ->visibility('private')
+                    ->imageHeight(32)
+                    ->imageWidth(48)
+                    ->extraImgAttributes(['style' => 'object-fit: contain'])
+                    ->alignCenter()
+                    ->width('1%'),
                 TextColumn::make('name')
                     ->label('نام')
                     ->sortable(),

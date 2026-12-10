@@ -24,6 +24,13 @@ Defining scope of the redesign: which LMS features to keep, drop and add.
 - Real SMS provider driver (choose provider: Kavenegar / Ghasedak / …; credentials from the user).
 
 ## Done
+- 2026-12-10 — Reduced the spacing below admin breadcrumbs from 64 px to 48 px.
+- 2026-12-10 — Added 8 px of right padding to shared admin page titles.
+- 2026-12-10 — Reduced shared admin page titles to 20 px on small screens and 26 px from the small breakpoint.
+- 2026-12-10 — Saved the active branch edit tab in the URL so it survives a reload.
+- 2026-12-10 — Showed each branch’s uploaded main logo in a dedicated column on the branch list.
+- 2026-12-10 — Increased the right padding on the admin tenant switcher trigger to 1 rem.
+- 2026-12-10 — Removed branch avatars from the admin tenant switcher and kept the chevron visible when the sidebar is collapsed.
 - 2026-12-10 — Increased padding inside compact standalone admin form sections to 24 px.
 - 2026-12-10 — Applied the navy surface and a stronger border directly to standalone dark-mode form sections and raised their heading contrast.
 - 2026-12-10 — Documented the class dialog as the reference for staff forms and applied its shared defaults to Filament admin forms and dialogs ([ADR 0218](decisions/0218-admin-form-and-dialog-pattern.md)).

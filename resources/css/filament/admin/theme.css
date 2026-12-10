@@ -297,11 +297,13 @@ html:not(.dark) .fi-sidebar {
     }
 }
 
-/* More room between the breadcrumbs and the page title. (LMS also gave the
-   header actions margin-bottom: -5rem; in Filament 5 that pulls them under
-   the table, hidden behind it, so they keep their place beside the title.) */
+.fi-header-heading {
+    @apply pr-2 text-xl sm:text-[26px];
+}
+
+/* Keep the breadcrumbs above the shared page title and header actions. */
 .fi-header .fi-breadcrumbs {
-    margin-bottom: 4rem;
+    margin-bottom: 3rem;
 }
 
 .fi-page-header-main-ctn {
