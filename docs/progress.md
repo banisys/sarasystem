@@ -24,6 +24,7 @@ Defining scope of the redesign: which LMS features to keep, drop and add.
 - Real SMS provider driver (choose provider: Kavenegar / Ghasedak / …; credentials from the user).
 
 ## Done
+- 2026-12-10 — Refined the class calendar's three add dialogs. Grouped the non-instructional session's date and times, organized the teaching schedule into timing and delivery sections, and numbered the exam sittings. The layouts adapt to dialog width, teacher pickers support search, and save buttons stay visible while scrolling. Teaching schedule and exam sitting edits use the same layouts.
 - 2026-12-10 — Added branch names next to each user in the free-session guest picker and guest column.
 - 2026-12-10 — Limited new free-session guests to users outside the organizing branch, added guidance beneath the guest field, and made invitations accessible from each guest’s calendar ([ADR 0217](decisions/0217-cross-branch-free-session-guests.md)).
 - 2026-12-09 — Added «جلسات آزاد» under «مدیریت کاربران»: sessions without a class with a title, time, delivery mode, place or meeting link, and hosts, guests and participants from the branch's users. They appear in each person's «تقویم جلسات», with only details, gallery and attendance on the session page ([ADR 0216](decisions/0216-free-sessions.md)).

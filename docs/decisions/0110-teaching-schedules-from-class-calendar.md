@@ -17,3 +17,5 @@ The «افزودن» menu above the class calendar offers «برنامه درس�
 Old teaching schedule links redirect to the calendar after checking class access. The shared scheduling form uses the existing recurrence, planning and clash checks.
 
 The add form can [schedule teaching for multiple classes in the same branch](0193-shared-teaching-schedules.md). The calendar's schedule list identifies these programs as «برنامهٔ مشترک».
+
+The add and edit dialogs group recurrence, dates and hours under «زمان‌بندی». Class selection for shared programs, the subject, teaching plan, searchable teacher picker and delivery fields appear under «درس و برگزاری».

@@ -226,6 +226,10 @@ html.dark .fi-modal .fi-modal-window .fi-modal-footer {
     background-color: rgb(17 25 44 / 0.35);
 }
 
+html.dark .fi-modal .fi-modal-window.class-scheduling-modal > .fi-modal-footer {
+    background-color: rgb(17 25 44 / 0.96);
+}
+
 /* Let fixed modals and expanded editors extend beyond the pane that contains them. */
 html.dark .fi-main :is(.fi-section, .fi-section-content-ctn, .fi-ta-ctn, .fi-tabs, .fi-sc-tabs, .fi-sc-wizard, .fi-sc-wizard-header, .fi-callout, .fi-empty-state):has(.fi-modal.fi-modal-open, [data-rich-editor-tool="fullscreen"][aria-pressed="true"]),
 html.dark .fi-modal .fi-modal-window:has([data-rich-editor-tool="fullscreen"][aria-pressed="true"]) {

@@ -12,6 +12,7 @@ use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TimePicker;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Components\Actions;
+use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
 use Filament\Support\Enums\Size;
@@ -104,19 +105,39 @@ class SessionsRelationManager extends RelationManager
             ->icon(Heroicon::OutlinedUsers)
             ->size(Size::Small)
             ->visible(fn (): bool => auth()->user()?->can('update', $this->classroom()) ?? false)
+            ->modalHeading('افزودن جلسه‌ی غیر درسی')
             ->modalWidth('2xl')
+            ->modalSubmitActionLabel('ثبت جلسه')
+            ->stickyModalFooter()
+            ->extraModalWindowAttributes(['class' => 'class-scheduling-modal'])
             ->fillForm(fn (array $arguments): array => [
                 'mode' => $this->classroom()->mode->value,
                 'date' => $this->parseDate($arguments['date'] ?? null)?->toDateString(),
             ])
             ->schema([
-                DatePicker::make('date')->label('تاریخ')->jalali()->required(),
-                TimePicker::make('start_time')->label('از ساعت')->seconds(false)->required(),
-                TimePicker::make('end_time')->label('تا ساعت')->seconds(false)->after('start_time')->required(),
-                Select::make('teacher_ids')->label('مدرس‌ها')->multiple()->options(fn (SessionPlanner $planner): array => $planner->teacherOptions($this->classroom())),
-                SessionActions::modeField($this->classroom()->mode),
-                SessionActions::locationField(),
-                Textarea::make('note')->label('توضیح')->rows(2)->columnSpanFull(),
+                Grid::make()
+                    ->gridContainer()
+                    ->columns(['default' => 2, '@md' => 4])
+                    ->schema([
+                        DatePicker::make('date')
+                            ->label('تاریخ')
+                            ->jalali()
+                            ->prefixIcon(Heroicon::OutlinedCalendarDays)
+                            ->required()
+                            ->columnSpan(2),
+                        TimePicker::make('start_time')->label('ساعت شروع')->seconds(false)->required(),
+                        TimePicker::make('end_time')->label('ساعت پایان')->seconds(false)->after('start_time')->required(),
+                        SessionActions::modeField($this->classroom()->mode)->columnSpan(2),
+                        SessionActions::locationField()->columnSpan(2),
+                        Select::make('teacher_ids')
+                            ->label('مدرس‌ها')
+                            ->placeholder('مدرس‌ها را انتخاب کنید')
+                            ->multiple()
+                            ->searchable()
+                            ->options(fn (SessionPlanner $planner): array => $planner->teacherOptions($this->classroom()))
+                            ->columnSpanFull(),
+                        Textarea::make('note')->label('توضیحات')->rows(2)->columnSpanFull(),
+                    ]),
             ])
             ->action(fn (array $data, SessionPlanner $planner) => SessionActions::attempt(
                 fn () => $planner->addSession($this->classroom(), $data),

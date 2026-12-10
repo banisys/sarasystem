@@ -11,8 +11,8 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\TimePicker;
-use Filament\Forms\Components\ToggleButtons;
 use Filament\Schemas\Components\Grid;
+use Filament\Support\Enums\Alignment;
 use Filament\Support\Enums\Size;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\Facades\Gate;
@@ -34,18 +34,23 @@ class ExamScheduleActions
             ->authorize(fn (): bool => self::canEdit($classroom))
             ->modalHeading('افزودن برنامه امتحانی')
             ->modalWidth('3xl')
-            ->modalDescription('برای هر امتحان یک جلسه اضافه کنید. جلسه‌های ثبت‌شده در تقویم همین کلاس دیده می‌شوند.')
+            ->modalDescription('برای هر امتحان، یک جلسه به برنامهٔ کلاس اضافه کنید.')
             ->modalSubmitActionLabel('ثبت جلسه‌های امتحانی')
+            ->stickyModalFooter()
+            ->extraModalWindowAttributes(['class' => 'class-scheduling-modal'])
             ->schema([
                 Repeater::make('sessions')
                     ->label('جلسه‌های امتحانی')
+                    ->hiddenLabel()
                     ->addActionLabel('افزودن جلسهٔ امتحانی')
+                    ->addActionAlignment(Alignment::Start)
+                    ->itemLabel('جلسهٔ امتحانی')
+                    ->itemNumbers()
                     ->minItems(1)
                     ->maxItems(30)
                     ->defaultItems(1)
                     ->reorderable(false)
-                    ->columns(2)
-                    ->schema(self::fields($classroom)),
+                    ->schema([self::form($classroom)]),
             ])
             ->action(function (array $data, SessionPlanner $planner) use ($classroom): void {
                 abort_unless(self::canEdit($classroom), 403);
@@ -77,7 +82,9 @@ class ExamScheduleActions
                 'end_time' => $record->ends_at->format('H:i'),
                 'teacher_ids' => $record->teachers->modelKeys(),
             ])
-            ->schema(fn (ClassSession $record): array => [Grid::make(2)->schema(self::fields($record->classroom, $record))])
+            ->stickyModalFooter()
+            ->extraModalWindowAttributes(['class' => 'class-scheduling-modal'])
+            ->schema(fn (ClassSession $record): array => [self::form($record->classroom, $record)])
             ->action(function (ClassSession $record, array $data, SessionPlanner $planner): void {
                 abort_unless(self::canEdit($record->classroom), 403);
 
@@ -90,53 +97,58 @@ class ExamScheduleActions
             });
     }
 
-    /** @return list<DatePicker|Select|TimePicker|TextInput|Textarea|ToggleButtons> */
-    private static function fields(Classroom $classroom, ?ClassSession $session = null): array
+    private static function form(Classroom $classroom, ?ClassSession $session = null): Grid
     {
         $canChangeTime = $session === null || ($session->status === SessionStatus::Scheduled && $session->starts_at->isFuture());
 
-        return [
-            ...($session === null ? [] : [TextInput::make('title')->label('عنوان جلسه')->maxLength(255)->columnSpanFull()]),
-            DatePicker::make('date')
-                ->label('تاریخ')
-                ->disabled(! $canChangeTime)
-                ->jalali()
-                ->required(),
-            Select::make('subject_id')
-                ->label('درس')
-                ->options(fn (): array => Subject::options($session?->subject_id))
-                ->searchable(),
-            TimePicker::make('start_time')
-                ->label('ساعت شروع')
-                ->disabled(! $canChangeTime)
-                ->seconds(false)
-                ->rules(['date_format:H:i,H:i:s'])
-                ->required(),
-            TimePicker::make('end_time')
-                ->label('ساعت پایان')
-                ->disabled(! $canChangeTime)
-                ->seconds(false)
-                ->rules(['date_format:H:i,H:i:s'])
-                ->after('start_time')
-                ->required(),
-            Select::make('teacher_ids')
-                ->label('مراقبان')
-                ->hidden($session !== null && ! app()->bound(EmployeeDirectory::class))
-                ->helperText('کارکنان همهٔ '.config('sarasystem.tenant_plural_label').' را می‌توانید با نام جست‌وجو کنید.')
-                ->multiple()
-                ->searchable()
-                ->options(fn (SessionPlanner $planner): array => self::invigilatorOptions($classroom, $planner))
-                ->getSearchResultsUsing(fn (string $search, SessionPlanner $planner): array => self::invigilatorOptions($classroom, $planner, $search))
-                ->getOptionLabelsUsing(fn (array $values, SessionPlanner $planner): array => self::invigilatorOptions($classroom, $planner, selected: $values)
-                    + ($session?->teachers->whereIn('id', $values)->pluck('name', 'id')->all() ?? [])),
-            SessionActions::modeField($classroom->mode),
-            SessionActions::locationField(),
-            Textarea::make('note')
-                ->label('توضیحات')
-                ->rows(2)
-                ->maxLength(2000)
-                ->columnSpanFull(),
-        ];
+        return Grid::make(['@xs' => 2])
+            ->gridContainer()
+            ->schema([
+                ...($session === null ? [] : [TextInput::make('title')->label('عنوان جلسه')->maxLength(255)->columnSpanFull()]),
+                DatePicker::make('date')
+                    ->label('تاریخ')
+                    ->disabled(! $canChangeTime)
+                    ->jalali()
+                    ->prefixIcon(Heroicon::OutlinedCalendarDays)
+                    ->required(),
+                Select::make('subject_id')
+                    ->label('درس')
+                    ->placeholder('درس را انتخاب کنید')
+                    ->options(fn (): array => Subject::options($session?->subject_id))
+                    ->searchable(),
+                TimePicker::make('start_time')
+                    ->label('ساعت شروع')
+                    ->disabled(! $canChangeTime)
+                    ->seconds(false)
+                    ->rules(['date_format:H:i,H:i:s'])
+                    ->required(),
+                TimePicker::make('end_time')
+                    ->label('ساعت پایان')
+                    ->disabled(! $canChangeTime)
+                    ->seconds(false)
+                    ->rules(['date_format:H:i,H:i:s'])
+                    ->after('start_time')
+                    ->required(),
+                Select::make('teacher_ids')
+                    ->label('مراقبان')
+                    ->placeholder('مراقبان را جست‌وجو کنید')
+                    ->hidden($session !== null && ! app()->bound(EmployeeDirectory::class))
+                    ->helperText('کارکنان همهٔ '.config('sarasystem.tenant_plural_label').' را می‌توانید با نام جست‌وجو کنید.')
+                    ->multiple()
+                    ->searchable()
+                    ->options(fn (SessionPlanner $planner): array => self::invigilatorOptions($classroom, $planner))
+                    ->getSearchResultsUsing(fn (string $search, SessionPlanner $planner): array => self::invigilatorOptions($classroom, $planner, $search))
+                    ->getOptionLabelsUsing(fn (array $values, SessionPlanner $planner): array => self::invigilatorOptions($classroom, $planner, selected: $values)
+                        + ($session?->teachers->whereIn('id', $values)->pluck('name', 'id')->all() ?? []))
+                    ->columnSpanFull(),
+                SessionActions::modeField($classroom->mode)->columnSpan(1),
+                SessionActions::locationField(),
+                Textarea::make('note')
+                    ->label('توضیحات')
+                    ->rows(2)
+                    ->maxLength(2000)
+                    ->columnSpanFull(),
+            ]);
     }
 
     /**

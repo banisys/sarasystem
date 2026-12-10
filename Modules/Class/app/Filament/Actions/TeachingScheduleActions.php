@@ -12,6 +12,8 @@ use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\TimePicker;
 use Filament\Forms\Components\Toggle;
 use Filament\Forms\Components\ToggleButtons;
+use Filament\Schemas\Components\Grid;
+use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Support\Enums\Size;
 use Filament\Support\Icons\Heroicon;
@@ -33,6 +35,9 @@ class TeachingScheduleActions
             ->authorize(fn (): bool => SessionPlanner::canManage($classroom))
             ->modalHeading('افزودن برنامه درسی')
             ->modalWidth('3xl')
+            ->modalSubmitActionLabel('ثبت برنامه درسی')
+            ->stickyModalFooter()
+            ->extraModalWindowAttributes(['class' => 'class-scheduling-modal'])
             ->fillForm(fn (): array => [
                 'is_shared' => false,
                 'additional_classroom_ids' => [],
@@ -44,26 +49,7 @@ class TeachingScheduleActions
                 'starts_on' => max($classroom->starts_on?->toDateString() ?? today()->toDateString(), today()->toDateString()),
                 'ends_on' => $classroom->ends_on?->toDateString(),
             ])
-            ->schema(fn (): array => [
-                Toggle::make('is_shared')
-                    ->label('برنامه درسی مشترک')
-                    ->live()
-                    ->columnSpanFull(),
-                Select::make('additional_classroom_ids')
-                    ->label('کلاس‌های دیگر')
-                    ->helperText('کلاس فعلی در برنامه هست. جلسه‌ها در تقویم همهٔ کلاس‌های انتخاب‌شده ساخته می‌شوند.')
-                    ->placeholder('کلاس‌ها را انتخاب کنید')
-                    ->multiple()
-                    ->searchable()
-                    ->options(fn (): array => Classroom::query()->whereKeyNot($classroom->getKey())->orderBy('title')->get()
-                        ->filter(SessionPlanner::canManage(...))->pluck('title', 'id')->all())
-                    ->visible(fn (Get $get): bool => (bool) $get('is_shared'))
-                    ->required()
-                    ->validationMessages(['required' => 'حداقل یک کلاس دیگر انتخاب کنید.'])
-                    ->live()
-                    ->columnSpanFull(),
-                ...self::fields($classroom),
-            ])
+            ->schema(fn (): array => self::fields($classroom, creating: true))
             ->action(fn (array $data, SessionPlanner $planner) => SessionActions::attempt(
                 fn () => $planner->saveSchedule(null, $classroom, self::normalize($data)),
                 'برنامه ذخیره و جلسه‌ها ساخته شد.',
@@ -78,6 +64,8 @@ class TeachingScheduleActions
             ->authorize(fn (ClassSchedule $record): bool => SessionPlanner::canManage($classroom)
                 && $record->classroom_id === $classroom->getKey() && $record->tenant_id === $classroom->tenant_id)
             ->modalWidth('3xl')
+            ->stickyModalFooter()
+            ->extraModalWindowAttributes(['class' => 'class-scheduling-modal'])
             ->modalDescription(function (ClassSchedule $record): string {
                 $preserved = 'جلسه‌های گذشته و جلسه‌هایی که دستی تغییر کرده‌اند عوض نمی‌شوند.';
 
@@ -110,102 +98,144 @@ class TeachingScheduleActions
     }
 
     /**
-     * @return list<mixed>
+     * @return list<Section>
      */
-    private static function fields(Classroom $classroom): array
+    private static function fields(Classroom $classroom, bool $creating = false): array
     {
         $is = fn (Frequency ...$frequencies): Closure => fn (Get $get): bool => in_array(self::frequency($get), $frequencies, true);
         $monthlyBy = fn (string $by): Closure => fn (Get $get): bool => self::frequency($get) === Frequency::Monthly && $get('monthly_by') === $by;
 
+        $recurrence = Grid::make(['@lg' => 2])
+            ->gridContainer()
+            ->schema([
+                ToggleButtons::make('frequency')
+                    ->label('تکرار')
+                    ->options(Frequency::class)
+                    ->inline()
+                    ->required()
+                    ->live(),
+                TextInput::make('interval')
+                    ->label(fn (Get $get): string => 'هر چند '.(self::frequency($get)?->unit() ?? '').' یک بار')
+                    ->numeric()
+                    ->minValue(1)
+                    ->maxValue(52)
+                    ->required()
+                    ->visible($is(Frequency::Daily, Frequency::Weekly, Frequency::Monthly)),
+                CheckboxList::make('weekdays')
+                    ->label(fn (Get $get): string => self::frequency($get) === Frequency::Daily ? 'فقط در این روزها' : 'روزهای هفته')
+                    ->helperText(fn (Get $get): ?string => self::frequency($get) === Frequency::Daily ? 'خالی یعنی همه‌ی روزها.' : null)
+                    ->options(Weekday::class)
+                    ->columns(['default' => 2, '@sm' => 4, '@xl' => 7])
+                    ->required($is(Frequency::Weekly))
+                    ->visible($is(Frequency::Daily, Frequency::Weekly))
+                    ->columnSpanFull(),
+                Radio::make('monthly_by')
+                    ->label('در ماه')
+                    ->options(['day' => 'روز مشخصی از ماه', 'weekday' => 'روز مشخصی از هفته'])
+                    ->inline()
+                    ->live()
+                    ->visible($is(Frequency::Monthly))
+                    ->columnSpanFull(),
+                TextInput::make('month_day')
+                    ->label('روز ماه')
+                    ->helperText('اگر ماه کوتاه‌تر باشد، روز آخر ماه.')
+                    ->numeric()
+                    ->minValue(1)
+                    ->maxValue(31)
+                    ->required($monthlyBy('day'))
+                    ->visible($monthlyBy('day')),
+                Select::make('month_week')
+                    ->label('کدام')
+                    ->options([1 => 'اولین', 2 => 'دومین', 3 => 'سومین', 4 => 'چهارمین', -1 => 'آخرین'])
+                    ->required($monthlyBy('weekday'))
+                    ->visible($monthlyBy('weekday')),
+                Select::make('month_weekday')
+                    ->label('روز هفته')
+                    ->options(Weekday::class)
+                    ->required($monthlyBy('weekday'))
+                    ->visible($monthlyBy('weekday')),
+            ]);
+
+        $datesAndTimes = Grid::make(['@xs' => 2, '@xl' => 4])
+            ->gridContainer()
+            ->schema([
+                DatePicker::make('starts_on')
+                    ->label(fn (Get $get): string => self::frequency($get) === Frequency::Once ? 'تاریخ' : 'از تاریخ')
+                    ->jalali()
+                    ->prefixIcon(Heroicon::OutlinedCalendarDays)
+                    ->columnSpan(fn (Get $get): array => self::frequency($get) === Frequency::Once ? ['@xs' => 2] : [])
+                    ->required(),
+                DatePicker::make('ends_on')
+                    ->label('تا تاریخ')
+                    ->jalali()
+                    ->prefixIcon(Heroicon::OutlinedCalendarDays)
+                    ->afterOrEqual('starts_on')
+                    ->required(fn (Get $get): bool => self::frequency($get) !== Frequency::Once)
+                    ->visible(fn (Get $get): bool => self::frequency($get) !== Frequency::Once),
+                TimePicker::make('start_time')
+                    ->label('ساعت شروع')
+                    ->seconds(false)
+                    ->required(),
+                TimePicker::make('end_time')
+                    ->label('ساعت پایان')
+                    ->seconds(false)
+                    ->after('start_time')
+                    ->required(),
+            ]);
+
+        $details = Grid::make(['@sm' => 2])
+            ->gridContainer()
+            ->schema([
+                ...($creating ? [
+                    Toggle::make('is_shared')
+                        ->label('برنامه درسی مشترک')
+                        ->live()
+                        ->columnSpanFull(),
+                    Select::make('additional_classroom_ids')
+                        ->label('کلاس‌های دیگر')
+                        ->helperText('کلاس فعلی در برنامه هست. جلسه‌ها در تقویم همهٔ کلاس‌های انتخاب‌شده ساخته می‌شوند.')
+                        ->placeholder('کلاس‌ها را انتخاب کنید')
+                        ->multiple()
+                        ->searchable()
+                        ->options(fn (): array => Classroom::query()->whereKeyNot($classroom->getKey())->orderBy('title')->get()
+                            ->filter(SessionPlanner::canManage(...))->pluck('title', 'id')->all())
+                        ->visible(fn (Get $get): bool => (bool) $get('is_shared'))
+                        ->required()
+                        ->validationMessages(['required' => 'حداقل یک کلاس دیگر انتخاب کنید.'])
+                        ->live()
+                        ->columnSpanFull(),
+                ] : []),
+                Select::make('subject_id')
+                    ->label('درس')
+                    ->options(fn (Get $get, SessionPlanner $planner, ?ClassSchedule $record): array => self::commonOptions(
+                        $classroom, $get, $record, fn (Classroom $target): array => $planner->subjectOptions($target, $record?->subject_id),
+                    ))
+                    ->searchable()
+                    ->live(),
+                Select::make('teaching_plan_id')
+                    ->label('طرح درس')
+                    ->helperText('سرفصل‌های آن به ترتیب به جلسه‌ها داده می‌شود.')
+                    ->options(fn (Get $get, ?ClassSchedule $record): array => TeachingPlan::options(filled($get('subject_id')) ? (int) $get('subject_id') : null, $record?->teaching_plan_id))
+                    ->searchable(),
+                Select::make('teacher_ids')
+                    ->label('مدرس‌ها')
+                    ->helperText(fn (Get $get, ?ClassSchedule $record): string => $get('is_shared') || $record?->shared_group_id !== null
+                        ? 'مدرس باید در همهٔ کلاس‌های برنامه عضو غیرشرکت‌کننده باشد.'
+                        : 'مدرس‌های انتخاب‌شده همهٔ جلسه‌های برنامه را با هم برگزار می‌کنند.')
+                    ->multiple()
+                    ->searchable()
+                    ->placeholder('مدرس‌ها را انتخاب کنید')
+                    ->options(fn (Get $get, SessionPlanner $planner, ?ClassSchedule $record): array => self::commonOptions(
+                        $classroom, $get, $record, $planner->teacherOptions(...),
+                    ))
+                    ->columnSpanFull(),
+                SessionActions::modeField($classroom->mode)->columnSpan(1),
+                SessionActions::locationField(),
+            ]);
+
         return [
-            ToggleButtons::make('frequency')
-                ->label('تکرار')
-                ->options(Frequency::class)
-                ->inline()
-                ->required()
-                ->live()
-                ->columnSpanFull(),
-            TextInput::make('interval')
-                ->label(fn (Get $get): string => 'هر چند '.(self::frequency($get)?->unit() ?? '').' یک بار')
-                ->numeric()
-                ->minValue(1)
-                ->maxValue(52)
-                ->required()
-                ->visible($is(Frequency::Daily, Frequency::Weekly, Frequency::Monthly)),
-            CheckboxList::make('weekdays')
-                ->label(fn (Get $get): string => self::frequency($get) === Frequency::Daily ? 'فقط در این روزها' : 'روزهای هفته')
-                ->helperText(fn (Get $get): ?string => self::frequency($get) === Frequency::Daily ? 'خالی یعنی همه‌ی روزها.' : null)
-                ->options(Weekday::class)
-                ->columns(7)
-                ->required($is(Frequency::Weekly))
-                ->visible($is(Frequency::Daily, Frequency::Weekly))
-                ->columnSpanFull(),
-            Radio::make('monthly_by')
-                ->label('در ماه')
-                ->options(['day' => 'روز مشخصی از ماه', 'weekday' => 'روز مشخصی از هفته'])
-                ->inline()
-                ->live()
-                ->visible($is(Frequency::Monthly)),
-            TextInput::make('month_day')
-                ->label('روز ماه')
-                ->helperText('اگر ماه کوتاه‌تر باشد، روز آخر ماه.')
-                ->numeric()
-                ->minValue(1)
-                ->maxValue(31)
-                ->required($monthlyBy('day'))
-                ->visible($monthlyBy('day')),
-            Select::make('month_week')
-                ->label('کدام')
-                ->options([1 => 'اولین', 2 => 'دومین', 3 => 'سومین', 4 => 'چهارمین', -1 => 'آخرین'])
-                ->required($monthlyBy('weekday'))
-                ->visible($monthlyBy('weekday')),
-            Select::make('month_weekday')
-                ->label('روز هفته')
-                ->options(Weekday::class)
-                ->required($monthlyBy('weekday'))
-                ->visible($monthlyBy('weekday')),
-            DatePicker::make('starts_on')
-                ->label(fn (Get $get): string => self::frequency($get) === Frequency::Once ? 'تاریخ' : 'از تاریخ')
-                ->jalali()
-                ->required(),
-            DatePicker::make('ends_on')
-                ->label('تا تاریخ')
-                ->jalali()
-                ->afterOrEqual('starts_on')
-                ->required(fn (Get $get): bool => self::frequency($get) !== Frequency::Once)
-                ->visible(fn (Get $get): bool => self::frequency($get) !== Frequency::Once),
-            TimePicker::make('start_time')
-                ->label('از ساعت')
-                ->seconds(false)
-                ->required(),
-            TimePicker::make('end_time')
-                ->label('تا ساعت')
-                ->seconds(false)
-                ->after('start_time')
-                ->required(),
-            Select::make('subject_id')
-                ->label('درس')
-                ->options(fn (Get $get, SessionPlanner $planner, ?ClassSchedule $record): array => self::commonOptions(
-                    $classroom, $get, $record, fn (Classroom $target): array => $planner->subjectOptions($target, $record?->subject_id),
-                ))
-                ->searchable()
-                ->live(),
-            Select::make('teaching_plan_id')
-                ->label('طرح درس')
-                ->helperText('سرفصل‌های آن به ترتیب به جلسه‌ها داده می‌شود.')
-                ->options(fn (Get $get, ?ClassSchedule $record): array => TeachingPlan::options(filled($get('subject_id')) ? (int) $get('subject_id') : null, $record?->teaching_plan_id))
-                ->searchable(),
-            Select::make('teacher_ids')
-                ->label('مدرس‌ها')
-                ->helperText(fn (Get $get, ?ClassSchedule $record): string => $get('is_shared') || $record?->shared_group_id !== null
-                    ? 'مدرس باید در همهٔ کلاس‌های برنامه عضو غیرشرکت‌کننده باشد.'
-                    : 'یک یا چند نفر از اعضای کلاس که شرکت‌کننده نیستند؛ همه‌ی جلسه‌های برنامه را با هم درس می‌دهند.')
-                ->multiple()
-                ->options(fn (Get $get, SessionPlanner $planner, ?ClassSchedule $record): array => self::commonOptions(
-                    $classroom, $get, $record, $planner->teacherOptions(...),
-                )),
-            SessionActions::modeField($classroom->mode),
-            SessionActions::locationField()->columnSpanFull(),
+            Section::make('زمان‌بندی')->compact()->schema([$recurrence, $datesAndTimes]),
+            Section::make('درس و برگزاری')->compact()->schema([$details]),
         ];
     }
 
