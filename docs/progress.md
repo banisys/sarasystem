@@ -25,6 +25,7 @@ Defining scope of the redesign: which LMS features to keep, drop and add.
 - Real SMS provider driver (choose provider: Kavenegar / Ghasedak / …; credentials from the user).
 
 ## Done
+- 2026-12-11 — Prepared the [Persian school-management presentation](SaraSystem-School-Presentation-fa.pptx) for meetings with principals. It covers the enabled modules, includes presenter notes, and ends with a request for a school-specific demonstration.
 - 2026-12-10 — Set up Madreseyeto as an independent local project in `../madreseyeto`. It has a Persian landing page, a demo request inbox, and an admin editor for feature descriptions and media. [ADR 0219](decisions/0219-madreseye-to-and-sarasystem-demo.md).
 - 2026-12-10 — Reduced the spacing below admin breadcrumbs from 64 px to 48 px.
 - 2026-12-10 — Added 8 px of right padding to shared admin page titles.
