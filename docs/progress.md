@@ -25,6 +25,7 @@ Defining scope of the redesign: which LMS features to keep, drop and add.
 - Real SMS provider driver (choose provider: Kavenegar / Ghasedak / …; credentials from the user).
 
 ## Done
+- 2026-12-11 — Restored the local homepage after recreating the app container stopped Vite. Removed the stale `public/hot` marker so Laravel served the existing production build, then verified the rendered page in the browser.
 - 2026-12-11 — Renamed the platform to Madreseyeto («مدرسهٔ تو»), including its configuration namespace, module metadata, saved branch branding, and site footers. The local PostgreSQL database and development administrator use the new name. [ADR 0220](decisions/0220-madreseyeto-platform-name.md).
 - 2026-12-11 — Set the default Persian application name to «مدرسهٔ تو» for the admin panel, Inertia page titles, and notifications. Adobe Connect meeting descriptions use the configured name. Updated the local primary branch's display name for the public homepage header.
 - 2026-12-11 — Moved «تعیین به‌عنوان شعبه اصلی» from the branch list to a switch in the edit form’s «مشخصات» tab. The change takes effect when the form is saved.
