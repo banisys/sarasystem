@@ -25,6 +25,8 @@ Defining scope of the redesign: which LMS features to keep, drop and add.
 - Real SMS provider driver (choose provider: Kavenegar / Ghasedak / …; credentials from the user).
 
 ## Done
+- 2026-12-11 — Enabled full browser access at demo.madreseyeto.ir over HTTPS and redirected the old IP port there. Rotated the copied server administrator password and invalidated its prior sessions. Verified login, North branch administration, secure cookies, and the existing LMS response. [ADR 0225](decisions/0225-https-platform-preview.md).
+- 2026-12-11 — Enabled the public admin entry to reach the sign-in page. Verified HTTP redirects on the IP listener and sign-in form access through SSH. The imported development administrator still uses the seed password.
 - 2026-12-11 — Extended the IP view to the public course catalog, course details, branch homepages, and form views. Verified the public URLs and the private sign-in boundary. Several imported menu URLs still point to localhost or paths without published pages. [ADR 0224](decisions/0224-public-ip-site-browsing.md).
 - 2026-12-11 — Opened the IP homepage view to all source addresses. Verified a request from a previously denied address. [ADR 0223](decisions/0223-public-ip-homepage-view.md).
 - 2026-12-11 — Opened the synced preview homepage on the server IP for the operator’s network address. Verified rendering in the browser and kept authenticated routes on the SSH-forwarded listener. [ADR 0222](decisions/0222-restricted-ip-homepage-view.md).

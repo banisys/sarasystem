@@ -9,6 +9,7 @@ services:
         volumes:
             - ./releases/${APP_RELEASE:?Set APP_RELEASE}:/var/www/html:ro
             - ./docker/nginx-preview.conf:/etc/nginx/nginx.conf:ro
+            - ./docker/nginx-preview-proxy:/etc/nginx/preview-proxy:ro
             - storage:/var/www/html/storage:ro
         restart: unless-stopped
         cpus: 0.5

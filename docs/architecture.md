@@ -305,6 +305,6 @@ Scheduled tasks (e.g. contract reminders, [ADR 0021](decisions/0021-contract-ame
 
 The platform IP preview uses a dedicated Nginx, PHP-FPM, and PostgreSQL project with separate database and storage volumes. Releases are packaged off-server. See [ADR 0221](decisions/0221-platform-ip-preview.md) and the [preview deployment instructions](../README.md#ip-preview-deployment).
 
-For a preview seeded with local data, the optional [IP site view](decisions/0224-public-ip-site-browsing.md) publishes read-only public pages on the server IP. The main preview serves signed-in routes over the SSH tunnel.
+The server preview uses [a dedicated HTTPS virtual host](decisions/0225-https-platform-preview.md) for `demo.madreseyeto.ir`. It forwards requests to the loopback preview. The IP preview port redirects to the HTTPS hostname. The optional [IP site view](decisions/0224-public-ip-site-browsing.md) can serve read-only public pages in other installations.
 
 Full installations need the scheduler: a cron entry running `php artisan schedule:run` every minute, or a `schedule:work` process. It also needs a queue worker (`php artisan queue:work`, e.g. under supervisor), restarted on each deploy (`php artisan queue:restart`).
