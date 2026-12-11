@@ -1,7 +1,7 @@
 # 0223 — Public IP homepage view
 
 - **Date:** 2026-12-11
-- **Status:** accepted
+- **Status:** accepted. [ADR 0224](0224-public-ip-site-browsing.md) extends the route scope.
 
 ## Context
 

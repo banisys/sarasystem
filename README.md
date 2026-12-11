@@ -67,16 +67,16 @@ For the first deployment, create a private `.env.production` from [the example](
 
 Set `APP_RELEASE` to the extracted directory name and run `docker/deploy.sh --initialize`. For subsequent releases, update `APP_RELEASE` and run `docker/deploy.sh`. The preview starts with a fresh database. The production seeder creates the head-office branch and its roles. Use the HTTP preview for visual checks and sample data.
 
-### IP homepage view with copied data
+### Public IP site view with copied data
 
-Bind the main preview to `127.0.0.1` and use SSH forwarding to reach signed-in routes. The optional [IP view](compose.ip-view.yaml) can serve the same homepage at the server’s external IP. Place `docker/nginx-ip-view.conf` and `compose.ip-view.yaml` on the preview host. Create `docker/nginx-ip-view-access.conf` with `allow all;`, then start the view service.
+Bind the main preview to `127.0.0.1` and use SSH forwarding to reach signed-in routes. The optional [IP view](compose.ip-view.yaml) serves the homepage, course catalog, and public form views at the server’s external IP. Place `docker/nginx-ip-view.conf` and `compose.ip-view.yaml` on the preview host. Create `docker/nginx-ip-view-access.conf` with `allow all;`, and add branch homepages and published custom paths to `docker/nginx-ip-view-site-routes.conf` as Nginx map entries such as `/north 1;`. Use a map pattern such as `~^/north/courses(/[0-9]+)?/?$ 1;` for branch course URLs. Create an empty map file if there are no additional routes. Then start the view service.
 
 ```bash
 IP_VIEW_BIND_IP=203.0.113.10 docker compose --env-file .env.production \
     -p sarasystem-preview -f compose.prod.yaml -f compose.ip-view.yaml up -d --no-deps ip-view
 ```
 
-See [ADR 0223](docs/decisions/0223-public-ip-homepage-view.md).
+See [ADR 0224](docs/decisions/0224-public-ip-site-browsing.md).
 
 ## Development commands
 

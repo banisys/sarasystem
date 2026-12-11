@@ -25,6 +25,7 @@ Defining scope of the redesign: which LMS features to keep, drop and add.
 - Real SMS provider driver (choose provider: Kavenegar / Ghasedak / …; credentials from the user).
 
 ## Done
+- 2026-12-11 — Extended the IP view to the public course catalog, course details, branch homepages, and form views. Verified the public URLs and the private sign-in boundary. Several imported menu URLs still point to localhost or paths without published pages. [ADR 0224](decisions/0224-public-ip-site-browsing.md).
 - 2026-12-11 — Opened the IP homepage view to all source addresses. Verified a request from a previously denied address. [ADR 0223](decisions/0223-public-ip-homepage-view.md).
 - 2026-12-11 — Opened the synced preview homepage on the server IP for the operator’s network address. Verified rendering in the browser and kept authenticated routes on the SSH-forwarded listener. [ADR 0222](decisions/0222-restricted-ip-homepage-view.md).
 - 2026-12-11 — Restored a full local PostgreSQL snapshot into a separate database on the preview host and switched the platform to it. Verified all 105 table contents and 85 sequences against the source dump. The prior database is available for rollback. The preview binds to loopback and was verified in the browser over SSH.

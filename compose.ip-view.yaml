@@ -1,4 +1,4 @@
-# Optional, read-only view of the homepage alongside the private preview.
+# Optional, read-only view of the public site alongside the private preview.
 services:
     ip-view:
         image: ${WEB_IMAGE:?Set WEB_IMAGE to a preloaded Nginx image}
@@ -9,6 +9,7 @@ services:
         volumes:
             - ./docker/nginx-ip-view.conf:/etc/nginx/nginx.conf:ro
             - ./docker/nginx-ip-view-access.conf:/etc/nginx/view-access.conf:ro
+            - ./docker/nginx-ip-view-site-routes.conf:/etc/nginx/view-site-routes.conf:ro
         restart: unless-stopped
         cpus: 0.25
         mem_limit: 64m

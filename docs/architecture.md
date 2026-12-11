@@ -305,6 +305,6 @@ Scheduled tasks (e.g. contract reminders, [ADR 0021](decisions/0021-contract-ame
 
 The platform IP preview uses a dedicated Nginx, PHP-FPM, and PostgreSQL project with separate database and storage volumes. Releases are packaged off-server. See [ADR 0221](decisions/0221-platform-ip-preview.md) and the [preview deployment instructions](../README.md#ip-preview-deployment).
 
-For a preview seeded with local data, the optional [IP homepage view](decisions/0223-public-ip-homepage-view.md) publishes a read-only homepage on the server IP. The main preview serves signed-in routes over the SSH tunnel.
+For a preview seeded with local data, the optional [IP site view](decisions/0224-public-ip-site-browsing.md) publishes read-only public pages on the server IP. The main preview serves signed-in routes over the SSH tunnel.
 
 Full installations need the scheduler: a cron entry running `php artisan schedule:run` every minute, or a `schedule:work` process. It also needs a queue worker (`php artisan queue:work`, e.g. under supervisor), restarted on each deploy (`php artisan queue:restart`).

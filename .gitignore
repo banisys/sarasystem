@@ -34,3 +34,4 @@ Thumbs.db
 /public/js/app
 /public/js/ariaieboy
 /docker/nginx-ip-view-access.conf
+/docker/nginx-ip-view-site-routes.conf
