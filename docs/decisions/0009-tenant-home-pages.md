@@ -15,7 +15,7 @@ Every tenant (school / branch) needs its own public home page. One of them, the 
 - `tenants.is_primary` (boolean, unique where true). `Tenant::primary()` returns the active primary tenant; `Tenant::makePrimary()` moves the flag in a transaction. A migration makes the oldest tenant primary, and the seeder makes the head office primary when none is.
 - Routes (now [PublicSiteController](../../app/Http/Controllers/PublicSiteController.php), see ADR 0010): `/` shows the primary tenant's home page (the old `Welcome` page when there is no primary); `/{slug}` shows any other active tenant's page; the primary tenant's own slug redirects to `/`; inactive or unknown slugs are 404. `Tenant::homeUrl()` builds the right URL.
 - `/{slug}` was the last route in `routes/web.php` (since ADR 0010 a fallback route), so every other route wins. To keep a tenant from being unreachable, slugs may not be one of `Tenant::reservedSlugs()`: the first segment of every registered route plus every entry in `public/`.
-- In the panel's Tenants list: an «اصلی» star column and the row actions «تعیین به‌عنوان اصلی» and «صفحه‌ی خانه». The primary tenant can't be deactivated (make another one primary first).
+- The panel's Tenants list shows a crown in the «اصلی» column and offers the «صفحه‌ی خانه» row action. To promote a branch, turn on «تعیین به‌عنوان شعبه اصلی» in its edit form’s «مشخصات» tab and save it as active. The switch is locked on for the current primary branch. The primary tenant can't be deactivated (make another one primary first).
 - The home page does not make its tenant current; it only shows it. Tenant content on the public site is a later decision.
 
 ## Consequences

@@ -18,4 +18,4 @@ Use the primary tenant for the branch list, creation, and editing. Reuse the sam
 
 ## Consequences
 
-The sidebar shows branch management in the primary panel. A direct branch management URL under another tenant returns HTTP 403. When a super admin promotes a different tenant, branch management opens in the new primary panel.
+The sidebar shows branch management in the primary panel. A direct branch management URL under another tenant returns HTTP 403. When a super admin saves an active branch with «تعیین به‌عنوان شعبه اصلی» enabled in the «مشخصات» tab, the branch list opens in the new primary panel.

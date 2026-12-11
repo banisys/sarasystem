@@ -24,6 +24,8 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Components\Text;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Filament\Support\Enums\GridDirection;
 use Filament\Support\Icons\Heroicon;
@@ -144,7 +146,20 @@ class TenantResource extends Resource
                                         ? 'اصلی را نمی‌توان غیرفعال کرد؛ اول یکی دیگر را اصلی کنید.'
                                         : 'غیرفعال کردن جای حذف: دسترسی همه به آن بسته می‌شود ولی داده‌ها می‌مانند.')
                                     ->disabled(fn (?Tenant $record): bool => (bool) $record?->is_primary)
-                                    ->default(true),
+                                    ->default(true)
+                                    ->live()
+                                    ->afterStateUpdated(function (Set $set, bool $state): void {
+                                        if (! $state) {
+                                            $set('is_primary', false);
+                                        }
+                                    }),
+                                Toggle::make('is_primary')
+                                    ->label('تعیین به‌عنوان شعبه اصلی')
+                                    ->visibleOn('edit')
+                                    ->disabled(fn (?Tenant $record, Get $get): bool => $record?->is_primary || ! $get('is_active'))
+                                    ->helperText(fn (?Tenant $record): string => $record?->is_primary
+                                        ? 'برای تغییر شعبه اصلی، این گزینه را در شعبهٔ دیگری روشن کنید و فرم را ذخیره کنید.'
+                                        : 'با ذخیرهٔ فرم، صفحهٔ خانهٔ این شعبه در آدرس اصلی سایت (/) نمایش داده می‌شود.'),
                             ]),
                         Tab::make('ظاهر')
                             ->key('appearance')
@@ -276,19 +291,6 @@ class TenantResource extends Resource
                     ->icon(Heroicon::OutlinedHome)
                     ->url(fn (Tenant $record): string => $record->homeUrl(), shouldOpenInNewTab: true)
                     ->visible(fn (Tenant $record): bool => $record->is_active),
-                Action::make('makePrimary')
-                    ->label('تعیین به‌عنوان اصلی')
-                    ->icon(Heroicon::OutlinedStar)
-                    ->requiresConfirmation()
-                    ->modalDescription('صفحه‌ی خانه‌ی این مورد در آدرس اصلی سایت (/) نمایش داده می‌شود.')
-                    ->visible(fn (Tenant $record): bool => $record->is_active && ! $record->is_primary)
-                    ->action(function (Tenant $record, Action $action): void {
-                        $record->makePrimary();
-
-                        Notification::make()->title("«{$record->name}» اصلی شد.")->success()->send();
-
-                        $action->redirect(static::getUrl(tenant: $record));
-                    }),
                 DeleteAction::make()
                     ->modalDescription('نقش‌ها و دسترسی‌های این مورد هم پاک می‌شود. اگر داده‌ای (کارمند، کلاس، …) به آن وصل باشد حذف نمی‌شود و باید غیرفعالش کنید.')
                     ->visible(fn (Tenant $record): bool => ! $record->is_primary)

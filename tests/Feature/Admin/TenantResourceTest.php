@@ -85,6 +85,7 @@ class TenantResourceTest extends TestCase
             ->assertOk()
             ->assertSeeLivewire(CreateTenant::class)
             ->assertSee('مستقل از شعبه')
+            ->assertDontSee('تعیین به‌عنوان شعبه اصلی')
             ->assertSee('لوگوها');
     }
 
@@ -104,6 +105,7 @@ class TenantResourceTest extends TestCase
         $this->get($url)
             ->assertOk()
             ->assertSee('مستقل از شعبه')
+            ->assertSee('تعیین به‌عنوان شعبه اصلی')
             ->assertSee('ظاهر')
             ->assertSee('اطلاعات تماس')
             ->assertSee('شبکه‌های اجتماعی');
@@ -392,7 +394,7 @@ class TenantResourceTest extends TestCase
             ->assertHasFormErrors(['slug' => 'not_in']);
     }
 
-    public function test_super_admin_makes_a_tenant_primary(): void
+    public function test_super_admin_makes_a_tenant_primary_by_saving_its_details(): void
     {
         $tenant = Tenant::factory()->create();
         $tenant->makePrimary();
@@ -400,26 +402,63 @@ class TenantResourceTest extends TestCase
         $this->actingInPanel(User::factory()->superAdmin()->create(), $tenant);
 
         Livewire::test(ManageTenants::class)
-            ->assertActionHidden(TestAction::make('makePrimary')->table($tenant))
-            ->callAction(TestAction::make('makePrimary')->table($west))
+            ->assertActionDoesNotExist(TestAction::make('makePrimary')->table($west));
+
+        Livewire::test(EditTenant::class, ['record' => $west->id])
+            ->assertActionDoesNotExist('makePrimary')
+            ->assertFormSet(['is_primary' => false])
+            ->assertFormFieldEnabled('details.is_primary')
+            ->fillForm(['is_primary' => true, 'name' => 'West Branch'])
+            ->call('save')
+            ->assertHasNoFormErrors()
+            ->assertNotified('«West Branch» اصلی شد.')
             ->assertRedirect(TenantResource::getUrl(tenant: $west));
 
         $this->assertTrue(Tenant::primary()->is($west));
         $this->assertFalse($tenant->fresh()->is_primary);
+        $this->assertSame('West Branch', $west->fresh()->name);
     }
 
-    public function test_the_primary_tenant_cannot_be_deactivated(): void
+    public function test_a_branch_can_only_be_made_primary_if_saved_as_active(): void
+    {
+        $tenant = Tenant::factory()->create();
+        $tenant->makePrimary();
+        $inactive = Tenant::factory()->create(['is_active' => false]);
+        $this->actingInPanel(User::factory()->superAdmin()->create(), $tenant);
+
+        $edit = Livewire::test(EditTenant::class, ['record' => $inactive->id])
+            ->assertFormFieldDisabled('details.is_primary')
+            ->fillForm(['is_primary' => true])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $this->assertTrue(Tenant::primary()->is($tenant));
+        $this->assertFalse($inactive->fresh()->is_primary);
+
+        $edit->fillForm(['is_active' => true, 'is_primary' => true])
+            ->assertFormFieldEnabled('details.is_primary')
+            ->call('save')
+            ->assertHasNoFormErrors()
+            ->assertRedirect(TenantResource::getUrl(tenant: $inactive));
+
+        $this->assertTrue(Tenant::primary()->is($inactive));
+    }
+
+    public function test_the_primary_tenant_cannot_be_demoted_or_deactivated_from_its_details(): void
     {
         $tenant = Tenant::factory()->create();
         $tenant->makePrimary();
         $this->actingInPanel(User::factory()->superAdmin()->create(), $tenant);
 
         Livewire::test(EditTenant::class, ['record' => $tenant->id])
-            ->fillForm(['is_active' => false])
+            ->assertFormSet(['is_primary' => true])
+            ->assertFormFieldDisabled('details.is_primary')
+            ->fillForm(['is_active' => false, 'is_primary' => false])
             ->call('save')
             ->assertHasNoFormErrors();
 
         $this->assertTrue($tenant->fresh()->is_active);
+        $this->assertTrue(Tenant::primary()->is($tenant));
     }
 
     public function test_super_admin_deletes_a_tenant_with_its_roles(): void
