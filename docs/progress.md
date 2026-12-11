@@ -25,6 +25,8 @@ Defining scope of the redesign: which LMS features to keep, drop and add.
 - Real SMS provider driver (choose provider: Kavenegar / Ghasedak / …; credentials from the user).
 
 ## Done
+- 2026-12-11 — Moved the ACME webroot into the preview deployment directory and removed the old webroot after a successful Certbot renewal simulation.
+- 2026-12-11 — Moved the server preview to `/var/www/madreseyeto`. Rebound the application containers and updated the HTTPS and renewal paths. Verified the site and the legacy LMS response after the move.
 - 2026-12-11 — Copied 32 application upload files into the server preview’s persistent storage. Verified file checksums and six signed logo responses on the branch list over HTTPS. Temporary upload files stayed local.
 - 2026-12-11 — Enabled full browser access at demo.madreseyeto.ir over HTTPS and redirected the old IP port there. Rotated the copied server administrator password and invalidated its prior sessions. Verified login, North branch administration, secure cookies, and the existing LMS response. [ADR 0225](decisions/0225-https-platform-preview.md).
 - 2026-12-11 — Enabled the public admin entry to reach the sign-in page. Verified HTTP redirects on the IP listener and sign-in form access through SSH. The imported development administrator still uses the seed password.

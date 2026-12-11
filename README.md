@@ -82,7 +82,7 @@ See [ADR 0224](docs/decisions/0224-public-ip-site-browsing.md).
 
 For interactive access, configure the host’s virtual host to terminate HTTPS and proxy to the loopback preview. Set `APP_URL` to the HTTPS URL and `SESSION_SECURE_COOKIE=true`. Forward the original host, HTTPS scheme, and verified client IP. Add the Docker bridge gateway as a trusted peer in a deployment-specific configuration under `docker/nginx-preview-proxy/`. The Compose file mounts that directory into Nginx.
 
-The live preview uses `https://demo.madreseyeto.ir`, and the old IP port redirects there. The dedicated certificate renewal job validates and reloads host Nginx after renewals. See [ADR 0225](docs/decisions/0225-https-platform-preview.md).
+The live preview deploys from `/var/www/madreseyeto` and uses `https://demo.madreseyeto.ir`, and the old IP port redirects there. The dedicated certificate renewal job validates and reloads host Nginx after renewals. See [ADR 0225](docs/decisions/0225-https-platform-preview.md).
 
 ## Development commands
 
