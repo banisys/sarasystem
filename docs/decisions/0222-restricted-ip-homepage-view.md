@@ -1,7 +1,7 @@
 # 0222 — Restricted IP homepage view
 
 - **Date:** 2026-12-11
-- **Status:** accepted
+- **Status:** superseded by [ADR 0223](0223-public-ip-homepage-view.md) for viewer IP access
 
 ## Context
 

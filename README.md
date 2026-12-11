@@ -69,14 +69,14 @@ Set `APP_RELEASE` to the extracted directory name and run `docker/deploy.sh --in
 
 ### IP homepage view with copied data
 
-Bind the main preview to `127.0.0.1` and use SSH forwarding to reach signed-in routes. The optional [IP view](compose.ip-view.yaml) can serve the same homepage at the server’s external IP. Place `docker/nginx-ip-view.conf` and `compose.ip-view.yaml` on the preview host. Create `docker/nginx-ip-view-access.conf` with `allow <viewer-ip>;` and `deny all;` on separate lines, then start the view service.
+Bind the main preview to `127.0.0.1` and use SSH forwarding to reach signed-in routes. The optional [IP view](compose.ip-view.yaml) can serve the same homepage at the server’s external IP. Place `docker/nginx-ip-view.conf` and `compose.ip-view.yaml` on the preview host. Create `docker/nginx-ip-view-access.conf` with `allow all;`, then start the view service.
 
 ```bash
 IP_VIEW_BIND_IP=203.0.113.10 docker compose --env-file .env.production \
     -p sarasystem-preview -f compose.prod.yaml -f compose.ip-view.yaml up -d --no-deps ip-view
 ```
 
-If the viewer’s IP changes, update the allowlist file and recreate the `ip-view` service with `--force-recreate`. See [ADR 0222](docs/decisions/0222-restricted-ip-homepage-view.md).
+See [ADR 0223](docs/decisions/0223-public-ip-homepage-view.md).
 
 ## Development commands
 

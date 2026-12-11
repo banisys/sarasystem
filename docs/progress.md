@@ -25,6 +25,7 @@ Defining scope of the redesign: which LMS features to keep, drop and add.
 - Real SMS provider driver (choose provider: Kavenegar / Ghasedak / …; credentials from the user).
 
 ## Done
+- 2026-12-11 — Opened the IP homepage view to all source addresses. Verified a request from a previously denied address. [ADR 0223](decisions/0223-public-ip-homepage-view.md).
 - 2026-12-11 — Opened the synced preview homepage on the server IP for the operator’s network address. Verified rendering in the browser and kept authenticated routes on the SSH-forwarded listener. [ADR 0222](decisions/0222-restricted-ip-homepage-view.md).
 - 2026-12-11 — Restored a full local PostgreSQL snapshot into a separate database on the preview host and switched the platform to it. Verified all 105 table contents and 85 sequences against the source dump. The prior database is available for rollback. The preview binds to loopback and was verified in the browser over SSH.
 - 2026-12-11 — Deployed the Madreseyeto platform checkout as an isolated IP preview on port 8053 with a fresh PostgreSQL database. Verified the homepage in the browser, the login route and frontend bundle over HTTP, and the legacy LMS response after stopping the earlier website preview. [ADR 0221](decisions/0221-platform-ip-preview.md).
