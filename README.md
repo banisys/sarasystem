@@ -54,7 +54,20 @@ With `APP_ENV=local`, the database seeder creates the `head-office` branch and a
 
 ## IP preview deployment
 
-[The preview Compose file](compose.prod.yaml) runs the platform from this checkout. Install dependencies from the lockfiles using the local setup above. Package the current commit with the local Sail runtime.
+### Deploy from the server checkout
+
+On the preview host, keep a clean `main` checkout in `/var/www/madreseyeto` with read access to `origin`. The host needs Docker Compose, Git, Python 3, `flock`, and the cached runtime images from [the production environment example](.env.production.example), PostgreSQL 17 Alpine, and `node:22-bookworm-slim`. Builds need access to the Composer and npm package sources.
+
+```bash
+cd /var/www/madreseyeto
+docker/deploy.sh
+```
+
+The script fetches `origin/main`, builds a release from that commit with the lockfiles, and fast-forwards the checkout. Runtime code and generated assets live in `releases/<commit>`. The script runs pending migrations, checks the web service, and saves the active release in the private `.env.production` file. PostgreSQL and uploads live in the existing Compose volumes.
+
+### Deploy a packaged release
+
+Install dependencies from the lockfiles using the local setup above. Package the current commit with the local Sail runtime.
 
 ```
 release=$(git rev-parse --short=12 HEAD)
@@ -65,7 +78,7 @@ On the preview host, extract the package under the deployment directory as `rele
 
 For the first deployment, create a private `.env.production` from [the example](.env.production.example). Set a unique Laravel key and database password, the bind IP and HTTP port, and tags for the preloaded runtime images. The PHP image needs PHP-FPM, the extensions required by Composer, and PDO PostgreSQL. Reuse the same key and database password on later releases.
 
-Set `APP_RELEASE` to the extracted directory name and run `docker/deploy.sh --initialize`. For subsequent releases, update `APP_RELEASE` and run `docker/deploy.sh`. The preview starts with a fresh database. The production seeder creates the head-office branch and its roles. Use the HTTP preview for visual checks and sample data.
+Set `APP_RELEASE` to the extracted directory name and run `docker/deploy.sh --initialize` on a fresh database. The production seeder creates the head-office branch and its roles. For subsequent packaged releases, update `APP_RELEASE` and run `docker/deploy.sh --release`.
 
 ### Public IP site view with copied data
 

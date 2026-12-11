@@ -303,7 +303,7 @@ Scheduled tasks (e.g. contract reminders, [ADR 0021](decisions/0021-contract-ame
 
 [ADR 0219](decisions/0219-madreseye-to-and-sarasystem-demo.md) defines the planned public setup. The public website (`../madreseyeto`) serves `madreseyeto.ir` and keeps feature content, media, and demo requests in its own application and storage. The interactive demo at `demo.madreseyeto.ir` runs a separate Madreseyeto installation with its own database and fictional data. [ADR 0220](decisions/0220-madreseyeto-platform-name.md) records the platform rename and the data migrations.
 
-The platform IP preview uses a dedicated Nginx, PHP-FPM, and PostgreSQL project with separate database and storage volumes. Releases are packaged off-server. See [ADR 0221](decisions/0221-platform-ip-preview.md) and the [preview deployment instructions](../README.md#ip-preview-deployment).
+The platform IP preview uses a dedicated Nginx, PHP-FPM, and PostgreSQL project with separate database and storage volumes. The server checkout can build versioned releases from Git. Off-server packages are also supported. See [ADR 0221](decisions/0221-platform-ip-preview.md), [ADR 0226](decisions/0226-server-checkout-deployment.md), and the [preview deployment instructions](../README.md#ip-preview-deployment).
 
 The server preview uses [a dedicated HTTPS virtual host](decisions/0225-https-platform-preview.md) for `demo.madreseyeto.ir`. It forwards requests to the loopback preview. The IP preview port redirects to the HTTPS hostname. The optional [IP site view](decisions/0224-public-ip-site-browsing.md) can serve read-only public pages in other installations.
 

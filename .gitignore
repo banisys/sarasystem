@@ -1,6 +1,8 @@
 /auth.json
 /.codex
 /.cursor/
+/.deploy-cache/
+/.deploy.lock
 .DS_Store
 .env
 .env.*
