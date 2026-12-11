@@ -25,7 +25,9 @@ Defining scope of the redesign: which LMS features to keep, drop and add.
 - Real SMS provider driver (choose provider: Kavenegar / Ghasedak / …; credentials from the user).
 
 ## Done
-- 2026-12-11 — Bootstrapped a Git checkout at `/var/www/madreseyeto` from the last available `origin/main` and tested the Git-backed release workflow using that local commit. Composer and Vite built on the host, migrations were current, and the HTTPS homepage returned 200. Direct updates are pending remote access. The server received HTTP 403 over GitLab HTTPS and could not establish GitLab SSH. [ADR 0226](decisions/0226-server-checkout-deployment.md).
+- 2026-12-11 — Stopped the optional IP-view container and disabled its automatic restart on the live preview host. Verified that port 8053 listens only on loopback and that the HTTPS homepage and login respond with HTTP 200.
+- 2026-12-11 — Changed the preview checkout's `origin` to `https://github.com/banisys/sarasystem.git` and deployed `5863f32` with `docker/deploy.sh`. Verified HTTP 200 for the homepage, login page, and built asset.
+- 2026-12-11 — Bootstrapped a Git checkout at `/var/www/madreseyeto` from the last available `origin/main` and tested the Git-backed release workflow using that local commit. Composer and Vite built on the host, migrations were current, and the HTTPS homepage returned 200. GitLab access was blocked at the time. [ADR 0226](decisions/0226-server-checkout-deployment.md).
 - 2026-12-11 — Moved the ACME webroot into the preview deployment directory and removed the old webroot after a successful Certbot renewal simulation.
 - 2026-12-11 — Moved the server preview to `/var/www/madreseyeto`. Rebound the application containers and updated the HTTPS and renewal paths. Verified the site and the legacy LMS response after the move.
 - 2026-12-11 — Copied 32 application upload files into the server preview’s persistent storage. Verified file checksums and six signed logo responses on the branch list over HTTPS. Temporary upload files stayed local.

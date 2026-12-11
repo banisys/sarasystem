@@ -14,7 +14,7 @@ The operator needs to sign in to the platform preview from a regular browser. Th
 
 ## Decision
 
-Use the host Nginx virtual host for demo.madreseyeto.ir. Certbot uses the dedicated ACME webroot `/var/www/madreseyeto/acme` and a renewal job. Nginx forwards HTTPS and the client address to the preview’s loopback listener. Laravel continues to enforce authentication and authorization and uses secure session cookies. Redirect the legacy preview port to the corresponding HTTPS URL.
+Use the host Nginx virtual host for demo.madreseyeto.ir. Certbot uses the dedicated ACME webroot `/var/www/madreseyeto/acme` and a renewal job. Nginx forwards HTTPS and the client address to the preview’s loopback listener. Laravel continues to enforce authentication and authorization and uses secure session cookies. Expose the preview publicly through the HTTPS virtual host. Keep port 8053 bound to loopback on the live host.
 
 ## Consequences
 

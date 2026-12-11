@@ -56,7 +56,7 @@ With `APP_ENV=local`, the database seeder creates the `head-office` branch and a
 
 ### Deploy from the server checkout
 
-On the preview host, keep a clean `main` checkout in `/var/www/madreseyeto` with read access to `origin`. The host needs Docker Compose, Git, Python 3, `flock`, and the cached runtime images from [the production environment example](.env.production.example), PostgreSQL 17 Alpine, and `node:22-bookworm-slim`. Builds need access to the Composer and npm package sources.
+The preview host uses a clean `main` checkout in `/var/www/madreseyeto` with [banisys/sarasystem](https://github.com/banisys/sarasystem) as its Git remote. The host needs Docker Compose, Git, Python 3, `flock`, and the cached runtime images from [the production environment example](.env.production.example), PostgreSQL 17 Alpine, and `node:22-bookworm-slim`. Builds need access to the Composer and npm package sources.
 
 ```bash
 cd /var/www/madreseyeto
@@ -95,7 +95,7 @@ See [ADR 0224](docs/decisions/0224-public-ip-site-browsing.md).
 
 For interactive access, configure the host’s virtual host to terminate HTTPS and proxy to the loopback preview. Set `APP_URL` to the HTTPS URL and `SESSION_SECURE_COOKIE=true`. Forward the original host, HTTPS scheme, and verified client IP. Add the Docker bridge gateway as a trusted peer in a deployment-specific configuration under `docker/nginx-preview-proxy/`. The Compose file mounts that directory into Nginx.
 
-The live preview deploys from `/var/www/madreseyeto` and uses `https://demo.madreseyeto.ir`, and the old IP port redirects there. The dedicated certificate renewal job validates and reloads host Nginx after renewals. See [ADR 0225](docs/decisions/0225-https-platform-preview.md).
+The live preview deploys from `/var/www/madreseyeto` and is publicly accessible at `https://demo.madreseyeto.ir`. The app's port 8053 listens on loopback only. The dedicated certificate renewal job validates and reloads host Nginx after renewals. See [ADR 0225](docs/decisions/0225-https-platform-preview.md).
 
 ## Development commands
 
