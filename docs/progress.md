@@ -25,6 +25,8 @@ Defining scope of the redesign: which LMS features to keep, drop and add.
 - Real SMS provider driver (choose provider: Kavenegar / Ghasedak / …; credentials from the user).
 
 ## Done
+- 2026-12-11 — Opened the synced preview homepage on the server IP for the operator’s network address. Verified rendering in the browser and kept authenticated routes on the SSH-forwarded listener. [ADR 0222](decisions/0222-restricted-ip-homepage-view.md).
+- 2026-12-11 — Restored a full local PostgreSQL snapshot into a separate database on the preview host and switched the platform to it. Verified all 105 table contents and 85 sequences against the source dump. The prior database is available for rollback. The preview binds to loopback and was verified in the browser over SSH.
 - 2026-12-11 — Deployed the Madreseyeto platform checkout as an isolated IP preview on port 8053 with a fresh PostgreSQL database. Verified the homepage in the browser, the login route and frontend bundle over HTTP, and the legacy LMS response after stopping the earlier website preview. [ADR 0221](decisions/0221-platform-ip-preview.md).
 - 2026-12-11 — Restored the local homepage after recreating the app container stopped Vite. Removed the stale `public/hot` marker so Laravel served the existing production build, then verified the rendered page in the browser.
 - 2026-12-11 — Renamed the platform to Madreseyeto («مدرسهٔ تو»), including its configuration namespace, module metadata, saved branch branding, and site footers. The local PostgreSQL database and development administrator use the new name. [ADR 0220](decisions/0220-madreseyeto-platform-name.md).

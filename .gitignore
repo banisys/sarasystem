@@ -33,3 +33,4 @@ Thumbs.db
 /public/js/filament
 /public/js/app
 /public/js/ariaieboy
+/docker/nginx-ip-view-access.conf

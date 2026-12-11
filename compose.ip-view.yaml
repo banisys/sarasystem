@@ -1,0 +1,14 @@
+# Optional, read-only view of the homepage alongside the private preview.
+services:
+    ip-view:
+        image: ${WEB_IMAGE:?Set WEB_IMAGE to a preloaded Nginx image}
+        pull_policy: never
+        entrypoint: ['nginx', '-g', 'daemon off;']
+        ports:
+            - '${IP_VIEW_BIND_IP:?Set IP_VIEW_BIND_IP}:${APP_PORT:?Set APP_PORT}:80'
+        volumes:
+            - ./docker/nginx-ip-view.conf:/etc/nginx/nginx.conf:ro
+            - ./docker/nginx-ip-view-access.conf:/etc/nginx/view-access.conf:ro
+        restart: unless-stopped
+        cpus: 0.25
+        mem_limit: 64m
