@@ -29,7 +29,7 @@ class LearnerDocumentHolder extends DocumentHolder
 
     public function label(): string
     {
-        return config('sarasystem.learner_label');
+        return config('madreseyeto.learner_label');
     }
 
     public function applicantModel(): string

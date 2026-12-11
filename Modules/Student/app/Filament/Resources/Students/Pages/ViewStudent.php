@@ -17,7 +17,7 @@ class ViewStudent extends ViewRecord
         /** @var Student $student */
         $student = $this->getRecord();
 
-        return $student->user?->name ?? config('sarasystem.learner_label');
+        return $student->user?->name ?? config('madreseyeto.learner_label');
     }
 
     protected function getAllRelationManagers(): array

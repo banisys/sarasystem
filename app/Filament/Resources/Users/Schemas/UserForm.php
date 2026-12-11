@@ -25,7 +25,7 @@ class UserForm
         return $schema
             ->components([
                 Section::make('اطلاعات کاربر')
-                    ->description('این اطلاعات بین همه‌ی '.config('sarasystem.tenant_plural_label').' مشترک است.')
+                    ->description('این اطلاعات بین همه‌ی '.config('madreseyeto.tenant_plural_label').' مشترک است.')
                     ->columns(2)
                     ->schema([
                         TextInput::make('name')
@@ -73,8 +73,8 @@ class UserForm
                     ->schema([
                         static::rolesField(),
                     ]),
-                Section::make('عضویت در '.config('sarasystem.tenant_plural_label'))
-                    ->description('نقش‌های این کاربر در همه‌ی '.config('sarasystem.tenant_plural_label').'.')
+                Section::make('عضویت در '.config('madreseyeto.tenant_plural_label'))
+                    ->description('نقش‌های این کاربر در همه‌ی '.config('madreseyeto.tenant_plural_label').'.')
                     ->visibleOn('edit')
                     ->schema([
                         TextEntry::make('memberships')
@@ -133,7 +133,7 @@ class UserForm
             ->required(fn (string $operation): bool => $operation === 'create')
             ->helperText(fn (?User $record): string => static::isEditingOwnRoles($record)
                 ? 'نقش‌های خودتان را نمی‌توانید تغییر دهید.'
-                : 'فقط نقش‌هایی نمایش داده می‌شوند که همه‌ی دسترسی‌هایشان را خودتان دارید. «'.static::roleLabel(Utils::getPanelUserRoleName()).'» اجازه‌ی ورود به همین پنل را در این '.config('sarasystem.tenant_label').' می‌دهد.')
+                : 'فقط نقش‌هایی نمایش داده می‌شوند که همه‌ی دسترسی‌هایشان را خودتان دارید. «'.static::roleLabel(Utils::getPanelUserRoleName()).'» اجازه‌ی ورود به همین پنل را در این '.config('madreseyeto.tenant_label').' می‌دهد.')
             ->columns(3);
     }
 
@@ -188,7 +188,7 @@ class UserForm
             ->map(function (array $membership): string {
                 $tenant = $membership['tenant'];
                 $notes = array_filter([
-                    $tenant->is(Tenant::current()) ? 'همین '.config('sarasystem.tenant_label') : null,
+                    $tenant->is(Tenant::current()) ? 'همین '.config('madreseyeto.tenant_label') : null,
                     $tenant->is_active ? null : 'غیرفعال',
                 ]);
 

@@ -59,7 +59,7 @@ class EditSiteFooter extends Page
                 ->modalSubmitActionLabel('درون‌ریزی')
                 ->schema([
                     Select::make('source_tenant_id')
-                        ->label(config('sarasystem.tenant_label').' مبدأ')
+                        ->label(config('madreseyeto.tenant_label').' مبدأ')
                         ->options(fn (): array => Tenant::query()->active()->whereKeyNot($this->tenant()->getKey())
                             ->orderBy('name')->pluck('name', 'id')->all())
                         ->searchable()
@@ -93,7 +93,7 @@ class EditSiteFooter extends Page
     {
         return $schema->statePath('data')->components([
             Section::make('چیدمان')
-                ->description('این پاورقی در همهٔ صفحه‌های عمومی همین '.config('sarasystem.tenant_label').' نمایش داده می‌شود.')
+                ->description('این پاورقی در همهٔ صفحه‌های عمومی همین '.config('madreseyeto.tenant_label').' نمایش داده می‌شود.')
                 ->columns(['md' => 2, 'xl' => 4])
                 ->schema([
                     Select::make('columns')->label('تعداد ستون در دسکتاپ')

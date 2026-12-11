@@ -27,7 +27,7 @@ class LearnerContractParty extends ContractParty
 
     public function label(): string
     {
-        return config('sarasystem.learner_label');
+        return config('madreseyeto.learner_label');
     }
 
     public function applicantModel(): string
@@ -70,7 +70,7 @@ class LearnerContractParty extends ContractParty
     {
         return [
             'program' => 'برنامه‌ی آموزشی',
-            'student_code' => 'کد '.config('sarasystem.learner_label'),
+            'student_code' => 'کد '.config('madreseyeto.learner_label'),
             'enrolled_on' => 'تاریخ پذیرش',
         ];
     }

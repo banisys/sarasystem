@@ -20,7 +20,7 @@ enum LoginMobileSource: string implements HasLabel
     public function getLabel(): string
     {
         return match ($this) {
-            self::Learner => 'موبایل خود '.config('sarasystem.learner_label'),
+            self::Learner => 'موبایل خود '.config('madreseyeto.learner_label'),
             self::Father => 'موبایل پدر',
             self::Mother => 'موبایل مادر',
         };

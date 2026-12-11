@@ -139,7 +139,7 @@ class ProgramTenantsTest extends TestCase
             app(AdmitStudent::class)->admit($applicant, $actor, ['tenant_id' => $this->east->id, 'enrolled_at' => '2026-10-30']);
             $this->fail('Admission to an unavailable tenant must be refused.');
         } catch (WorkflowActionDenied $exception) {
-            $this->assertSame('این برنامه در '.config('sarasystem.tenant_label').' انتخاب‌شده ارائه نمی‌شود.', $exception->getMessage());
+            $this->assertSame('این برنامه در '.config('madreseyeto.tenant_label').' انتخاب‌شده ارائه نمی‌شود.', $exception->getMessage());
         }
 
         $this->assertSame(0, Student::withoutTenantScope()->count());

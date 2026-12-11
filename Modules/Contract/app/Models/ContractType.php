@@ -95,7 +95,7 @@ class ContractType extends Model
             'contract_title' => 'عنوان قرارداد',
             'contract_number' => 'شماره قرارداد',
             'issued_on' => 'تاریخ صدور',
-            'tenant_name' => 'نام '.config('sarasystem.tenant_label'),
+            'tenant_name' => 'نام '.config('madreseyeto.tenant_label'),
             'starts_on' => 'تاریخ شروع',
             'ends_on' => 'تاریخ پایان',
             'amount' => 'مبلغ (ریال)',

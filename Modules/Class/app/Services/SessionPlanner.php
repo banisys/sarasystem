@@ -586,7 +586,7 @@ class SessionPlanner
             $tenant = Tenant::query()->findOrFail($session->tenant_id);
 
             if (User::query()->inTenant($tenant)->whereKey($substituteIds)->count() !== $substituteIds->count()) {
-                throw new ClassException('مدرس جایگزین باید عضو همین '.config('sarasystem.tenant_label').' باشد.');
+                throw new ClassException('مدرس جایگزین باید عضو همین '.config('madreseyeto.tenant_label').' باشد.');
             }
         }
 

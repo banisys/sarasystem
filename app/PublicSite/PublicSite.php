@@ -130,7 +130,7 @@ class PublicSite
 
         return [
             'settings' => $settings,
-            'tenant_label' => config('sarasystem.tenant_plural_label'),
+            'tenant_label' => config('madreseyeto.tenant_plural_label'),
             'tenants' => count($tenants) > 1 ? $tenants : [],
         ];
     }

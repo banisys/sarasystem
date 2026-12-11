@@ -21,7 +21,7 @@ class PageForm
     {
         $details = [
             Select::make('tenant_id')
-                ->label(config('sarasystem.tenant_label'))
+                ->label(config('madreseyeto.tenant_label'))
                 ->options(fn (?Page $record): array => $record
                     ? [$record->tenant_id => $record->tenant->name]
                     : PageResource::creatableTenantOptions())
@@ -82,7 +82,7 @@ class PageForm
         $tenant = $tenantId ? Tenant::find($tenantId) : null;
 
         if ($tenant === null) {
-            return 'مثلاً /about-us؛ آدرس «/» صفحه‌ی خانه‌ی '.config('sarasystem.tenant_label').' می‌شود.';
+            return 'مثلاً /about-us؛ آدرس «/» صفحه‌ی خانه‌ی '.config('madreseyeto.tenant_label').' می‌شود.';
         }
 
         return 'آدرس نهایی: '.PublicSite::url($tenant, Page::normalizePath($path)).' — «/» صفحه‌ی خانه می‌شود.';

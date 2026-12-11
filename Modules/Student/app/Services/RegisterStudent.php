@@ -36,7 +36,7 @@ class RegisterStudent
             $roles = $this->roles($actor, $tenant, $enrollment['role_ids'] ?? []);
             $nationalCode = Identifiers::toLatinDigits(trim($person['national_code']));
             $user = User::query()->where('national_code', $nationalCode)->first();
-            $learnerLabel = config('sarasystem.learner_label');
+            $learnerLabel = config('madreseyeto.learner_label');
             $studentCode = $enrollment['student_code'] ?? null;
 
             if ($user !== null) {

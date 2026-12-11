@@ -30,7 +30,7 @@ class HolidaysTable
                 TextColumn::make('scope')
                     ->label('برای')
                     ->badge()
-                    ->state(fn (Holiday $record): string => $record->isOrganizationWide() ? 'کل سازمان' : 'این '.config('sarasystem.tenant_label'))
+                    ->state(fn (Holiday $record): string => $record->isOrganizationWide() ? 'کل سازمان' : 'این '.config('madreseyeto.tenant_label'))
                     ->color(fn (Holiday $record): string => $record->isOrganizationWide() ? 'info' : 'gray'),
             ])
             ->filters([

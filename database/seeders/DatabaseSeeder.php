@@ -27,7 +27,10 @@ class DatabaseSeeder extends Seeder
         // Global role whose holders are installation-wide super admins (ADR 0007).
         Role::findOrCreate(Role::SUPER_ADMIN, 'web')->fill(['label' => 'مدیر کل سیستم'])->save();
 
-        $headOffice = Tenant::firstOrCreate(['slug' => 'head-office'], ['name' => 'ستاد']);
+        $headOffice = Tenant::firstOrCreate(['slug' => 'head-office'], [
+            'name' => 'ستاد',
+            'display_name' => config('app.name'),
+        ]);
 
         // Its home page is the site root until another tenant is made primary (ADR 0009).
         if (Tenant::primary() === null) {
@@ -39,7 +42,7 @@ class DatabaseSeeder extends Seeder
 
         if (app()->isLocal()) {
             $superAdmin = User::firstOrCreate(
-                ['email' => 'admin@sarasystem.test'],
+                ['email' => 'admin@madreseyeto.test'],
                 ['name' => 'Super Admin', 'password' => 'password'],
             );
 

@@ -27,7 +27,7 @@ class DefaultClassRoles
 
         // tenant_id set here: seeders run without model events (BelongsToTenant).
         $roles = [
-            ['title' => config('sarasystem.learner_label'), 'is_attendee' => true, 'allowed_role_ids' => $roleId(DefaultRoles::LEARNER)],
+            ['title' => config('madreseyeto.learner_label'), 'is_attendee' => true, 'allowed_role_ids' => $roleId(DefaultRoles::LEARNER)],
             ['title' => 'مدرس', 'takes_attendance' => true, 'records_content' => true, 'allowed_role_ids' => $roleId(DefaultRoles::INSTRUCTOR)],
             ['title' => 'ناظر', 'takes_attendance' => true, 'allowed_role_ids' => []],
             ['title' => 'پشتیبان', 'allowed_role_ids' => []],

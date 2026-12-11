@@ -30,7 +30,7 @@ class QuickCreateStudentAction
 {
     public static function make(): CreateAction
     {
-        $title = config('sarasystem.learner_quick_registration_label') ?: 'ثبت سریع '.config('sarasystem.learner_label');
+        $title = config('madreseyeto.learner_quick_registration_label') ?: 'ثبت سریع '.config('madreseyeto.learner_label');
 
         return CreateAction::make('quickCreate')
             ->label($title)
@@ -107,7 +107,7 @@ class QuickCreateStudentAction
                 ->columns(['@md' => 2])
                 ->schema([
                     TextInput::make('student_code')
-                        ->label('کد '.config('sarasystem.learner_label'))
+                        ->label('کد '.config('madreseyeto.learner_label'))
                         ->maxLength(20)
                         ->rule(Rule::unique(Student::class, 'student_code')),
                     DatePicker::make('enrolled_at')
@@ -117,7 +117,7 @@ class QuickCreateStudentAction
                         ->required(),
                 ]),
             Select::make('role_ids')
-                ->label('نقش‌ها در این '.config('sarasystem.tenant_label'))
+                ->label('نقش‌ها در این '.config('madreseyeto.tenant_label'))
                 ->options(fn (): array => LearnerRegistrationRoles::assignable(auth()->user(), Tenant::current())->mapWithKeys(fn (Role $role): array => [$role->getKey() => $role->display_name])->all())
                 ->default(fn (): array => LearnerRegistrationRoles::defaultIds(LearnerRegistrationRoles::assignable(auth()->user(), Tenant::current())))
                 ->multiple()

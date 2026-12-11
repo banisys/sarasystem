@@ -144,8 +144,8 @@ class ClassSampleGenerator
     public function generate(array $options, User $owner): SampleBatch
     {
         $options = array_replace(self::defaults(), array_filter($options, fn (mixed $value): bool => $value !== null && $value !== ''));
-        $tenant = Tenant::query()->find($options['tenant_id']) ?? throw new ClassException(config('sarasystem.tenant_label').' را انتخاب کنید.');
-        $primary = Tenant::primary() ?? throw new ClassException('هنوز '.config('sarasystem.tenant_label').' اصلی تعیین نشده است.');
+        $tenant = Tenant::query()->find($options['tenant_id']) ?? throw new ClassException(config('madreseyeto.tenant_label').' را انتخاب کنید.');
+        $primary = Tenant::primary() ?? throw new ClassException('هنوز '.config('madreseyeto.tenant_label').' اصلی تعیین نشده است.');
 
         if (array_sum(array_map('intval', $options['members'])) === 0) {
             throw new ClassException('دست‌کم برای یک نقش کلاس تعداد بگذارید.');

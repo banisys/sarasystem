@@ -1,7 +1,7 @@
 # 0219 — Madreseyeto and the SaraSystem demo
 
 - **Date:** 2026-12-10
-- **Status:** accepted
+- **Status:** accepted. [ADR 0220](0220-madreseyeto-platform-name.md) later renamed the platform. This decision retains the names in use when it was written.
 
 ## Context
 
@@ -14,7 +14,7 @@ School administrators need a Persian public site to learn about SaraSystem and r
 
 ## Decision
 
-Use two applications. Madreseyeto («مدرسه‌یتو») lives in the sibling checkout `../madreseyeto`. It started from SaraSystem's Laravel core and Site module and uses its own database, admin panel, and storage. Its intended domain is `madreseyeto.ir`. It describes SaraSystem's features and collects demo requests.
+Use two applications. Madreseyeto («مدرسهٔ تو») lives in the sibling checkout `../madreseyeto`. It started from SaraSystem's Laravel core and Site module and uses its own database, admin panel, and storage. Its intended domain is `madreseyeto.ir`. It describes SaraSystem's features and collects demo requests.
 
 The intended `demo.madreseyeto.ir` installation runs SaraSystem with its operational modules, a separate database, and fictional demo data. Demo requests and editorial content belong to Madreseyeto.
 

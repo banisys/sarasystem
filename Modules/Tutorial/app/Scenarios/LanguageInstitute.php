@@ -88,7 +88,7 @@ class LanguageInstitute extends Scenario
 
     public function description(): string
     {
-        return 'یک '.config('sarasystem.tenant_label').'، ثبت کارمند (کارشناس ثبت‌نام) با ثبت سریع، ثبت کارمند (مدرس) از راه فرایند درخواست همکاری؛ ثبت یک '.config('sarasystem.learner_label').' با فرایند پیش‌ثبت‌نام و پذیرش، و تشکیل اولین کلاس تا حضور و غیاب جلسه‌ی اول.';
+        return 'یک '.config('madreseyeto.tenant_label').'، ثبت کارمند (کارشناس ثبت‌نام) با ثبت سریع، ثبت کارمند (مدرس) از راه فرایند درخواست همکاری؛ ثبت یک '.config('madreseyeto.learner_label').' با فرایند پیش‌ثبت‌نام و پذیرش، و تشکیل اولین کلاس تا حضور و غیاب جلسه‌ی اول.';
     }
 
     public function requiredModules(): array
@@ -98,9 +98,9 @@ class LanguageInstitute extends Scenario
 
     public function chapters(): array
     {
-        $tenant = config('sarasystem.tenant_label');
-        $tenants = config('sarasystem.tenant_plural_label');
-        $learner = config('sarasystem.learner_label');
+        $tenant = config('madreseyeto.tenant_label');
+        $tenants = config('madreseyeto.tenant_plural_label');
+        $learner = config('madreseyeto.learner_label');
         $primary = Tenant::primary()?->name ?? 'ستاد';
 
         return [

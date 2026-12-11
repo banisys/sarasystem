@@ -44,7 +44,7 @@ class ClassSampleForm
                 ->columns(3)
                 ->schema(array_values(array_filter([
                     Select::make('tenant_id')
-                        ->label(config('sarasystem.tenant_label'))
+                        ->label(config('madreseyeto.tenant_label'))
                         ->options(fn (): array => Tenant::query()->active()->orderBy('name')->pluck('name', 'id')->all())
                         ->required(),
                     TextInput::make('title')
@@ -109,7 +109,7 @@ class ClassSampleForm
             Tab::make('اعضا')
                 ->columns(3)
                 ->schema([
-                    Text::make('برای هر نفر یک حساب تازه با نقش لازم در '.config('sarasystem.tenant_label').' ساخته می‌شود (بدون موبایل، پس پیامکی برایشان نمی‌رود). تعدادها برای هر کلاس است.')
+                    Text::make('برای هر نفر یک حساب تازه با نقش لازم در '.config('madreseyeto.tenant_label').' ساخته می‌شود (بدون موبایل، پس پیامکی برایشان نمی‌رود). تعدادها برای هر کلاس است.')
                         ->columnSpanFull(),
                     ...ClassRole::definedRoles()->get()->map(fn (ClassRole $role): TextInput => TextInput::make('members.'.$role->getKey())
                         ->label($role->title)
@@ -119,7 +119,7 @@ class ClassSampleForm
                         ->placeholder('0'))
                         ->all(),
                     TextInput::make('guardians')
-                        ->label('ولی برای هر '.config('sarasystem.learner_label'))
+                        ->label('ولی برای هر '.config('madreseyeto.learner_label'))
                         ->helperText('۱: پدر، ۲: پدر و مادر')
                         ->integer()
                         ->minValue(0)

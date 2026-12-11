@@ -16,7 +16,7 @@ class MenuForm
             ->components([
                 ...($schema->getOperation() === 'create' ? [
                     Select::make('tenant_id')
-                        ->label(config('sarasystem.tenant_label'))
+                        ->label(config('madreseyeto.tenant_label'))
                         ->options(self::creatableTenantOptions(...))
                         ->default(function (): ?int {
                             $options = self::creatableTenantOptions();

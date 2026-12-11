@@ -34,7 +34,7 @@ class StudentImporter extends Importer
             self::column('name', 'نام و نام خانوادگی', 'مریم نوری')->requiredMapping()->rules(['required', 'string', 'max:255']),
             self::column('national_code', 'کد ملی یا کد اتباع', self::SAMPLE_IDENTIFIER)->requiredMapping()->rules(['required', new LearnerIdentifier]),
             self::column('mobile', 'موبایل ورود', '09121234567')->requiredMapping()->rules(['required', new IranianMobile]),
-            self::column('student_code', 'کد '.config('sarasystem.learner_label'), 'L-100')->rules(['nullable', 'string', 'max:20']),
+            self::column('student_code', 'کد '.config('madreseyeto.learner_label'), 'L-100')->rules(['nullable', 'string', 'max:20']),
             self::column('enrolled_at', 'تاریخ ثبت‌نام', '1404/07/01')->rules(['nullable', new JalaliDate]),
             self::column('roles', 'نقش‌ها')->rules(['nullable', 'string']),
         ];
@@ -61,7 +61,7 @@ class StudentImporter extends Importer
 
         if (! $actor instanceof User || $tenant === null || ! $actor->canAccessTenant($tenant)
             || ! $tenant->execute(fn (): bool => $actor->unsetRelation('roles')->unsetRelation('permissions')->can('create', Student::class))) {
-            throw new RowImportFailedException('اجازه‌ی ثبت فراگیر در این '.config('sarasystem.tenant_label').' را ندارید.');
+            throw new RowImportFailedException('اجازه‌ی ثبت فراگیر در این '.config('madreseyeto.tenant_label').' را ندارید.');
         }
 
         $roles = $this->resolveRoleIds($actor, $tenant, $this->data['roles'] ?? null);
@@ -85,12 +85,12 @@ class StudentImporter extends Importer
 
     public static function getCompletedNotificationTitle(Import $import): string
     {
-        return 'ورود '.config('sarasystem.learner_plural_label').' از فایل تمام شد';
+        return 'ورود '.config('madreseyeto.learner_plural_label').' از فایل تمام شد';
     }
 
     public static function getCompletedNotificationBody(Import $import): string
     {
-        $body = Number::format($import->successful_rows).' '.config('sarasystem.learner_label').' ثبت شد.';
+        $body = Number::format($import->successful_rows).' '.config('madreseyeto.learner_label').' ثبت شد.';
 
         if ($failed = $import->getFailedRowsCount()) {
             $body .= ' '.Number::format($failed).' ردیف ثبت نشد. فایل این ردیف‌ها را با علت خطا دریافت کنید.';

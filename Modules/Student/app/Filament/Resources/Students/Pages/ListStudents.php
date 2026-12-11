@@ -25,7 +25,7 @@ class ListStudents extends ListRecords
                 ->label('ورود از فایل')
                 ->icon(Heroicon::OutlinedArrowUpTray)
                 ->color('gray')
-                ->modalHeading('ورود '.config('sarasystem.learner_plural_label').' از فایل')
+                ->modalHeading('ورود '.config('madreseyeto.learner_plural_label').' از فایل')
                 ->authorize(fn (): bool => StudentResource::canCreate())
                 ->registerModalActions([
                     Action::make('downloadTemplate')
@@ -36,7 +36,7 @@ class ListStudents extends ListRecords
                         ->action(fn (): StreamedResponse => StudentImportTemplate::download(auth()->user(), Tenant::current())),
                 ])
                 ->modalDescription(fn (SpreadsheetImportAction $action): HtmlString => new HtmlString(
-                    e('فایل نمونه را دریافت کنید، ردیف نمونه را با اطلاعات فراگیران جایگزین کنید و فایل را بارگذاری کنید. هر ردیف در '.config('sarasystem.tenant_label').' فعلی ثبت می‌شود.')
+                    e('فایل نمونه را دریافت کنید، ردیف نمونه را با اطلاعات فراگیران جایگزین کنید و فایل را بارگذاری کنید. هر ردیف در '.config('madreseyeto.tenant_label').' فعلی ثبت می‌شود.')
                     .'<div class="mt-2">'.$action->getModalAction('downloadTemplate')->toHtml().'</div>'
                 ))
                 ->importer(StudentImporter::class)

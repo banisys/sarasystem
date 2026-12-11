@@ -1,4 +1,4 @@
-<template data-nav-pin-storage="sarasystem:admin:sidebar-pins:{{ filament()->auth()->id() }}">
+<template data-nav-pin-storage="madreseyeto:admin:sidebar-pins:{{ filament()->auth()->id() }}">
     <button type="button" class="sara-nav-pin">
         <x-sara-pushpin aria-hidden="true" />
     </button>
@@ -14,7 +14,7 @@
             if (sessionPins.has(key)) return sessionPins.get(key);
 
             try {
-                const pins = JSON.parse(localStorage.getItem(key));
+                const pins = JSON.parse(localStorage.getItem(key) ?? localStorage.getItem(key.replace('madreseyeto:', 'sarasystem:')));
                 return Array.isArray(pins) ? pins : [];
             } catch {
                 return [];

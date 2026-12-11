@@ -80,7 +80,7 @@ class HumanResources extends Scenario
 
     public function description(): string
     {
-        return 'پرونده‌ی یک کارمند از درخواست همکاری تا تمدید قرارداد: فرایند استخدام بین ستاد و '.config('sarasystem.tenant_label').' با ویرایش و برگشت، مدارک تاریخ‌دار، نوع قرارداد با فیلدهای خودش، امضای الکترونیکی و کاغذی، الحاقیه، تمدید، قرارداد رو به پایان و لغو.';
+        return 'پرونده‌ی یک کارمند از درخواست همکاری تا تمدید قرارداد: فرایند استخدام بین ستاد و '.config('madreseyeto.tenant_label').' با ویرایش و برگشت، مدارک تاریخ‌دار، نوع قرارداد با فیلدهای خودش، امضای الکترونیکی و کاغذی، الحاقیه، تمدید، قرارداد رو به پایان و لغو.';
     }
 
     public function requiredModules(): array
@@ -90,8 +90,8 @@ class HumanResources extends Scenario
 
     public function chapters(): array
     {
-        $tenant = config('sarasystem.tenant_label');
-        $tenants = config('sarasystem.tenant_plural_label');
+        $tenant = config('madreseyeto.tenant_label');
+        $tenants = config('madreseyeto.tenant_plural_label');
         $primary = Tenant::primary()?->name ?? 'ستاد';
         $manager = 'مدیر '.$tenant;
         $myCartable = fn (): string => WorkflowCaseResource::getUrl('index', panel: 'admin', tenant: Tenant::primary());
@@ -313,7 +313,7 @@ class HumanResources extends Scenario
             'پرونده‌ی کارمند' => [
                 Mission::make('health-certificate', 'مدرک تاریخ‌دار')
                     ->steps([
-                        ...(self::enabled('Campus') ? ['اختیاری: در «کارکنان → کارمندان» دکمه‌ی «هرم قدرت» را بزنید: کارکنان این '.config('sarasystem.tenant_label').' هر کدام یک آدمک با نام خودش هستند و بر پایه‌ی مجوزهایشان در طبقه‌ها چیده شده‌اند؛ با کلیک روی هر آدمک جزئیات او را ببینید.'] : []),
+                        ...(self::enabled('Campus') ? ['اختیاری: در «کارکنان → کارمندان» دکمه‌ی «هرم قدرت» را بزنید: کارکنان این '.config('madreseyeto.tenant_label').' هر کدام یک آدمک با نام خودش هستند و بر پایه‌ی مجوزهایشان در طبقه‌ها چیده شده‌اند؛ با کلیک روی هر آدمک جزئیات او را ببینید.'] : []),
                         "{$tenant} را «شعبه مرکزی» کنید؛ در «کارکنان → کارمندان» ردیف لیلا را «مشاهده» کنید.",
                         'در زبانه‌ی «مدارک» «بارگذاری مدرک» را بزنید: «گواهی سلامت» با تاریخ انقضای یک ماه بعد؛ بعد آن را تأیید کنید.',
                         'فهرست «مدارک → مدارک» فیلتر انقضا دارد و مدرک نزدیک به انقضا را نشان می‌دهد.',

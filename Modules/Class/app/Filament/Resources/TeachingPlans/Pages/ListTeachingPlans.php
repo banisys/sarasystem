@@ -30,7 +30,7 @@ class ListTeachingPlans extends ListRecords
 
     protected function defaultPageHelp(): string
     {
-        $tenant = config('sarasystem.tenant_label');
+        $tenant = config('madreseyeto.tenant_label');
         $curriculumHelp = app()->bound(TeachingPlanCurriculum::class)
             ? "\nاگر طرح درس مطابق برنامهٔ درسی رسمی است، گزینهٔ «درس رسمی مدارس» را روشن کنید. دورهٔ تحصیلی و پایه را انتخاب کنید. اگر پایه رشته دارد، رشته را هم انتخاب کنید تا فقط درس‌های ثبت‌شده برای همان پایه و رشته نمایش داده شوند.\n"
             : '';

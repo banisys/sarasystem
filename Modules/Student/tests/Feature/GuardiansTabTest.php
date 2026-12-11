@@ -84,12 +84,12 @@ class GuardiansTabTest extends TestCase
         $action = TestAction::make('loginMobile')->table($this->learner);
         $this->get(StudentResource::getUrl('index', tenant: $this->west))
             ->assertOk()
-            ->assertSee('موبایل ورود '.config('sarasystem.learner_label'));
+            ->assertSee('موبایل ورود '.config('madreseyeto.learner_label'));
         $this->get(StudentResource::getUrl('viewRelation', [
             'record' => $this->learner, 'relationship' => 'guardianships',
         ], tenant: $this->west))
             ->assertOk()
-            ->assertDontSee('موبایل ورود '.config('sarasystem.learner_label'));
+            ->assertDontSee('موبایل ورود '.config('madreseyeto.learner_label'));
 
         $learners = Livewire::test(ListStudents::class)
             ->callAction($action, data: ['source' => (string) $link->id])

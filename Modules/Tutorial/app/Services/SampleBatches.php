@@ -46,7 +46,7 @@ class SampleBatches
             ClassSession::class => 'جلسه',
             Attendance::class => 'حضور و غیاب',
             HomeworkSubmission::class => 'تکلیف تحویل‌شده',
-            'Modules\\Student\\Models\\Student' => config('sarasystem.learner_label'),
+            'Modules\\Student\\Models\\Student' => config('madreseyeto.learner_label'),
             'Modules\\Employee\\Models\\Employee' => 'کارمند',
             'Modules\\School\\Models\\Enrollment' => 'پرونده‌ی تحصیلی',
             'Modules\\School\\Models\\ClassroomGrade' => 'پایه‌ی کلاس',

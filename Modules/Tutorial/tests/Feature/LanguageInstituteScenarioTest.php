@@ -251,14 +251,14 @@ class LanguageInstituteScenarioTest extends TestCase
         $run = TutorialRun::query()->where('user_id', $this->owner->id)->sole();
         $this->assertSame($run->id, session(TutorialMode::SESSION_KEY));
 
-        Livewire::test(TutorialBar::class)->assertSee('ساخت '.config('sarasystem.tenant_label'));
+        Livewire::test(TutorialBar::class)->assertSee('ساخت '.config('madreseyeto.tenant_label'));
 
         $branch = Tenant::factory()->create();
         $this->assertTrue($run->made(Tenant::class)->whereKey($branch->id)->exists());
 
         Livewire::test(StepByStepTutorial::class)->call('pause');
         $this->assertFalse(session()->has(TutorialMode::SESSION_KEY));
-        Livewire::test(TutorialBar::class)->assertDontSee('ساخت '.config('sarasystem.tenant_label'));
+        Livewire::test(TutorialBar::class)->assertDontSee('ساخت '.config('madreseyeto.tenant_label'));
 
         Livewire::test(StepByStepTutorial::class)->call('resume')->callAction('reset')->assertNotified('آموزش از اول');
 

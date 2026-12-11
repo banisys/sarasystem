@@ -1,6 +1,6 @@
 # Legacy LMS (reference project)
 
-SaraSystem is a redesign of the existing **LMS** project. LMS always lives at:
+Madreseyeto is a redesign of the existing **LMS** project. LMS always lives at:
 
 ```
 /home/ali/Projects/LMS      (sibling of this repo: ../LMS)
@@ -24,7 +24,7 @@ Use it as the reference for existing behaviour, data model and business rules. *
 
 ## Key architectural concepts in LMS
 
-- The users list's all-instances search toggle was ported to SaraSystem's [users table](../app/Filament/Resources/Users/Tables/UsersTable.php) for the primary tenant ([ADR 0130](decisions/0130-primary-tenant-user-search.md)).
+- The users list's all-instances search toggle was ported to Madreseyeto's [users table](../app/Filament/Resources/Users/Tables/UsersTable.php) for the primary tenant ([ADR 0130](decisions/0130-primary-tenant-user-search.md)).
 - **Instance (multi-tenant):** the `instances` table holds about 34 instances. Each school branch is an instance (`marzdaran1`, `resalat3`, `hafez1`, `saadatabad2`, `tizhoshan`, `saratech`, …). There are also system instances (`www`, `cpadmin`, `api`, `admin`) and dead ones (`kish`, `turkey`, `dubai`, `tourism`, …). Most tables carry an `instance_id`.
 - **Instance detection:** the `getInstanceObject` singleton detects the instance from the request (`Core\Http\Middleware\Loader`, `App\Http\Middleware\RefreshInstanceContext`). Admins switch instance, year and school from the topbar switchers. Data is then scoped by the current instance and the current academic year.
 - **Access:** `BridgeHelper::getAccess()` checks roles (`roles`, `user_roles`), permissions (`permissions`, `role_permissions`) and per-record `model_permissions`. Admins can work only in instances they are allowed (`getAdminInstancesId()`).
@@ -86,10 +86,10 @@ These tables or roles come from cafeerent or other abandoned features and are em
 
 ## Porting status
 
-The Filament rich editor’s HTML source dialog and text direction tools are available across SaraSystem’s admin editors ([ADR 0149](decisions/0149-admin-rich-editor-tools.md)).
+The Filament rich editor’s HTML source dialog and text direction tools are available across Madreseyeto’s admin editors ([ADR 0149](decisions/0149-admin-rich-editor-tools.md)).
 Code is never copied directly; see [conventions.md → Porting from LMS](conventions.md#porting-from-lms).
 
-| LMS part | Status | Lives in SaraSystem at |
+| LMS part | Status | Lives in Madreseyeto at |
 |---|---|---|
 | Admin sidebar group icons and item bullets | ported 2026-11-20 ([ADR 0113](decisions/0113-admin-navigation-group-icons.md)) | `app/Providers/Filament/AdminPanelProvider.php`, `resources/css/filament/admin/theme.css` |
 | Admin panel UI (font Shabnam, theme + glass dark mode, colors, initials avatar, sidebar menu search, table top scrollbar, persisted filters, panel-wide table/field defaults) | ported 2026-10-23 | `app/Providers/Filament/AdminPanelProvider.php`, `resources/css/filament/admin/`, `resources/views/filament/admin/`, `app/Filament/Support/InitialsAvatarProvider.php` |
@@ -99,8 +99,8 @@ Code is never copied directly; see [conventions.md → Porting from LMS](convent
 | Homepage feature cards below the hero | adapted 2026-12-03 ([ADR 0011](decisions/0011-site-widgets.md)): editable heading and ordered cards with icons, colors, descriptions and links | `Modules/Site/app/Widgets/FeatureCardsWidget.php`, `Modules/Site/resources/js/Widgets/FeatureCards.vue` |
 | Core menus (`/cpadmin/core/menu`: root menus + item tree, `MenuBlock`) | ported 2026-10-23, redesigned ([ADR 0012](decisions/0012-site-menus.md)): menus made in a tenant's panel, one chosen per tenant in the tenants list and shown in the site header (no menu block); desktop dropdowns, nested flyouts and a mobile accordion adapted from the LMS main-version header on 2026-12-03; link types page / url / none; no languages, icons/images or route links | `Modules/Site` (`Menu`, `MenuItem`, `TenantMenu`, `Filament/Resources/SiteMenus`, `Filament/Actions/ChooseTenantMenuAction`), `resources/js/Components/Public/NavMenu.vue` |
 | Course: catalog, categories, sections, lessons, teachers, manual and free enrollment, progress and lesson exams | Redesigned 2026-11-24 ([ADR 0135](decisions/0135-self-paced-courses.md)). An installation-wide catalog and existing user accounts replace Academy and Teacher profiles ([ADR 0145](decisions/0145-global-course-module.md)). Learner files are private. Course categories use the question category tree layout with the legacy form fields, ordering and activation ([ADR 0136](decisions/0136-course-category-trees.md)). Course uses the existing exam context when Exam is enabled. See the ADR for deferred features and the data import boundary. | `Modules/Course` |
-| Course creation form | Ported 2026-11-25 ([ADR 0139](decisions/0139-course-admin-form.md)). The four sections use SaraSystem categories and instructor assignments. Audience gender and short description are omitted. | `Modules/Course/app/Filament/Resources/Courses/Schemas/CourseForm.php` |
-| Course sections and activities actions | Ported 2026-11-25. The row actions open dedicated pages for the selected course’s sections and lessons using the existing SaraSystem editors. The lesson form accepts a mix of content and an exam code ([ADR 0155](decisions/0155-course-lesson-content-and-exam-code.md)). | `Modules/Course/app/Filament/Resources/Courses/Pages/ManageCourseSections.php`, `Modules/Course/app/Filament/Resources/Courses/Pages/ManageCourseLessons.php` |
+| Course creation form | Ported 2026-11-25 ([ADR 0139](decisions/0139-course-admin-form.md)). The four sections use Madreseyeto categories and instructor assignments. Audience gender and short description are omitted. | `Modules/Course/app/Filament/Resources/Courses/Schemas/CourseForm.php` |
+| Course sections and activities actions | Ported 2026-11-25. The row actions open dedicated pages for the selected course’s sections and lessons using the existing Madreseyeto editors. The lesson form accepts a mix of content and an exam code ([ADR 0155](decisions/0155-course-lesson-content-and-exam-code.md)). | `Modules/Course/app/Filament/Resources/Courses/Pages/ManageCourseSections.php`, `Modules/Course/app/Filament/Resources/Courses/Pages/ManageCourseLessons.php` |
 | Course teacher admin directory | Redesigned 2026-11-24 ([ADR 0137](decisions/0137-course-teacher-profiles.md)). One profile per existing account, with legacy teaching fields and the count of course assignments. | `Modules/Course/app/Filament/Resources/CourseTeachers` |
 | Course enrollment methods admin page | Redesigned 2026-11-24 ([ADR 0138](decisions/0138-course-enrollment-methods.md)). Installation-wide names and availability for manual and free enrollment. | `Modules/Course/app/Filament/Pages/CourseEnrollmentMethods.php` |
 | Course participants action | Ported 2026-11-25 ([ADR 0144](decisions/0144-course-participants-page.md)). Opens the selected course's enrollment editor to list participants, enroll existing accounts, set access dates and revoke access. | `Modules/Course/app/Filament/Resources/Courses/Pages/ManageCourseParticipants.php` |
@@ -127,7 +127,7 @@ Code is never copied directly; see [conventions.md → Porting from LMS](convent
 - Model → table: `grep -rn "protected \$table" ../LMS/Modules/<Module>`
 - Don't read or copy `../LMS/.env`, `pass.txt` or credentials into this repo.
 
-## Mapping to SaraSystem domains
+## Mapping to Madreseyeto domains
 | Domain | LMS sources |
 |---|---|
 | SIS (students) | School (students, classes, grades, years, report cards, scores, attendance), User (parents), Contract (student contracts), Document |

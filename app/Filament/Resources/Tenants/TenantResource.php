@@ -101,12 +101,12 @@ class TenantResource extends Resource
 
     public static function getModelLabel(): string
     {
-        return config('sarasystem.tenant_label');
+        return config('madreseyeto.tenant_label');
     }
 
     public static function getPluralModelLabel(): string
     {
-        return config('sarasystem.tenant_plural_label');
+        return config('madreseyeto.tenant_plural_label');
     }
 
     public static function form(Schema $schema): Schema

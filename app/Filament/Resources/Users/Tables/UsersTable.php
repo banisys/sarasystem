@@ -56,12 +56,12 @@ class UsersTable
                         ? RoleResource::getUrl('edit', ['record' => $relatedRecord])
                         : null),
                 TextColumn::make('tenant_names')
-                    ->label(config('sarasystem.tenant_plural_label'))
+                    ->label(config('madreseyeto.tenant_plural_label'))
                     ->state(fn (User $record): array => $record->tenants->sortBy('name')->pluck('name')->all())
                     ->listWithLineBreaks()
                     ->wrap(),
                 TextColumn::make('tenants_count')
-                    ->label('تعداد '.config('sarasystem.tenant_plural_label'))
+                    ->label('تعداد '.config('madreseyeto.tenant_plural_label'))
                     ->numeric()
                     ->sortable()
                     ->alignCenter()
@@ -103,7 +103,7 @@ class UsersTable
                 // Deleting is done here, not on the edit page (ADR 0006).
                 DeleteAction::make()
                     ->label('حذف حساب')
-                    ->modalDescription('حساب کاربری از سامانه و از همه‌ی '.config('sarasystem.tenant_plural_label').' حذف می‌شود. برای برداشتن فقط از این '.config('sarasystem.tenant_label').' «حذف از '.config('sarasystem.tenant_label').'» را بزنید.')
+                    ->modalDescription('حساب کاربری از سامانه و از همه‌ی '.config('madreseyeto.tenant_plural_label').' حذف می‌شود. برای برداشتن فقط از این '.config('madreseyeto.tenant_label').' «حذف از '.config('madreseyeto.tenant_label').'» را بزنید.')
                     ->authorize(static::canDeleteAccount(...)),
             ]);
     }
@@ -221,16 +221,16 @@ class UsersTable
     public static function removeFromTenantAction(): Action
     {
         return Action::make('removeFromTenant')
-            ->label('حذف از '.config('sarasystem.tenant_label'))
+            ->label('حذف از '.config('madreseyeto.tenant_label'))
             ->icon(Heroicon::OutlinedUserMinus)
             ->color('danger')
             ->requiresConfirmation()
             ->modalDescription(fn (User $record): string => static::isCurrentTenantMember($record)
                 ? "همه‌ی نقش‌ها و دسترسی‌های مستقیم {$record->name} در «".Tenant::current()->name.'» گرفته می‌شود. حساب کاربر و عضویت او در جاهای دیگر باقی می‌ماند.'
-                : "همه‌ی نقش‌ها و دسترسی‌های مستقیم {$record->name} در ".config('sarasystem.tenant_label').' انتخاب‌شده گرفته می‌شود. حساب کاربر و عضویت او در جاهای دیگر باقی می‌ماند.')
+                : "همه‌ی نقش‌ها و دسترسی‌های مستقیم {$record->name} در ".config('madreseyeto.tenant_label').' انتخاب‌شده گرفته می‌شود. حساب کاربر و عضویت او در جاهای دیگر باقی می‌ماند.')
             ->schema(fn (User $record): array => static::isCurrentTenantMember($record) ? [] : [
                 Select::make('tenant_id')
-                    ->label(config('sarasystem.tenant_label'))
+                    ->label(config('madreseyeto.tenant_label'))
                     ->options(fn (): array => static::manageableTenants($record)->pluck('name', 'id')->all())
                     ->required(),
             ])

@@ -30,7 +30,7 @@ class AllWorkflowCasesTable
                     ->formatStateUsing(fn (string $state): string => WorkflowSubjects::find($state)?->label() ?? $state)
                     ->toggledHiddenByDefault(),
                 TextColumn::make('tenant.name')
-                    ->label(config('sarasystem.tenant_label').' پرونده'),
+                    ->label(config('madreseyeto.tenant_label').' پرونده'),
                 TextColumn::make('workflow_name')
                     ->label('فرایند'),
                 TextColumn::make('status')

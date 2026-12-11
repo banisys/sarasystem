@@ -32,7 +32,7 @@ class EnrollmentForm
         return $schema
             ->components([
                 Select::make('user_id')
-                    ->label(config('sarasystem.learner_label'))
+                    ->label(config('madreseyeto.learner_label'))
                     ->searchable()
                     ->getSearchResultsUsing(fn (string $search): array => self::searchLearners($search))
                     ->getOptionLabelUsing(fn (mixed $value): ?string => User::query()->find($value)?->name)

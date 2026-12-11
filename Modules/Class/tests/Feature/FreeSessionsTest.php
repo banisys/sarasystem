@@ -77,7 +77,7 @@ class FreeSessionsTest extends TestCase
             ->mountAction('create')
             ->assertSchemaComponentExists('guest_ids', checkComponentUsing: fn (Select $field): bool => str_contains(
                 $field->getChildSchema(Select::BELOW_CONTENT_SCHEMA_KEY)->toHtmlString(),
-                'مهمان‌ها را فقط از میان کاربران سایر '.config('sarasystem.tenant_plural_label').' انتخاب کنید.',
+                'مهمان‌ها را فقط از میان کاربران سایر '.config('madreseyeto.tenant_plural_label').' انتخاب کنید.',
             ))
             ->setActionData($this->form())
             ->callMountedAction()
@@ -113,7 +113,7 @@ class FreeSessionsTest extends TestCase
         $this->grantRole($outsider, $this->east, 'member');
 
         $this->assertRefused('دست‌کم یک میزبان انتخاب کنید.', ['host_ids' => []]);
-        $this->assertRefused('افراد جلسه باید از کاربران همین '.config('sarasystem.tenant_label').' باشند.', ['participant_ids' => [$outsider->id]]);
+        $this->assertRefused('افراد جلسه باید از کاربران همین '.config('madreseyeto.tenant_label').' باشند.', ['participant_ids' => [$outsider->id]]);
     }
 
     public function test_only_users_exclusively_from_other_branches_can_be_added_as_guests(): void
@@ -126,7 +126,7 @@ class FreeSessionsTest extends TestCase
         $this->assertSame([$this->guest->id], array_keys($options));
         $this->assertStringEndsWith(' — '.$this->east->name, $options[$this->guest->id]);
 
-        $message = 'مهمان‌ها را فقط از میان کاربران سایر '.config('sarasystem.tenant_plural_label').' انتخاب کنید.';
+        $message = 'مهمان‌ها را فقط از میان کاربران سایر '.config('madreseyeto.tenant_plural_label').' انتخاب کنید.';
         foreach ([$this->participant, $dualMember, $noBranch] as $user) {
             $this->assertRefused($message, ['guest_ids' => [$user->id]]);
         }

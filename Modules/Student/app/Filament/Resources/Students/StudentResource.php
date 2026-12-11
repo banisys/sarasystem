@@ -19,7 +19,7 @@ use Modules\Student\Models\Student;
 
 /**
  * Learners of the current tenant (ADR 0018), called as the installation
- * says (`sarasystem.learner_label`: دانش‌آموز، دانشجو، هنرآموز، …). They
+ * says (`madreseyeto.learner_label`: دانش‌آموز، دانشجو، هنرآموز، …). They
  * are created by quick entry or admission workflows; membership is edited in a modal.
  * Row actions open their guardians (ADR 0027) and the related records other
  * modules register, such as contracts and documents.
@@ -39,17 +39,17 @@ class StudentResource extends Resource
 
     public static function getNavigationGroup(): ?string
     {
-        return config('sarasystem.learner_plural_label');
+        return config('madreseyeto.learner_plural_label');
     }
 
     public static function getModelLabel(): string
     {
-        return config('sarasystem.learner_label');
+        return config('madreseyeto.learner_label');
     }
 
     public static function getPluralModelLabel(): string
     {
-        return config('sarasystem.learner_plural_label');
+        return config('madreseyeto.learner_plural_label');
     }
 
     public static function form(Schema $schema): Schema

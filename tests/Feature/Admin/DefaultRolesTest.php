@@ -23,9 +23,9 @@ class DefaultRolesTest extends TestCase
 
         $roles = Role::query()->whereNull('tenant_id')->pluck('label', 'name');
         $this->assertSame('مدیر ستاد', $roles['org_admin']);
-        $this->assertSame('مدیر '.config('sarasystem.tenant_label'), $roles['tenant_manager']);
-        $this->assertSame(config('sarasystem.learner_label'), $roles['learner']);
-        $this->assertSame(config('sarasystem.guardian_role_label'), $roles[config('sarasystem.guardian_role')]);
+        $this->assertSame('مدیر '.config('madreseyeto.tenant_label'), $roles['tenant_manager']);
+        $this->assertSame(config('madreseyeto.learner_label'), $roles['learner']);
+        $this->assertSame(config('madreseyeto.guardian_role_label'), $roles[config('madreseyeto.guardian_role')]);
 
         foreach ([$first, $second] as $tenant) {
             $tenant->execute(function (): void {

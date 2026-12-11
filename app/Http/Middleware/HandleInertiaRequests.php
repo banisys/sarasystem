@@ -63,7 +63,7 @@ class HandleInertiaRequests extends Middleware
             'tenant' => [
                 'current' => fn () => $this->panelTenant($request)?->only('id', 'name', 'slug'),
                 'available' => fn () => $this->availableTenants($request),
-                'label' => config('sarasystem.tenant_label'),
+                'label' => config('madreseyeto.tenant_label'),
             ],
             // Module links for the user-panel side menu (UserPanel::navigationUsing()),
             // and the page the panel opens on when a module offers one (ADR 0069).

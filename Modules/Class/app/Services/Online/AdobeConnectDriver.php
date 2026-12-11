@@ -82,7 +82,7 @@ class AdobeConnectDriver implements OnlinePlatformDriver
      */
     public function login(OnlineServer $server, User $user): string
     {
-        $host = parse_url($server->baseUrl(), PHP_URL_HOST) ?: 'sarasystem.local';
+        $host = parse_url($server->baseUrl(), PHP_URL_HOST) ?: 'madreseyeto.local';
 
         return $server->setting('login_prefix', 'sara').$user->getKey().'@'.$host;
     }
@@ -109,7 +109,7 @@ class AdobeConnectDriver implements OnlinePlatformDriver
 
                 if ($room->external_id === null) {
                     $classroom = $room->classroom;
-                    $meeting = $this->makeMeeting($api, $room->server, $this->classTitle($classroom).' #'.$room->getKey(), 'سرا سیستم — کلاس '.$classroom->getKey());
+                    $meeting = $this->makeMeeting($api, $room->server, $this->classTitle($classroom).' #'.$room->getKey(), config('app.name').' — کلاس '.$classroom->getKey());
                     $room->update(['external_id' => $meeting['id'], 'url_path' => $meeting['path']]);
                 }
             });
@@ -140,7 +140,7 @@ class AdobeConnectDriver implements OnlinePlatformDriver
                 $api,
                 $room->server,
                 $this->classTitle($classroom).' — '.SessionCalendar::jalali($session->starts_at->toImmutable(), 'Y/m/d').' '.$session->starts_at->format('H:i').' #'.$session->getKey(),
-                'سرا سیستم — کلاس '.$classroom->getKey().'، جلسه '.$session->getKey(),
+                config('app.name').' — کلاس '.$classroom->getKey().'، جلسه '.$session->getKey(),
             );
 
             return ClassOnlineSessionMeeting::withoutTenantScope()->create([

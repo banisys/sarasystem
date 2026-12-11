@@ -109,8 +109,8 @@ class FreeSessions
             $ids = collect($data[$role->value.'_ids'] ?? [])->filter(fn ($id): bool => filled($id))->map(fn ($id): int => (int) $id)->unique();
             if ($ids->isNotEmpty() && $this->eligibleUsers($tenant, $role, $session)->whereKey($ids->all())->count() !== $ids->count()) {
                 throw new ClassException($role === SessionParticipantRole::Guest
-                    ? 'مهمان‌ها را فقط از میان کاربران سایر '.config('sarasystem.tenant_plural_label').' انتخاب کنید.'
-                    : 'افراد جلسه باید از کاربران همین '.config('sarasystem.tenant_label').' باشند.');
+                    ? 'مهمان‌ها را فقط از میان کاربران سایر '.config('madreseyeto.tenant_plural_label').' انتخاب کنید.'
+                    : 'افراد جلسه باید از کاربران همین '.config('madreseyeto.tenant_label').' باشند.');
             }
 
             foreach ($ids as $id) {

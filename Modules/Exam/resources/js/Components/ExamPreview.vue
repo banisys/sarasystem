@@ -80,7 +80,7 @@ function startDrag(event, index) {
     }
     dragged.value = index;
     event.dataTransfer.effectAllowed = 'move';
-    event.dataTransfer.setData('application/x-sarasystem-exam-question', String(index));
+    event.dataTransfer.setData('application/x-madreseyeto-exam-question', String(index));
 }
 
 function insertionSlot(event, index) {

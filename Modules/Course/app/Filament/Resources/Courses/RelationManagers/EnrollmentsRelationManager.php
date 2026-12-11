@@ -42,7 +42,7 @@ class EnrollmentsRelationManager extends CoursePeopleRelationManager
     public function form(Schema $schema): Schema
     {
         return $schema->components([
-            $this->userSelect(config('sarasystem.learner_label'))->hiddenOn('edit'),
+            $this->userSelect(config('madreseyeto.learner_label'))->hiddenOn('edit'),
             DateTimePicker::make('starts_at')->label('شروع دسترسی')->jalali()->seconds(false)
                 ->helperText('خالی: از همین حالا'),
             DateTimePicker::make('expires_at')->label('پایان دسترسی')->jalali()->seconds(false)
@@ -59,7 +59,7 @@ class EnrollmentsRelationManager extends CoursePeopleRelationManager
         return $table->modifyQueryUsing(fn (Builder $query): Builder => $query->withCount([
             'completions' => fn (Builder $completed): Builder => $completed->whereHas('lesson', $inCourse),
         ]))->columns([
-            TextColumn::make('user.name')->label(config('sarasystem.learner_label'))->searchable(),
+            TextColumn::make('user.name')->label(config('madreseyeto.learner_label'))->searchable(),
             TextColumn::make('starts_at')->label('شروع دسترسی')->jalaliDateTime(),
             TextColumn::make('expires_at')->label('پایان دسترسی')->jalaliDateTime(),
             TextColumn::make('completions_count')->label('درس‌های تکمیل‌شده')->sortable(),
@@ -109,7 +109,7 @@ class EnrollmentsRelationManager extends CoursePeopleRelationManager
             ->modalSubmitActionLabel('ثبت‌نام فراگیران')
             ->schema([
                 Select::make('tenant_id')
-                    ->label(config('sarasystem.tenant_label'))->required()->searchable()->live()->rule('integer')
+                    ->label(config('madreseyeto.tenant_label'))->required()->searchable()->live()->rule('integer')
                     ->options($tenantOptions)
                     ->afterStateUpdated(fn (Set $set) => $set('class_id', null)),
                 Select::make('class_id')
@@ -171,7 +171,7 @@ class EnrollmentsRelationManager extends CoursePeopleRelationManager
             ->modalSubmitActionLabel('ثبت‌نام کاربران')
             ->schema([
                 Select::make('scope')
-                    ->label(config('sarasystem.tenant_label'))->required()->searchable()->live()
+                    ->label(config('madreseyeto.tenant_label'))->required()->searchable()->live()
                     ->options(fn (): array => $rosters->tenantOptions(auth()->user()))
                     ->afterStateUpdated(fn (Set $set) => $set('role_id', null)),
                 Select::make('role_id')

@@ -29,13 +29,13 @@ class ProgramForm
                     ->helperText('زیر گزینه‌ی انتخاب‌شده در فرم پیش‌ثبت‌نام نمایش داده می‌شود.')
                     ->rows(3),
                 Toggle::make('all_tenants')
-                    ->label(fn (): string => 'همهٔ '.config('sarasystem.tenant_plural_label'))
-                    ->helperText(fn (): string => 'برنامه در همهٔ '.config('sarasystem.tenant_plural_label').' فعال، از جمله مواردی که بعداً اضافه می‌شوند، ارائه می‌شود.')
+                    ->label(fn (): string => 'همهٔ '.config('madreseyeto.tenant_plural_label'))
+                    ->helperText(fn (): string => 'برنامه در همهٔ '.config('madreseyeto.tenant_plural_label').' فعال، از جمله مواردی که بعداً اضافه می‌شوند، ارائه می‌شود.')
                     ->default(true)
                     ->live(),
                 Select::make('availableInTenants')
-                    ->label(fn (): string => config('sarasystem.tenant_plural_label').' ارائه‌دهنده')
-                    ->helperText(fn (): string => 'یک یا چند '.config('sarasystem.tenant_label').' انتخاب کنید.')
+                    ->label(fn (): string => config('madreseyeto.tenant_plural_label').' ارائه‌دهنده')
+                    ->helperText(fn (): string => 'یک یا چند '.config('madreseyeto.tenant_label').' انتخاب کنید.')
                     ->relationship('availableInTenants', 'name', fn (Builder $query) => $query->active()->orderBy('name'))
                     ->multiple()
                     ->searchable()

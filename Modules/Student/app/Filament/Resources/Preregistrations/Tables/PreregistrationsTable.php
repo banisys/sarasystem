@@ -31,7 +31,7 @@ class PreregistrationsTable
                     ->label('برنامه‌ی آموزشی')
                     ->sortable(),
                 TextColumn::make('preferredTenant.name')
-                    ->label(config('sarasystem.tenant_label').' مورد نظر')
+                    ->label(config('madreseyeto.tenant_label').' مورد نظر')
                     ->placeholder('—')
                     ->toggleable(),
                 TextColumn::make('status')

@@ -187,7 +187,7 @@ class ScoreBook
             }
 
             if (array_diff(array_keys($rows), $this->learners($classroom)->modelKeys()) !== []) {
-                throw new ScoreBookException('فقط '.config('sarasystem.learner_plural_label').'ی این کلاس نمره می‌گیرند.');
+                throw new ScoreBookException('فقط '.config('madreseyeto.learner_plural_label').'ی این کلاس نمره می‌گیرند.');
             }
 
             foreach ($rows as $userId => $row) {

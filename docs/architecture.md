@@ -152,7 +152,7 @@ resources/js/Pages/   Inertia Vue pages
 resources/views/      app.blade.php (Inertia root)
 routes/               web / console routes
 tests/                Feature + Unit tests (PHPUnit); TestCase calls withoutVite()
-.ai/skills/           source files for SaraSystem's custom skills
+.ai/skills/           source files for Madreseyeto's custom skills
 .agents/skills/       Codex skills (Boost copies and links, plus the vendored Element Plus library)
 .mcp.json, boost.json Laravel Boost MCP + config
 ```
@@ -229,7 +229,7 @@ Class staff can [share lessons by code in a class session](decisions/0165-share-
 
 The course cards load [private course covers](decisions/0163-my-courses-cover-images.md) through the user panel for active enrollees and users eligible to browse all published courses.
 
-Further modules will be derived from the domain map in [legacy-lms.md](legacy-lms.md#mapping-to-sarasystem-domains) as parts are ported.
+Further modules will be derived from the domain map in [legacy-lms.md](legacy-lms.md#mapping-to-madreseyeto-domains) as parts are ported.
 
 Shared teaching schedules link per-class schedules within a branch so editors can save the same recurrence for several calendars together. Attendance, content and session history still belong to each class ([ADR 0193](decisions/0193-shared-teaching-schedules.md)).
 
@@ -239,7 +239,7 @@ Decided in [ADR 0002](decisions/0002-tenancy-model.md): a tenant is a branch/uni
 **Pieces:**
 | Piece | Where | What it does |
 |---|---|---|
-| `tenants` table, `Tenant` model | [app/Models/Tenant.php](../app/Models/Tenant.php) | Extends spatie's Tenant (`makeCurrent()`, `current()`, `execute()`). Columns: `name`, `slug` (URL), `primary_color` (the preset accent used to resolve the site and user-panel palette, [ADR 0062](decisions/0062-tenant-primary-color.md)), `is_active`, `is_primary` (at most one; its home page is `/`). Head office is the seeded tenant `head-office`; locally the seeder also creates the super admin (`admin@sarasystem.test`, password `password`, `super_admin` + `panel_user` there). There is no demo data (branches, roles, users, module samples); it was removed on 2026-10-31. |
+| `tenants` table, `Tenant` model | [app/Models/Tenant.php](../app/Models/Tenant.php) | Extends spatie's Tenant (`makeCurrent()`, `current()`, `execute()`). Columns: `name`, `slug` (URL), `primary_color` (the preset accent used to resolve the site and user-panel palette, [ADR 0062](decisions/0062-tenant-primary-color.md)), `is_active`, `is_primary` (at most one; its home page is `/`). Head office is the seeded tenant `head-office`; locally the seeder also creates the super admin (`admin@madreseyeto.test`, password `password`, `super_admin` + `panel_user` there). There is no demo data (branches, roles, users, module samples); it was removed on 2026-10-31. |
 | `BelongsToTenant` trait | [app/Models/Concerns/BelongsToTenant.php](../app/Models/Concerns/BelongsToTenant.php) | **Every tenant-owned model uses it** (table needs `tenant_id`). It adds `TenantScope` and fills `tenant_id` on create (throws `NoCurrentTenant` if there is none), plus the `tenant()` relation that Filament uses for ownership. |
 | `TenantScope` | [app/Models/Scopes/TenantScope.php](../app/Models/Scopes/TenantScope.php) | Filters by the current tenant. It **fails closed**: with no current tenant it matches nothing. Cross-tenant code uses `Model::withoutTenantScope()` (after its own authorization check) or `$tenant->execute(fn () => …)`. |
 | Permission teams | `config/permission.php` | `teams = true`, `team_foreign_key = tenant_id`, role model `App\Models\Role`. Every role *assignment* is per tenant (`model_has_roles.tenant_id`). A role *definition* is global (`roles.tenant_id` NULL) or tenant-specific. |
@@ -251,9 +251,9 @@ Decided in [ADR 0002](decisions/0002-tenancy-model.md): a tenant is a branch/uni
 
 spatie-multitenancy's `tenant_finder` is **not used**: it runs before the session exists, so the middlewares above resolve the tenant instead. Queued jobs are tenant-aware by default (spatie config).
 
-**Tenant label:** `config/sarasystem.php` (`TENANT_LABEL`, `TENANT_PLURAL_LABEL` in `.env`, default «شعبه»). Use it in the UI wherever the word for tenant appears; never hard-code «مدرسه» or «شعبه».
+**Tenant label:** `config/madreseyeto.php` (`TENANT_LABEL`, `TENANT_PLURAL_LABEL` in `.env`, default «شعبه»). Use it in the UI wherever the word for tenant appears; never hard-code «مدرسه» or «شعبه».
 
-**Learner label:** `config/sarasystem.php` (`LEARNER_LABEL`, `LEARNER_PLURAL_LABEL`, default «فراگیر» / «فراگیران»; ADR 0018). Use it wherever the word for a learner appears; never hard-code «دانش‌آموز» or «دانشجو».
+**Learner label:** `config/madreseyeto.php` (`LEARNER_LABEL`, `LEARNER_PLURAL_LABEL`, default «فراگیر» / «فراگیران»; ADR 0018). Use it wherever the word for a learner appears; never hard-code «دانش‌آموز» or «دانشجو».
 
 **Guardians:** parents and guardians are linked to users, not tenants (`guardianships`, [Guardians](../app/Guardians/Guardians.php), ADR 0027). Linking gives the guardian the guardian role (`GUARDIAN_ROLE`, default `parent`) in the ward's tenant so they can sign in there; modules read `User::wards()` / `guardians()` or `Guardians::wardsIn($guardian, $tenant)`. A ward without a mobile signs in with one guardian's (`provides_login_mobile`), kept in step with it by `Guardians::mobileChanged()` on `User::updated`. Staff choose the login mobile from the learner’s row actions ([ADR 0028](decisions/0028-guardian-details-and-login-mobile.md)).
 
@@ -288,7 +288,7 @@ _(TODO: e.g. online classes (legacy: Adobe Connect), SMS, payment gateway.)_
 | `laravel.test` | `sail-8.5/app` (PHP 8.5, node, composer, pdo_pgsql) | `APP_PORT` 8000, `VITE_PORT` 5174 | Image is reused from `../LMS` (built locally) |
 | `scheduler` | `sail-8.5/app` | — | Runs `php artisan schedule:work` (scheduled tasks); restarts unless stopped |
 | `queue` | `sail-8.5/app` | — | Runs `php artisan queue:work --tries=3` (queued jobs on the `database` queue, e.g. absence SMS); restarts unless stopped. Restart it (`docker compose restart queue`) after changing job code |
-| `pgsql` | `postgres:18-alpine` | `FORWARD_DB_PORT` 5432 | DB `sarasystem`, user `sail` by default; data in volume `sail-pgsql`; `max_locks_per_transaction=256` for parallel tests ([ADR 0059](decisions/0059-running-tests.md)) |
+| `pgsql` | `postgres:18-alpine` | `FORWARD_DB_PORT` 5432 | DB `madreseyeto`, user `sail` by default; data in volume `sail-pgsql`; `max_locks_per_transaction=256` for parallel tests ([ADR 0059](decisions/0059-running-tests.md)) |
 | `adminer` | `adminer:latest` | `FORWARD_ADMINER_PORT` 8081 | DB web UI (phpMyAdmin is MySQL-only). Log in with system *PostgreSQL*, server `pgsql`, user/password from `.env` |
 
 [Course introduction videos](decisions/0150-course-intro-video-upload-limit.md) use Livewire’s 100 MiB temporary upload ceiling. Sail reads its PHP request limits from [uploads.ini](../docker/php/uploads.ini).
@@ -301,6 +301,6 @@ Scheduled tasks (e.g. contract reminders, [ADR 0021](decisions/0021-contract-ame
 
 ## Deployment
 
-[ADR 0219](decisions/0219-madreseye-to-and-sarasystem-demo.md) defines the planned public setup. Madreseyeto (`../madreseyeto`) serves `madreseyeto.ir` and keeps feature content, media, and demo requests in its own application and storage. The interactive demo at `demo.madreseyeto.ir` runs a separate SaraSystem installation with its own database and fictional data. Development stays local until the Madreseyeto website is ready.
+[ADR 0219](decisions/0219-madreseye-to-and-sarasystem-demo.md) defines the planned public setup. The public website (`../madreseyeto`) serves `madreseyeto.ir` and keeps feature content, media, and demo requests in its own application and storage. The interactive demo at `demo.madreseyeto.ir` runs a separate Madreseyeto installation with its own database and fictional data. [ADR 0220](decisions/0220-madreseyeto-platform-name.md) records the platform rename and the data migrations.
 
 _(TODO: environments, how it's deployed.)_ The server needs the scheduler: a cron entry running `php artisan schedule:run` every minute, or a `schedule:work` process. It also needs a queue worker (`php artisan queue:work`, e.g. under supervisor), restarted on each deploy (`php artisan queue:restart`).

@@ -28,7 +28,7 @@ class QuickCreateStudentActionTest extends TestCase
         $otherBranch = Tenant::factory()->create();
         $learnerRole = Role::findOrCreate(DefaultRoles::LEARNER, 'web');
         $registrar = $this->registrar($headOffice);
-        config(['sarasystem.learner_quick_registration_label' => 'ثبت سریع دانش‌آموز']);
+        config(['madreseyeto.learner_quick_registration_label' => 'ثبت سریع دانش‌آموز']);
         $this->actingInPanel($registrar, $headOffice);
 
         $this->get(StudentResource::getUrl('index', tenant: $headOffice))
@@ -68,7 +68,7 @@ class QuickCreateStudentActionTest extends TestCase
     {
         $branch = Tenant::factory()->create();
         $learnerRole = Role::findOrCreate(DefaultRoles::LEARNER, 'web');
-        config(['sarasystem.learner_label' => 'هنرآموز', 'sarasystem.learner_quick_registration_label' => null]);
+        config(['madreseyeto.learner_label' => 'هنرآموز', 'madreseyeto.learner_quick_registration_label' => null]);
         $this->actingInPanel($this->registrar($branch), $branch);
 
         Livewire::test(ListStudents::class)
@@ -130,7 +130,7 @@ class QuickCreateStudentActionTest extends TestCase
 
         Livewire::test(ListStudents::class)
             ->callAction('quickCreate', data: ['national_code' => '0013542419'])
-            ->assertNotified('سارا رضایی از قبل '.config('sarasystem.learner_label')." {$branch->name} است.");
+            ->assertNotified('سارا رضایی از قبل '.config('madreseyeto.learner_label')." {$branch->name} است.");
 
         $this->assertDatabaseCount(Student::class, 1);
         $this->assertSame([], $learner->roleIdsIn($branch));

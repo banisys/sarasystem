@@ -2,7 +2,7 @@ import { createApp, h } from 'vue';
 import { createInertiaApp, usePage } from '@inertiajs/vue3';
 import { route as ziggyRoute } from 'ziggy-js';
 
-const appName = import.meta.env.VITE_APP_NAME || 'SaraSystem';
+const appName = import.meta.env.VITE_APP_NAME || 'madreseyeto';
 
 const appPages = import.meta.glob('./Pages/**/*.vue');
 const modulePages = import.meta.glob('../../Modules/*/resources/js/Pages/**/*.vue');

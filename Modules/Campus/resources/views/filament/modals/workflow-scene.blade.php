@@ -101,7 +101,7 @@
                         <template x-if="selected.kind === 'finish'"><p class="text-gray-600 dark:text-gray-300" x-text="finishText"></p></template>
                         <template x-if="selected.kind === 'lane'">
                             <div class="flex flex-col gap-1">
-                                <p class="text-gray-600 dark:text-gray-300">مرحله‌های این فرایند در این {{ config('sarasystem.tenant_label') }}:</p>
+                                <p class="text-gray-600 dark:text-gray-300">مرحله‌های این فرایند در این {{ config('madreseyeto.tenant_label') }}:</p>
                                 <template x-for="name in selected.steps" x-bind:key="name"><p class="text-gray-950 dark:text-white" x-text="name"></p></template>
                             </div>
                         </template>

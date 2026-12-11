@@ -65,7 +65,7 @@ class SystemMapTest extends TestCase
             'description' => '',
             'sitemap' => ['label' => 'پروندهٔ :learners'],
         ]));
-        config(['sarasystem.learner_plural_label' => 'هنرجویان']);
+        config(['madreseyeto.learner_plural_label' => 'هنرجویان']);
         Module::addLocation($directory);
         $this->actingInPanel(User::factory()->superAdmin()->create(), Tenant::factory()->create());
 

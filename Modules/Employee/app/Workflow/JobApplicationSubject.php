@@ -83,7 +83,7 @@ class JobApplicationSubject extends WorkflowSubject
 
     public function completionSummary(): string
     {
-        return 'متقاضی استخدام می‌شود: حساب کاربری (یا حساب موجود با همان کد ملی)، نقش‌ها در '.config('sarasystem.tenant_label').' محل خدمت و ردیف «کارمندان».';
+        return 'متقاضی استخدام می‌شود: حساب کاربری (یا حساب موجود با همان کد ملی)، نقش‌ها در '.config('madreseyeto.tenant_label').' محل خدمت و ردیف «کارمندان».';
     }
 
     public function details(): array
@@ -227,7 +227,7 @@ class JobApplicationSubject extends WorkflowSubject
     public function completionForm(Model $subject): array
     {
         $existingUser = User::query()->where('national_code', $subject->national_code)->first();
-        $tenantLabel = config('sarasystem.tenant_label');
+        $tenantLabel = config('madreseyeto.tenant_label');
 
         return [
             Section::make('استخدام')

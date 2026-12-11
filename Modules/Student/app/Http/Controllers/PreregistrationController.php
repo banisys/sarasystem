@@ -64,8 +64,8 @@ class PreregistrationController extends Controller
                 'tenants' => StorePreregistrationRequest::preferredTenants()->map->only(['id', 'name'])->all(),
             ],
             'labels' => [
-                'tenant' => config('sarasystem.tenant_label'),
-                'learner' => config('sarasystem.learner_label'),
+                'tenant' => config('madreseyeto.tenant_label'),
+                'learner' => config('madreseyeto.learner_label'),
             ],
             'limits' => [
                 'birthYears' => StorePreregistrationRequest::birthYearRange(),

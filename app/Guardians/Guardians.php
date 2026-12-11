@@ -13,7 +13,7 @@ use Illuminate\Support\Str;
 
 /**
  * Linking parents and guardians to the people they look after (ADR 0027).
- * A guardian gets the guardian role (`sarasystem.guardian_role`) in the
+ * A guardian gets the guardian role (`madreseyeto.guardian_role`) in the
  * ward's tenant, so they can sign in there; it goes again when they have no
  * ward left in that tenant. Giving it follows the role assignment rules
  * (ADR 0003); linking itself doesn't change the guardian's account. A
@@ -69,7 +69,7 @@ class Guardians
     public function useLoginMobileOf(User $ward, ?Guardianship $guardianship, ?string $ownMobile = null): void
     {
         if ($guardianship !== null && $guardianship->ward_id !== $ward->getKey()) {
-            throw new GuardianException('این ولی، ولیِ این '.config('sarasystem.learner_label').' نیست.');
+            throw new GuardianException('این ولی، ولیِ این '.config('madreseyeto.learner_label').' نیست.');
         }
 
         if ($guardianship !== null && blank($guardianship->guardian->mobile)) {
@@ -163,7 +163,7 @@ class Guardians
      */
     public function role(): Role
     {
-        $role = Role::query()->whereNull('tenant_id')->where('name', config('sarasystem.guardian_role'))->first();
+        $role = Role::query()->whereNull('tenant_id')->where('name', config('madreseyeto.guardian_role'))->first();
 
         if ($role !== null) {
             return $role;
@@ -172,8 +172,8 @@ class Guardians
         // A global role, like every role (ADR 0002), whatever team is current.
         $previousTeam = getPermissionsTeamId();
         setPermissionsTeamId(null);
-        $role = Role::findOrCreate(config('sarasystem.guardian_role'), 'web');
-        $role->fill(['label' => config('sarasystem.guardian_role_label')])->save();
+        $role = Role::findOrCreate(config('madreseyeto.guardian_role'), 'web');
+        $role->fill(['label' => config('madreseyeto.guardian_role_label')])->save();
         setPermissionsTeamId($previousTeam);
 
         return $role;

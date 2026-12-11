@@ -18,12 +18,12 @@ class ClassRoleForm
             ->components([
                 TextInput::make('title')
                     ->label('عنوان')
-                    ->placeholder('مثلاً: '.config('sarasystem.learner_label').'، مدرس، ناظر، پشتیبان، کمک‌مربی')
+                    ->placeholder('مثلاً: '.config('madreseyeto.learner_label').'، مدرس، ناظر، پشتیبان، کمک‌مربی')
                     ->required()
                     ->maxLength(255),
                 Select::make('allowed_role_ids')
                     ->label('فقط دارندگان این نقش‌ها')
-                    ->helperText('نقش سیستمی در همان '.config('sarasystem.tenant_label').'؛ خالی یعنی هر عضو آن.')
+                    ->helperText('نقش سیستمی در همان '.config('madreseyeto.tenant_label').'؛ خالی یعنی هر عضو آن.')
                     ->multiple()
                     ->options(fn (): array => self::roleOptions())
                     ->default([])

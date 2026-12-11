@@ -37,7 +37,7 @@ return [
     'stubs' => [
         'enabled' => true,
         'path' => base_path('stubs/nwidart-stubs'),
-        // SaraSystem: no Blade views or per-module asset build; Inertia pages are
+        // Madreseyeto: no Blade views or per-module asset build; Inertia pages are
         // bundled by the app's Vite (see docs/decisions/0005-modules.md).
         'files' => [
             'routes/web' => 'routes/web.php',
@@ -269,10 +269,10 @@ return [
     |
     */
     'composer' => [
-        'vendor' => env('MODULE_VENDOR', 'sarasystem'),
+        'vendor' => env('MODULE_VENDOR', 'madreseyeto'),
         'author' => [
-            'name' => env('MODULE_AUTHOR_NAME', 'SaraSystem'),
-            'email' => env('MODULE_AUTHOR_EMAIL', 'dev@sarasystem.test'),
+            'name' => env('MODULE_AUTHOR_NAME', 'Madreseyeto'),
+            'email' => env('MODULE_AUTHOR_EMAIL', 'dev@madreseyeto.test'),
         ],
         'composer-output' => false,
     ],

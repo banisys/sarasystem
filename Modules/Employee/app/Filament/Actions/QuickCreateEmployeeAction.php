@@ -74,7 +74,7 @@ class QuickCreateEmployeeAction
             })
             ->successNotificationTitle(fn (Employee $record): string => $record->user->wasRecentlyCreated
                 ? "{$record->user->name} ثبت شد."
-                : "حساب موجود {$record->user->name} کارمند این ".config('sarasystem.tenant_label').' شد.');
+                : "حساب موجود {$record->user->name} کارمند این ".config('madreseyeto.tenant_label').' شد.');
     }
 
     /**
@@ -140,7 +140,7 @@ class QuickCreateEmployeeAction
                         ->required(),
                 ]),
             Select::make('role_ids')
-                ->label('نقش‌ها در این '.config('sarasystem.tenant_label'))
+                ->label('نقش‌ها در این '.config('madreseyeto.tenant_label'))
                 ->placeholder('نقش‌ها را انتخاب کنید')
                 ->extraFieldWrapperAttributes(['class' => 'employee-quick-entry-role-field'])
                 ->options(fn (): array => EmployeeRoles::options(auth()->user(), Tenant::current()))
@@ -181,7 +181,7 @@ class QuickCreateEmployeeAction
             $user = static::existingUser((string) $value);
 
             if ($user !== null && Employee::query()->where('user_id', $user->getKey())->exists()) {
-                $fail("{$user->name} از قبل کارمند این ".config('sarasystem.tenant_label').' است.');
+                $fail("{$user->name} از قبل کارمند این ".config('madreseyeto.tenant_label').' است.');
             }
         };
     }

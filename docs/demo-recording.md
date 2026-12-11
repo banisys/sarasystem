@@ -1,6 +1,6 @@
 # Recording customer demos
 
-Record one SaraSystem workflow per clip and show the related screens needed to understand it. For branch management, include the branches list, all five create-form tabs, the saved branch, the 3D organization map and the branch building reached from that map.
+Record one Madreseyeto workflow per clip and show the related screens needed to understand it. For branch management, include the branches list, all five create-form tabs, the saved branch, the 3D organization map and the branch building reached from that map.
 
 ## Preparation
 

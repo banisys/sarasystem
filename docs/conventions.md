@@ -1,7 +1,7 @@
 # Conventions
 
 ## Working environment
-_(Carried over from how the user works on LMS; confirm once the SaraSystem stack is decided.)_
+_(Carried over from how the user works on LMS; confirm once the Madreseyeto stack is decided.)_
 - Development runs in Docker (Laravel Sail for LMS); run project commands inside the container.
 - Containers have **no internet access** by default. If a package needs installing, give the user the exact command and let them run it.
   - The user's VPN is `sshuttle`, which only tunnels the host's own traffic. [docker/vpn-proxy/install.sh](../docker/vpn-proxy/install.sh) gives all containers internet while the VPN runs: a tinyproxy container on the host network (`vpn-proxy`, files in `~/docker-vpn-proxy`) plus `proxies` in `~/.docker/config.json`. It is per machine (run once on each), not part of `docker-compose.yml`. The sshuttle command must exclude `172.16.0.0/12`; don't change it otherwise (`-l 0.0.0.0` broke the VPN).
@@ -13,7 +13,7 @@ _(Carried over from how the user works on LMS; confirm once the SaraSystem stack
 - **Laravel Boost** is installed: use its MCP tools (`search-docs`, `database-schema`, `database-query`, logs) before guessing about Laravel, Filament or Inertia APIs. Its generated guidelines sit at the bottom of `AGENTS.md`, and its skills live in `.agents/skills/`. The project rules in `AGENTS.md` take precedence.
   - The existing `.mcp.json` runs `boost:mcp` through `docker compose exec` because the host has no PHP.
   - `boost.json` selects `codex` so `php artisan boost:update` writes to these paths. Laravel Cloud is disabled.
-  - Package skills are selected through `boost.json`, including Filament's official skill. Edit SaraSystem's custom skills in `.ai/skills/`. The matching paths under `.agents/skills/` link to those sources. The Element Plus library is vendored directly in `.agents/skills/`. See [ADR 0114](decisions/0114-codex-project-skills.md).
+  - Package skills are selected through `boost.json`, including Filament's official skill. Edit Madreseyeto's custom skills in `.ai/skills/`. The matching paths under `.agents/skills/` link to those sources. The Element Plus library is vendored directly in `.agents/skills/`. See [ADR 0114](decisions/0114-codex-project-skills.md).
 
 ## Porting from LMS
 Nothing is copied from `../LMS` as-is. Port only on the user's request, one named part at a time:

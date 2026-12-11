@@ -26,7 +26,7 @@ class MenusTable
                     ->label('عنوان')
                     ->sortable(),
                 TextColumn::make('tenant.name')
-                    ->label(config('sarasystem.tenant_label')),
+                    ->label(config('madreseyeto.tenant_label')),
                 TextColumn::make('items_count')
                     ->label('تعداد آیتم‌ها')
                     ->sortable(),

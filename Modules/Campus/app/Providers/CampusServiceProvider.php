@@ -102,8 +102,8 @@ class CampusServiceProvider extends ModuleServiceProvider
                     'forPeople' => true,
                     // Names over very many figures only hide each other; hovering still shows them.
                     'namesOn' => collect($scene['roles'])->sum('holders') <= 40,
-                    'emptyMessage' => 'هنوز کارمند فعالی در این '.config('sarasystem.tenant_label').' نیست.',
-                    'note' => 'هر آدمک یک کارمند است. جایگاهش از مجوزهایش در همین '.config('sarasystem.tenant_label').' به دست می‌آید، نه از چارت سازمانی: کسی بالاتر است که همه‌ی مجوزهای پایین‌تری را داشته باشد و بیشتر هم داشته باشد. افراد با مجوز یکسان کنار هم‌اند، و دو نفر در یک طبقه لزوماً هم‌قدرت نیستند. کسی که ورود به پنل ندارد خاکستری است. کلیک روی آدمک: جزئیات همان نفر',
+                    'emptyMessage' => 'هنوز کارمند فعالی در این '.config('madreseyeto.tenant_label').' نیست.',
+                    'note' => 'هر آدمک یک کارمند است. جایگاهش از مجوزهایش در همین '.config('madreseyeto.tenant_label').' به دست می‌آید، نه از چارت سازمانی: کسی بالاتر است که همه‌ی مجوزهای پایین‌تری را داشته باشد و بیشتر هم داشته باشد. افراد با مجوز یکسان کنار هم‌اند، و دو نفر در یک طبقه لزوماً هم‌قدرت نیستند. کسی که ورود به پنل ندارد خاکستری است. کلیک روی آدمک: جزئیات همان نفر',
                 ])),
         ]);
 

@@ -131,7 +131,7 @@ class ExamScheduleActions
                     ->label('مراقبان')
                     ->placeholder('مراقبان را جست‌وجو کنید')
                     ->hidden($session !== null && ! app()->bound(EmployeeDirectory::class))
-                    ->helperText('کارکنان همهٔ '.config('sarasystem.tenant_plural_label').' را می‌توانید با نام جست‌وجو کنید.')
+                    ->helperText('کارکنان همهٔ '.config('madreseyeto.tenant_plural_label').' را می‌توانید با نام جست‌وجو کنید.')
                     ->multiple()
                     ->searchable()
                     ->options(fn (SessionPlanner $planner): array => self::invigilatorOptions($classroom, $planner))

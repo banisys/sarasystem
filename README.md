@@ -1,6 +1,8 @@
-# SaraSystem (سرا سیستم)
+# madreseyeto
 
-SaraSystem is a Persian-first education management platform for school networks, language institutes, and organizations that train their staff. It combines a learning management system (LMS), training management system (TMS), and student information system (SIS). One installation serves one organization. Its branches or departments share a PostgreSQL database, with branch-scoped records and role assignments.
+Madreseyeto is a Persian-first education management platform for school networks, language institutes, and organizations that train their staff. It combines a learning management system (LMS), training management system (TMS), and student information system (SIS). One installation serves one organization. Its branches or departments share a PostgreSQL database, with branch-scoped records and role assignments.
+
+This checkout uses «مدرسهٔ تو» as its default display name. Set `APP_NAME` in `.env` to customize the name displayed by an installation.
 
 ## Features
 
@@ -13,13 +15,13 @@ The interface supports Persian right-to-left layouts and Jalali dates. The [arch
 
 ## Local setup
 
-Use Docker with the Compose plugin. The [Compose configuration](docker-compose.yml) expects the local `sail-8.5/app` image, which supplies PHP 8.5, Composer, and Node.js. The project reuses the image from the legacy LMS checkout. If the image is missing and that checkout has the Sail runtime installed, build it from the SaraSystem directory:
+Use Docker with the Compose plugin. The [Compose configuration](docker-compose.yml) expects the local `sail-8.5/app` image, which supplies PHP 8.5, Composer, and Node.js. The project reuses the image from the legacy LMS checkout. If the image is missing and that checkout has the Sail runtime installed, build it from the Madreseyeto directory:
 
 ```bash
 docker build --build-arg WWWGROUP="$(id -g)" -t sail-8.5/app ../LMS/vendor/laravel/sail/runtimes/8.5
 ```
 
-From a fresh SaraSystem checkout, copy the environment file:
+From a fresh Madreseyeto checkout, copy the environment file:
 
 ```bash
 cp .env.example .env
@@ -48,7 +50,7 @@ The default app address is `http://localhost:8000`.
 | Staff admin panel | `/cpadmin` |
 | Learner, guardian, and instructor panel | `/profile/dashboard` |
 
-With `APP_ENV=local`, the database seeder creates the `head-office` branch and a development-only administrator. Sign in with `admin@sarasystem.test` and `password`, then open `/cpadmin`. The default SMS driver writes messages to `storage/logs/sms.log`.
+With `APP_ENV=local`, the database seeder creates the `head-office` branch and a development-only administrator. Sign in with `admin@madreseyeto.test` and `password`, then open `/cpadmin`. The default SMS driver writes messages to `storage/logs/sms.log`.
 
 ## Development commands
 

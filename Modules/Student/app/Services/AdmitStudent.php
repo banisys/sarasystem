@@ -32,10 +32,10 @@ class AdmitStudent
     public function admit(Preregistration $preregistration, User $actor, array $data): Student
     {
         $tenant = Tenant::query()->active()->find($data['tenant_id'])
-            ?? throw new WorkflowActionDenied(config('sarasystem.tenant_label').' انتخاب‌شده فعال نیست.');
+            ?? throw new WorkflowActionDenied(config('madreseyeto.tenant_label').' انتخاب‌شده فعال نیست.');
 
         if ($preregistration->program !== null && ! $preregistration->program->availableTenants()->whereKey($tenant->getKey())->exists()) {
-            throw new WorkflowActionDenied('این برنامه در '.config('sarasystem.tenant_label').' انتخاب‌شده ارائه نمی‌شود.');
+            throw new WorkflowActionDenied('این برنامه در '.config('madreseyeto.tenant_label').' انتخاب‌شده ارائه نمی‌شود.');
         }
 
         try {
@@ -83,7 +83,7 @@ class AdmitStudent
         $parents = $preregistration->parents();
 
         if ($parents !== [] && $learner->roleIdsIn($tenant) === []) {
-            throw new WorkflowActionDenied('برای ثبت والدین، '.config('sarasystem.learner_label').' باید در '.$tenant->name.' نقشی داشته باشد.');
+            throw new WorkflowActionDenied('برای ثبت والدین، '.config('madreseyeto.learner_label').' باید در '.$tenant->name.' نقشی داشته باشد.');
         }
 
         $guardians = app(Guardians::class);

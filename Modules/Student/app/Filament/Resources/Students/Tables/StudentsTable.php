@@ -46,7 +46,7 @@ class StudentsTable
                     ->label('موبایل')
                     ->copyable(),
                 TextColumn::make('student_code')
-                    ->label('کد '.config('sarasystem.learner_label'))
+                    ->label('کد '.config('madreseyeto.learner_label'))
                     ->placeholder('—')
                     ->copyable(),
                 TextColumn::make('status')
@@ -75,7 +75,7 @@ class StudentsTable
                                 ->orWhereLike('mobile', "%{$value}%"));
                         }
                     }),
-                TextFilter::make('student_code')->label('کد '.config('sarasystem.learner_label')),
+                TextFilter::make('student_code')->label('کد '.config('madreseyeto.learner_label')),
                 SelectFilter::make('status')
                     ->label('وضعیت')
                     ->options(StudentStatus::class),
@@ -97,7 +97,7 @@ class StudentsTable
     private static function loginMobileAction(): Action
     {
         return Action::make('loginMobile')
-            ->label('موبایل ورود '.config('sarasystem.learner_label'))
+            ->label('موبایل ورود '.config('madreseyeto.learner_label'))
             ->icon(Heroicon::OutlinedDevicePhoneMobile)
             ->authorize(fn (?Student $record): bool => $record !== null
                 && $record->guardianships_exists
@@ -115,14 +115,14 @@ class StudentsTable
                 Radio::make('source')
                     ->label('با موبایلِ')
                     // `+`, not `...`: spreading renumbers the guardianship ids.
-                    ->options(fn (Student $record): array => ['own' => 'خود '.config('sarasystem.learner_label')]
+                    ->options(fn (Student $record): array => ['own' => 'خود '.config('madreseyeto.learner_label')]
                         + $record->guardianships()->with('guardian')->get()->mapWithKeys(fn (Guardianship $guardianship): array => [
                             $guardianship->getKey() => $guardianship->relationship->getLabel().': '.$guardianship->guardian->name.' ('.($guardianship->guardian->mobile ?? 'بدون موبایل').')',
                         ])->all())
                     ->required()
                     ->live(),
                 TextInput::make('mobile')
-                    ->label('موبایل '.config('sarasystem.learner_label'))
+                    ->label('موبایل '.config('madreseyeto.learner_label'))
                     ->rule(new IranianMobile)
                     ->required(fn (Get $get): bool => $get('source') === 'own')
                     ->visible(fn (Get $get): bool => $get('source') === 'own')

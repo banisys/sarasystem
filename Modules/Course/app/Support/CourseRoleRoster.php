@@ -17,7 +17,7 @@ class CourseRoleRoster
     {
         $primary = Tenant::primary();
         if ($actor->isSuperAdmin() || ($primary !== null && $actor->canAccessTenant($primary) && $this->canBrowseUsers($actor, $primary))) {
-            return [self::ALL => 'همهٔ '.config('sarasystem.tenant_plural_label')]
+            return [self::ALL => 'همهٔ '.config('madreseyeto.tenant_plural_label')]
                 + Tenant::query()->orderBy('name')->pluck('name', 'id')->all();
         }
 
@@ -31,7 +31,7 @@ class CourseRoleRoster
     {
         return $this->roles($actor, $scope)?->orderBy('label')->orderBy('name')->get()
             ->mapWithKeys(fn (Role $role): array => [
-                $role->id => $role->display_name.($role->tenant_id === null ? '' : ' (ویژهٔ '.config('sarasystem.tenant_label').')'),
+                $role->id => $role->display_name.($role->tenant_id === null ? '' : ' (ویژهٔ '.config('madreseyeto.tenant_label').')'),
             ])->all() ?? [];
     }
 

@@ -1,6 +1,6 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue';
 
-const storageKey = 'sarasystem:profile-theme';
+const storageKey = 'madreseyeto:profile-theme';
 const savedPreference = ref(null);
 const validTheme = (value) => value === 'dark' || value === 'light' ? value : null;
 
@@ -11,7 +11,9 @@ export function useProfileTheme() {
 
     if (device) {
         try {
-            savedPreference.value = validTheme(window.localStorage.getItem(storageKey));
+            savedPreference.value = validTheme(
+                window.localStorage.getItem(storageKey) ?? window.localStorage.getItem('sarasystem:profile-theme'),
+            );
         } catch {
             // The preference can still be used in this tab when storage is unavailable.
         }

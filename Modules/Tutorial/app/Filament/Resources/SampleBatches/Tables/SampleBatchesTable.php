@@ -29,7 +29,7 @@ class SampleBatchesTable
                 TextColumn::make('title')
                     ->label('کلاس'),
                 TextColumn::make('tenant.name')
-                    ->label(config('sarasystem.tenant_label'))
+                    ->label(config('madreseyeto.tenant_label'))
                     ->placeholder('—'),
                 TextColumn::make('records_count')
                     ->label('رکوردها')

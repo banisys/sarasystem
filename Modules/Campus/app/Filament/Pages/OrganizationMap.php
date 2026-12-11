@@ -30,7 +30,7 @@ class OrganizationMap extends Page implements IndependentOfTenant
 
     public static function getNavigationLabel(): string
     {
-        return 'نقشه‌ی '.config('sarasystem.tenant_plural_label');
+        return 'نقشه‌ی '.config('madreseyeto.tenant_plural_label');
     }
 
     public function getTitle(): string

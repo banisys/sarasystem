@@ -17,7 +17,7 @@ Defining scope of the redesign: which LMS features to keep, drop and add.
 - Step-by-step tutorial (`Tutorial` module, ADR 0040): five scenarios are built. The next planned scenario is «آموزش سازمانی کارکنان». See [scenario designs](tutorial-scenarios.md) for the remaining work.
 
 ## Next
-- Madreseyeto: prepare the feature content and make it available on the public site. After the website is complete, publish it at `madreseyeto.ir` and publish a separate SaraSystem demo with fictional data at `demo.madreseyeto.ir`. See [ADR 0219](decisions/0219-madreseye-to-and-sarasystem-demo.md).
+- Madreseyeto: prepare the feature content and make it available on the public site. After the website is complete, publish it at `madreseyeto.ir` and publish a separate Madreseyeto platform demo with fictional data at `demo.madreseyeto.ir`. See [ADR 0219](decisions/0219-madreseye-to-and-sarasystem-demo.md).
 - Contracts: approval workflow before issuing and the organization's signature. A future finance module can attach installments and payments to contracts.
 - Use customizable forms (ADR 0017) in the next forms (e.g. enrollment contracts). Possible additions: file fields, conditional fields.
 - Workflows: cancel / reassign a running case (super admin or workflow owner; from «همه‌ی پرونده‌ها»), attachments on notes.
@@ -25,6 +25,8 @@ Defining scope of the redesign: which LMS features to keep, drop and add.
 - Real SMS provider driver (choose provider: Kavenegar / Ghasedak / …; credentials from the user).
 
 ## Done
+- 2026-12-11 — Renamed the platform to Madreseyeto («مدرسهٔ تو»), including its configuration namespace, module metadata, saved branch branding, and site footers. The local PostgreSQL database and development administrator use the new name. [ADR 0220](decisions/0220-madreseyeto-platform-name.md).
+- 2026-12-11 — Set the default Persian application name to «مدرسهٔ تو» for the admin panel, Inertia page titles, and notifications. Adobe Connect meeting descriptions use the configured name. Updated the local primary branch's display name for the public homepage header.
 - 2026-12-11 — Moved «تعیین به‌عنوان شعبه اصلی» from the branch list to a switch in the edit form’s «مشخصات» tab. The change takes effect when the form is saved.
 - 2026-12-11 — Prepared the [Persian school-management presentation](SaraSystem-School-Presentation-fa.pptx) for meetings with principals. It covers the enabled modules, includes presenter notes, and ends with a request for a school-specific demonstration.
 - 2026-12-10 — Recorded the roles demo in dark mode on the isolated Narvan School installation. It shows creating an unassigned education observer, configuring and copying branch permissions, reviewing the saved role, the role power pyramid, and the access map.

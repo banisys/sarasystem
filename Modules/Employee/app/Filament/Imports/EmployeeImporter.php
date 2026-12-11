@@ -90,7 +90,7 @@ class EmployeeImporter extends Importer
         $tenant = Tenant::query()->find($this->options['tenant_id'] ?? null);
 
         if ($tenant === null || ! $tenant->execute(fn (): bool => $actor->unsetRelation('roles')->unsetRelation('permissions')->can('create', Employee::class))) {
-            throw new RowImportFailedException('اجازه‌ی ثبت کارمند در این '.config('sarasystem.tenant_label').' را ندارید.');
+            throw new RowImportFailedException('اجازه‌ی ثبت کارمند در این '.config('madreseyeto.tenant_label').' را ندارید.');
         }
 
         if (in_array(Identifiers::toLatinDigits((string) $this->data['national_code']), self::SAMPLE_NATIONAL_CODES, true)) {

@@ -48,14 +48,14 @@ class PreregistrationForm extends CustomizableForm
     public function builtInFields(): array
     {
         return [
-            new BuiltInField('preferred_tenant', config('sarasystem.tenant_label').' مورد نظر', FieldMode::Optional),
+            new BuiltInField('preferred_tenant', config('madreseyeto.tenant_label').' مورد نظر', FieldMode::Optional),
             new BuiltInField('father_name', 'نام پدر', FieldMode::Optional),
             new BuiltInField('birth_date', 'تاریخ تولد'),
             // A school's: the parents and whose mobile the child signs in with (ADR 0028).
             new BuiltInField('father', 'مشخصات پدر (نام، کد ملی، موبایل)', FieldMode::Hidden),
             new BuiltInField('mother', 'مشخصات مادر (نام، کد ملی، موبایل)', FieldMode::Hidden),
-            new BuiltInField('learner_mobile', 'موبایل خود '.config('sarasystem.learner_label'), FieldMode::Hidden),
-            new BuiltInField('login_mobile', 'موبایل ورود '.config('sarasystem.learner_label').' (خودش، پدر یا مادر)', FieldMode::Hidden, [FieldMode::Required, FieldMode::Hidden]),
+            new BuiltInField('learner_mobile', 'موبایل خود '.config('madreseyeto.learner_label'), FieldMode::Hidden),
+            new BuiltInField('login_mobile', 'موبایل ورود '.config('madreseyeto.learner_label').' (خودش، پدر یا مادر)', FieldMode::Hidden, [FieldMode::Required, FieldMode::Hidden]),
             new BuiltInField('phone', 'تلفن ثابت', FieldMode::Optional),
             new BuiltInField('email', 'ایمیل', FieldMode::Optional),
             new BuiltInField('postal_code', 'کد پستی', FieldMode::Optional),

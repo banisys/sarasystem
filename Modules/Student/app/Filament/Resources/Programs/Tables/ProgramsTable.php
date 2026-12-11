@@ -24,9 +24,9 @@ class ProgramsTable
                     ->label('عنوان')
                     ->sortable(),
                 TextColumn::make('availability')
-                    ->label(fn (): string => config('sarasystem.tenant_plural_label').' ارائه‌دهنده')
+                    ->label(fn (): string => config('madreseyeto.tenant_plural_label').' ارائه‌دهنده')
                     ->state(fn ($record): string => $record->all_tenants
-                        ? 'همهٔ '.config('sarasystem.tenant_plural_label')
+                        ? 'همهٔ '.config('madreseyeto.tenant_plural_label')
                         : $record->availableInTenants->pluck('name')->join('، '))
                     ->wrap(),
                 IconColumn::make('is_active')

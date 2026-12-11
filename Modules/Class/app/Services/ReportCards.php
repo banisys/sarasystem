@@ -134,7 +134,7 @@ class ReportCards
     {
         $cell = 'border:1px solid #999;padding:6px;';
         $head = collect([
-            'نام' => $card['learner'], 'کد ملی' => $card['national_code'], config('sarasystem.tenant_label') => $card['tenant'],
+            'نام' => $card['learner'], 'کد ملی' => $card['national_code'], config('madreseyeto.tenant_label') => $card['tenant'],
             ($card['grade'] === null ? 'ترم' : 'سال تحصیلی') => $card['year'], 'دوره' => $card['period'], 'پایه' => $card['grade'], 'رشته' => $card['major'], 'کلاس' => $card['classroom'],
         ])->filter()->map(fn (string $value, string $label): string => '<td style="'.$cell.'"><b>'.e($label).':</b> '.e($value).'</td>')->chunk(4)
             ->map(fn (Collection $row): string => '<tr>'.$row->join('').'</tr>')->join('');

@@ -55,7 +55,7 @@ class PreregisterFormTest extends TestCase
                 ->where('site.tenant.name', 'ستاد')
                 ->has('programs', 1)
                 ->where('programs.0.title', 'زبان انگلیسی - مقدماتی')
-                ->where('labels.learner', config('sarasystem.learner_label'))
+                ->where('labels.learner', config('madreseyeto.learner_label'))
                 // The head office is not a tenant to choose.
                 ->has('options.tenants', 1)
                 ->where('options.tenants.0.name', 'غرب'));

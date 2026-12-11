@@ -131,9 +131,9 @@ class School extends Scenario
 
     public function chapters(): array
     {
-        $tenant = config('sarasystem.tenant_label');
-        $tenants = config('sarasystem.tenant_plural_label');
-        $learner = config('sarasystem.learner_label');
+        $tenant = config('madreseyeto.tenant_label');
+        $tenants = config('madreseyeto.tenant_plural_label');
+        $learner = config('madreseyeto.learner_label');
         $primary = Tenant::primary()?->name ?? 'ستاد';
         $documents = self::enabled('Document');
 

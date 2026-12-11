@@ -89,14 +89,14 @@ class BranchOperations extends Scenario
 
     public function title(): string
     {
-        return 'اداره‌ی روزانه‌ی کلاس‌ها در چند '.config('sarasystem.tenant_label');
+        return 'اداره‌ی روزانه‌ی کلاس‌ها در چند '.config('madreseyeto.tenant_label');
     }
 
     public function description(): string
     {
-        $tenant = config('sarasystem.tenant_label');
+        $tenant = config('madreseyeto.tenant_label');
 
-        return "برنامه‌ی آموزشی در بعضی از {$tenant}‌ها، کلاس با ظرفیت و زیرکلاس، برنامه‌ی هفتگی و ماهانه و تداخل زمانی، تعطیلی یک {$tenant}، و تغییرهای روزمره: مدرس جایگزین، جابه‌جایی جلسه، لغو و ثبت جلسه‌ی غیر درسی، و رفتن یک ".config('sarasystem.learner_label').'.';
+        return "برنامه‌ی آموزشی در بعضی از {$tenant}‌ها، کلاس با ظرفیت و زیرکلاس، برنامه‌ی هفتگی و ماهانه و تداخل زمانی، تعطیلی یک {$tenant}، و تغییرهای روزمره: مدرس جایگزین، جابه‌جایی جلسه، لغو و ثبت جلسه‌ی غیر درسی، و رفتن یک ".config('madreseyeto.learner_label').'.';
     }
 
     public function requiredModules(): array
@@ -106,9 +106,9 @@ class BranchOperations extends Scenario
 
     public function chapters(): array
     {
-        $tenant = config('sarasystem.tenant_label');
-        $tenants = config('sarasystem.tenant_plural_label');
-        $learner = config('sarasystem.learner_label');
+        $tenant = config('madreseyeto.tenant_label');
+        $tenants = config('madreseyeto.tenant_plural_label');
+        $learner = config('madreseyeto.learner_label');
         $primary = Tenant::primary()?->name ?? 'ستاد';
         $officer = 'کارشناس آموزش شعبه پونک';
         $asOfficer = fn (TutorialRun $run): ?User => self::officer($run, 1);
@@ -430,8 +430,8 @@ class BranchOperations extends Scenario
                         'اختیاری: با حساب مدیر کل، در صفحه‌ی جلسه آیکن «ورود با این کاربر» را کنار نام مدرس در «مدرس‌ها» یا کنار نام فراگیر در پنجره‌ی «حضور و غیاب» بزنید و تأیید کنید؛ با «بازگشت به حساب خودم» به همین جلسه برمی‌گردید.',
                         ...(self::enabled('Campus') ? [
                             'اختیاری: جلسه‌ی امروز را در تقویم باز کنید و «نمای سه‌بعدی» را بزنید: حضور و غیابی که مدرس جایگزین گرفت روی صندلی‌های کلاس دیده می‌شود؛ مدرس‌ها جلوی کلاس و بقیه‌ی کادر کلاس (ناظر، پشتیبان، …) ته کلاس ایستاده‌اند، هر نقش با رنگ خودش.',
-                            'اختیاری: با حساب مدیر کل، در فهرست '.config('sarasystem.tenant_plural_label').' از عملیات ردیف شعبه «ساختمان سه‌بعدی» را باز کنید: هر کلاس یک اتاق در ساختمان شعبه است و اتاق کلاس در حال برگزاری زرد است؛ با کلیک روی اتاق جزئیات کلاس باز می‌شود.',
-                            'اختیاری: در همان صفحه با دکمه‌ی «نقشه‌ی '.config('sarasystem.tenant_plural_label').'» هر دو شعبه را کنار هم ببینید و با کلیک روی ساختمان به آن بروید.',
+                            'اختیاری: با حساب مدیر کل، در فهرست '.config('madreseyeto.tenant_plural_label').' از عملیات ردیف شعبه «ساختمان سه‌بعدی» را باز کنید: هر کلاس یک اتاق در ساختمان شعبه است و اتاق کلاس در حال برگزاری زرد است؛ با کلیک روی اتاق جزئیات کلاس باز می‌شود.',
+                            'اختیاری: در همان صفحه با دکمه‌ی «نقشه‌ی '.config('madreseyeto.tenant_plural_label').'» هر دو شعبه را کنار هم ببینید و با کلیک روی ساختمان به آن بروید.',
                         ] : []),
                     ])
                     ->url(fn (TutorialRun $run): ?string => self::classUrl($run))

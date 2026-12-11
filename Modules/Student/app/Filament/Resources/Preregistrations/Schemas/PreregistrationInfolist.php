@@ -50,7 +50,7 @@ class PreregistrationInfolist
                 ->columns(4)
                 ->schema([
                     TextEntry::make('program_title')->label('برنامه‌ی آموزشی'),
-                    TextEntry::make('preferredTenant.name')->label(config('sarasystem.tenant_label').' مورد نظر')->placeholder('—'),
+                    TextEntry::make('preferredTenant.name')->label(config('madreseyeto.tenant_label').' مورد نظر')->placeholder('—'),
                     TextEntry::make('status')->label('وضعیت')->badge(),
                     TextEntry::make('created_at')->label('تاریخ ثبت')->jalaliDateTime(),
                 ]),
@@ -87,7 +87,7 @@ class PreregistrationInfolist
                     TextEntry::make('mother.name')->label('مادر')->placeholder('—'),
                     TextEntry::make('mother.national_code')->label('کد ملی مادر')->copyable()->placeholder('—'),
                     TextEntry::make('mother.mobile')->label('موبایل مادر')->copyable()->placeholder('—'),
-                    TextEntry::make('learner_mobile')->label('موبایل '.config('sarasystem.learner_label'))->copyable()->placeholder('—'),
+                    TextEntry::make('learner_mobile')->label('موبایل '.config('madreseyeto.learner_label'))->copyable()->placeholder('—'),
                     TextEntry::make('login_mobile_from')->label('موبایل ورود')->placeholder('—'),
                 ])
                 ->visible(fn (Preregistration $record): bool => $record->father !== null || $record->mother !== null || $record->learner_mobile !== null),

@@ -91,7 +91,7 @@
             @include('campus::filament.partials.scene-toolbar')
 
             <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-gray-600 dark:text-gray-300">
-                <span><span x-text="siteCount">{{ count($scene['sites']) }}</span> {{ config('sarasystem.tenant_label') }} · <span x-text="totals.rooms">{{ $scene['totals']['rooms'] }}</span> کلاس · <span x-text="totals.people">{{ $scene['totals']['people'] }}</span> نفر · <span x-text="totals.live">{{ $scene['totals']['live'] }}</span> در حال برگزاری</span>
+                <span><span x-text="siteCount">{{ count($scene['sites']) }}</span> {{ config('madreseyeto.tenant_label') }} · <span x-text="totals.rooms">{{ $scene['totals']['rooms'] }}</span> کلاس · <span x-text="totals.people">{{ $scene['totals']['people'] }}</span> نفر · <span x-text="totals.live">{{ $scene['totals']['live'] }}</span> در حال برگزاری</span>
                 @foreach ($scene['states'] as $status)
                     <span class="inline-flex items-center gap-1.5">
                         <span class="size-2.5 rounded-sm" style="background-color: {{ $status['color'] }}"></span>
@@ -100,7 +100,7 @@
                 @endforeach
                 <span class="inline-flex items-center gap-1.5">
                     <span class="size-2.5 rounded-sm bg-[#a855f7]"></span>
-                    سقف بنفش: {{ config('sarasystem.tenant_label') }} اصلی
+                    سقف بنفش: {{ config('madreseyeto.tenant_label') }} اصلی
                 </span>
                 @include('campus::filament.partials.live-status')
                 <span class="text-gray-400 dark:text-gray-500">چیدمان نمادین است و جای واقعی را نشان نمی‌دهد. پنجره‌های کرکره‌دار کلاسی ندارند. کلیک روی ساختمان: جزئیات</span>

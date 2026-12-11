@@ -196,7 +196,7 @@ class SessionExamsTest extends TestCase
         $this->getJson($url)->assertForbidden();
 
         $guardian = User::factory()->create();
-        $this->grantRole($guardian, $this->tenant, config('sarasystem.guardian_role'));
+        $this->grantRole($guardian, $this->tenant, config('madreseyeto.guardian_role'));
         $guardian->wards()->attach($this->learner->id, ['relationship' => 'mother']);
         $this->actingAs($guardian)->get(route('my-classes.session', ['session' => $this->session, 'for' => $this->learner->id]))
             ->assertInertia(fn (AssertableInertia $page) => $page->where('session.exam_paper_url', null));

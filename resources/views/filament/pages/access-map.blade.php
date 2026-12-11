@@ -1,7 +1,7 @@
 <x-filament-panels::page>
     @php
-        $tenantLabel = config('sarasystem.tenant_label');
-        $tenantPluralLabel = config('sarasystem.tenant_plural_label');
+        $tenantLabel = config('madreseyeto.tenant_label');
+        $tenantPluralLabel = config('madreseyeto.tenant_plural_label');
         $chip = 'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs ring-1 ring-inset';
         $membershipTitle = function (int $userId) use ($byUser, $tenants, $roles, $staff): string {
             return collect($byUser[$userId] ?? [])

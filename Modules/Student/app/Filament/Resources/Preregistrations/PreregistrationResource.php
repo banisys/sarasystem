@@ -39,7 +39,7 @@ class PreregistrationResource extends Resource
 
     public static function getNavigationGroup(): ?string
     {
-        return config('sarasystem.learner_plural_label');
+        return config('madreseyeto.learner_plural_label');
     }
 
     public static function infolist(Schema $schema): Schema

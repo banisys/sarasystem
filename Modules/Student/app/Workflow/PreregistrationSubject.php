@@ -83,7 +83,7 @@ class PreregistrationSubject extends WorkflowSubject
 
     public function completionSummary(): string
     {
-        return 'متقاضی پذیرفته می‌شود: حساب کاربری (یا حساب موجود با همان کد ملی)، نقش‌ها در '.config('sarasystem.tenant_label').' انتخاب‌شده و ردیف «'.config('sarasystem.learner_plural_label').'».';
+        return 'متقاضی پذیرفته می‌شود: حساب کاربری (یا حساب موجود با همان کد ملی)، نقش‌ها در '.config('madreseyeto.tenant_label').' انتخاب‌شده و ردیف «'.config('madreseyeto.learner_plural_label').'».';
     }
 
     public function details(): array
@@ -212,9 +212,9 @@ class PreregistrationSubject extends WorkflowSubject
     public function completionForm(Model $subject): array
     {
         $existingUser = User::query()->where('national_code', $subject->national_code)->first();
-        $tenantLabel = config('sarasystem.tenant_label');
-        $learnerLabel = config('sarasystem.learner_label');
-        $learnersLabel = config('sarasystem.learner_plural_label');
+        $tenantLabel = config('madreseyeto.tenant_label');
+        $learnerLabel = config('madreseyeto.learner_label');
+        $learnersLabel = config('madreseyeto.learner_plural_label');
 
         return [
             Section::make('پذیرش')

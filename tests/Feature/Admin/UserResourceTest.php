@@ -225,7 +225,7 @@ class UserResourceTest extends TestCase
 
         Livewire::test(EditUser::class, ['record' => $user->getRouteKey()])
             ->assertFormFieldIsHidden('roles')
-            ->assertSee($this->tenant->name.' (همین '.config('sarasystem.tenant_label').'): Teacher')
+            ->assertSee($this->tenant->name.' (همین '.config('madreseyeto.tenant_label').'): Teacher')
             ->assertSee($this->otherTenant->name.': Teacher');
     }
 

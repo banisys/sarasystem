@@ -237,7 +237,7 @@ class ExamForm
                     ->compact($useAdminLayout)
                     ->columnSpan($useAdminLayout ? 'full' : 1)
                     ->hidden($forSession)
-                    ->description(fn (?Exam $record): string => $record?->context_type !== null ? 'شرکت‌کنندگان این آزمون بر اساس عضویت در دوره یا جلسهٔ مرتبط تعیین می‌شوند.' : 'آزمون را این کاربران و دارندگان این نقش‌ها (در همین '.config('sarasystem.tenant_label').') می‌بینند.')
+                    ->description(fn (?Exam $record): string => $record?->context_type !== null ? 'شرکت‌کنندگان این آزمون بر اساس عضویت در دوره یا جلسهٔ مرتبط تعیین می‌شوند.' : 'آزمون را این کاربران و دارندگان این نقش‌ها (در همین '.config('madreseyeto.tenant_label').') می‌بینند.')
                     ->columns(2)
                     ->schema([
                         Select::make('participantUsers')
@@ -383,7 +383,7 @@ class ExamForm
             $ids = array_unique(array_map('intval', (array) $value));
 
             if (User::query()->whereKey($ids)->inTenant(self::tenant())->count() !== count($ids)) {
-                $fail('کاربر انتخاب‌شده عضو این '.config('sarasystem.tenant_label').' نیست.');
+                $fail('کاربر انتخاب‌شده عضو این '.config('madreseyeto.tenant_label').' نیست.');
             }
         };
     }

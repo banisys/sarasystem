@@ -360,7 +360,7 @@ class StorePreregistrationRequest extends FormRequest
     {
         return [
             'program_id' => 'برنامه‌ی آموزشی',
-            'preferred_tenant_id' => config('sarasystem.tenant_label').' مورد نظر',
+            'preferred_tenant_id' => config('madreseyeto.tenant_label').' مورد نظر',
             'first_name' => 'نام',
             'last_name' => 'نام خانوادگی',
             'father_name' => 'نام پدر',
@@ -380,8 +380,8 @@ class StorePreregistrationRequest extends FormRequest
             'mother.name' => 'نام و نام خانوادگی مادر',
             'mother.national_code' => 'کد ملی مادر',
             'mother.mobile' => 'موبایل مادر',
-            'learner_mobile' => 'موبایل '.config('sarasystem.learner_label'),
-            'login_mobile_from' => 'موبایل ورود '.config('sarasystem.learner_label'),
+            'learner_mobile' => 'موبایل '.config('madreseyeto.learner_label'),
+            'login_mobile_from' => 'موبایل ورود '.config('madreseyeto.learner_label'),
             ...$this->preregistrationForm()->customAttributes(),
             ...app(ApplicantDocuments::class)->attributes(LearnerDocumentHolder::KEY, $this->programId()),
         ];

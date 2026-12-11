@@ -21,7 +21,7 @@ class DefaultClassRolesTest extends TestCase
         app(DefaultRoles::class)->install();
 
         $roles = ClassRole::definedRoles()->get();
-        $this->assertSame([config('sarasystem.learner_label'), 'مدرس', 'ناظر', 'پشتیبان'], $roles->pluck('title')->all());
+        $this->assertSame([config('madreseyeto.learner_label'), 'مدرس', 'ناظر', 'پشتیبان'], $roles->pluck('title')->all());
         $this->assertTrue($roles[0]->is_attendee);
         $this->assertSame([Role::findByName(DefaultRoles::LEARNER)->id], $roles[0]->allowed_role_ids);
         $this->assertTrue($roles[1]->records_content);

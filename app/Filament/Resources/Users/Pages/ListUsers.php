@@ -43,7 +43,7 @@ class ListUsers extends ListRecords
             ->schema([
                 Select::make('user_id')
                     ->label('کاربر')
-                    ->helperText('جستجو با نام، موبایل، کد ملی یا ایمیل، بین کاربرانی که در این '.config('sarasystem.tenant_label').' عضو نیستند.')
+                    ->helperText('جستجو با نام، موبایل، کد ملی یا ایمیل، بین کاربرانی که در این '.config('madreseyeto.tenant_label').' عضو نیستند.')
                     ->searchable()
                     ->required()
                     ->getSearchResultsUsing(fn (string $search): array => User::query()
@@ -58,7 +58,7 @@ class ListUsers extends ListRecords
                         ->all())
                     ->getOptionLabelUsing(fn ($value): ?string => User::find($value)?->name),
                 CheckboxList::make('roles')
-                    ->label('نقش‌ها در این '.config('sarasystem.tenant_label'))
+                    ->label('نقش‌ها در این '.config('madreseyeto.tenant_label'))
                     ->options(fn (): array => UserForm::assignableRoleOptions())
                     ->rule(fn (): Closure => UserForm::onlyAssignableRolesRule())
                     ->required()

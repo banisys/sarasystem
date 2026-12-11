@@ -10,7 +10,7 @@
                 @foreach ($surfaceLabels as $surface => $label)
                     <div class="rounded-2xl border border-gray-200 bg-white p-5 dark:border-white/10 dark:bg-white/5">
                         <h3 class="font-semibold text-gray-950 dark:text-white">{{ $label }}</h3>
-                        <p class="mt-2 text-sm text-gray-500 dark:text-gray-400">{{ ['public' => 'بازدیدکننده و متقاضی', 'user' => config('sarasystem.learner_label').'، مدرس و ولی', 'admin' => 'ستاد، مدیر و کارکنان'][$surface] }}</p>
+                        <p class="mt-2 text-sm text-gray-500 dark:text-gray-400">{{ ['public' => 'بازدیدکننده و متقاضی', 'user' => config('madreseyeto.learner_label').'، مدرس و ولی', 'admin' => 'ستاد، مدیر و کارکنان'][$surface] }}</p>
                         <div class="mt-3 flex flex-wrap gap-2">
                             @foreach ($modules as $module)
                                 @if ($module['enabled'] && in_array($surface, $module['surfaces'], true))
@@ -25,7 +25,7 @@
 
         <x-filament::section
             :heading="config('app.name').' · هستهٔ مشترک'"
-            :description="'یک سازمان، چند '.config('sarasystem.tenant_label').'؛ کاربران مشترک و دسترسی‌های جداگانه'"
+            :description="'یک سازمان، چند '.config('madreseyeto.tenant_label').'؛ کاربران مشترک و دسترسی‌های جداگانه'"
         >
             <p class="text-sm text-gray-600 dark:text-gray-300">ورود و حساب کاربری · نقش‌ها و دسترسی‌ها · فرایند و کارتابل · فرم‌های سفارشی</p>
             <details class="mt-4 text-sm">
@@ -59,7 +59,7 @@
                                     @if (! $module['enabled'])
                                         <p class="text-sm text-gray-500 dark:text-gray-400">این امکان در نصب فعلی غیرفعال است.</p>
                                     @else
-                                        <h4 class="text-sm font-medium text-gray-900 dark:text-white">صفحه‌های مدیریتی در {{ config('sarasystem.tenant_label') }} انتخاب‌شده</h4>
+                                        <h4 class="text-sm font-medium text-gray-900 dark:text-white">صفحه‌های مدیریتی در {{ config('madreseyeto.tenant_label') }} انتخاب‌شده</h4>
                                         @forelse ($module['screens'] as $screen)
                                             <a href="{{ $screen['url'] }}" class="block text-sm text-primary-600 underline underline-offset-4 dark:text-primary-400">{{ $screen['label'] }}</a>
                                         @empty

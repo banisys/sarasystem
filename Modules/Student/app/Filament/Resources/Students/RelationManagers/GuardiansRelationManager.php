@@ -117,7 +117,7 @@ class GuardiansRelationManager extends RelationManager implements ProvidesRelati
                     ->icon(Heroicon::OutlinedTrash)
                     ->color('danger')
                     ->requiresConfirmation()
-                    ->modalDescription('اگر ولیِ کس دیگری در این '.config('sarasystem.tenant_label').' نباشد، نقش ولی هم از او گرفته می‌شود.')
+                    ->modalDescription('اگر ولیِ کس دیگری در این '.config('madreseyeto.tenant_label').' نباشد، نقش ولی هم از او گرفته می‌شود.')
                     ->visible(fn (): bool => $this->canManage())
                     ->action(fn (Guardianship $record, Guardians $guardians) => $guardians->unlink($record, self::tenant())),
             ]);
@@ -149,11 +149,11 @@ class GuardiansRelationManager extends RelationManager implements ProvidesRelati
                     ->default(GuardianRelationship::Father->value)
                     ->required(),
                 Toggle::make('receives_sms')
-                    ->label('پیامک‌های مربوط به '.config('sarasystem.learner_label').' را بگیرد')
+                    ->label('پیامک‌های مربوط به '.config('madreseyeto.learner_label').' را بگیرد')
                     ->default(true),
                 Toggle::make('provides_login_mobile')
-                    ->label(config('sarasystem.learner_label').' با موبایل این ولی وارد شود')
-                    ->helperText('موبایل حساب '.config('sarasystem.learner_label').' همان موبایل ولی می‌شود و با تغییر آن عوض می‌شود.'),
+                    ->label(config('madreseyeto.learner_label').' با موبایل این ولی وارد شود')
+                    ->helperText('موبایل حساب '.config('madreseyeto.learner_label').' همان موبایل ولی می‌شود و با تغییر آن عوض می‌شود.'),
             ])
             ->action(function (array $data, Guardians $guardians, Component $livewire) use ($learner, $onPage): void {
                 $existing = User::query()->where('national_code', $data['national_code'])->exists();

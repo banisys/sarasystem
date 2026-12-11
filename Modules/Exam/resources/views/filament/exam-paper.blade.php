@@ -58,7 +58,7 @@
                     </tr>
                     <tr>
                         <td><strong>نام و نام خانوادگی:</strong> <span class="fill-line" aria-hidden="true"></span></td>
-                        <td><strong>{{ config('sarasystem.tenant_label') }}:</strong> {{ $paper['branch'] ?? '—' }}</td>
+                        <td><strong>{{ config('madreseyeto.tenant_label') }}:</strong> {{ $paper['branch'] ?? '—' }}</td>
                         <td><strong>شروع:</strong> <bdi dir="ltr">{{ $localizeDigits($paper['time'] ?? '—') }}</bdi></td>
                     </tr>
                     <tr>

@@ -27,8 +27,8 @@ class ListContractTypes extends ListRecords
 
     protected function defaultPageHelp(): string
     {
-        $learner = config('sarasystem.learner_label');
-        $tenant = config('sarasystem.tenant_label');
+        $learner = config('madreseyeto.learner_label');
+        $tenant = config('madreseyeto.tenant_label');
 
         return <<<TEXT
         مفهوم قرارداد

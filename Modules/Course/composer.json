@@ -1,10 +1,10 @@
 {
-    "name": "sarasystem/course",
+    "name": "madreseyeto/course",
     "description": "",
     "authors": [
         {
-            "name": "SaraSystem",
-            "email": "dev@sarasystem.test"
+            "name": "Madreseyeto",
+            "email": "dev@madreseyeto.test"
         }
     ],
     "extra": {

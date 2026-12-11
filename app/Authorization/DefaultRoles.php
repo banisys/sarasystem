@@ -68,13 +68,13 @@ class DefaultRoles
     {
         return [
             self::ORG_ADMIN => 'مدیر ستاد',
-            self::TENANT_MANAGER => 'مدیر '.config('sarasystem.tenant_label'),
+            self::TENANT_MANAGER => 'مدیر '.config('madreseyeto.tenant_label'),
             self::EDUCATION_OFFICER => 'کارشناس آموزش',
             self::REGISTRAR => 'کارشناس ثبت‌نام',
             self::FINANCE_OFFICER => 'کارشناس مالی',
             self::INSTRUCTOR => 'مدرس',
-            self::LEARNER => config('sarasystem.learner_label'),
-            config('sarasystem.guardian_role') => config('sarasystem.guardian_role_label'),
+            self::LEARNER => config('madreseyeto.learner_label'),
+            config('madreseyeto.guardian_role') => config('madreseyeto.guardian_role_label'),
             self::STAFF => 'کارمند',
         ];
     }

@@ -100,8 +100,8 @@ class WorkflowForm
                 ->maxLength(255)
                 ->live(onBlur: true),
             Select::make('tenant_id')
-                ->label(config('sarasystem.tenant_label'))
-                ->helperText('کارتابل این '.config('sarasystem.tenant_label').' پرونده را می‌گیرد.')
+                ->label(config('madreseyeto.tenant_label'))
+                ->helperText('کارتابل این '.config('madreseyeto.tenant_label').' پرونده را می‌گیرد.')
                 ->options(fn (): array => Tenant::query()->active()->orderBy('name')->pluck('name', 'id')->all())
                 ->default(fn (): ?int => Filament::getTenant()?->getKey())
                 ->required()
@@ -126,7 +126,7 @@ class WorkflowForm
                 ->in(fn (Get $get): array => array_keys(self::roleOptions($get('tenant_id')))),
             Select::make('user_id')
                 ->label('شخص')
-                ->helperText('از کاربران این '.config('sarasystem.tenant_label').'؛ با نام، موبایل یا کد ملی جست‌وجو کنید.')
+                ->helperText('از کاربران این '.config('madreseyeto.tenant_label').'؛ با نام، موبایل یا کد ملی جست‌وجو کنید.')
                 ->searchable()
                 ->getSearchResultsUsing(fn (string $search, Get $get): array => self::searchUsers(self::userQuery($get('tenant_id')), $search))
                 ->getOptionLabelUsing(fn (mixed $value): ?string => User::query()->find($value)?->name)
@@ -134,7 +134,7 @@ class WorkflowForm
                 ->required(fn (Get $get): bool => self::assigneeType($get) === AssigneeType::User)
                 ->rule(fn (Get $get) => function (string $attribute, mixed $value, \Closure $fail) use ($get): void {
                     if (! self::userQuery($get('tenant_id'))->whereKey($value)->exists()) {
-                        $fail('این شخص عضو این '.config('sarasystem.tenant_label').' نیست.');
+                        $fail('این شخص عضو این '.config('madreseyeto.tenant_label').' نیست.');
                     }
                 }),
             CheckboxList::make('actions')
@@ -189,12 +189,12 @@ class WorkflowForm
                         ->visible(fn (Get $get): bool => (bool) $get('enabled'))
                         ->required(),
                     Select::make('role_id')
-                        ->label('نقش پیگیر در همین '.config('sarasystem.tenant_label'))
+                        ->label('نقش پیگیر در همین '.config('madreseyeto.tenant_label'))
                         ->options(fn (Get $get): array => self::roleOptions($get('../tenant_id')))
                         ->visible(fn (Get $get): bool => (bool) $get('enabled') && self::assigneeType($get, 'recipient_type') === AssigneeType::Role)
                         ->required(),
                     Select::make('user_id')
-                        ->label('شخص پیگیر در همین '.config('sarasystem.tenant_label'))
+                        ->label('شخص پیگیر در همین '.config('madreseyeto.tenant_label'))
                         ->searchable()
                         ->getSearchResultsUsing(fn (string $search, Get $get): array => self::searchUsers(self::followUpUsers($get('../tenant_id')), $search))
                         ->getOptionLabelUsing(fn (mixed $value, Get $get): ?string => self::followUpUsers($get('../tenant_id'))->whereKey($value)->value('name'))

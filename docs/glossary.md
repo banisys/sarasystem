@@ -19,11 +19,11 @@ Domain terms used in this project. Include the Persian term when the UI or users
 | Direct permission | دسترسی مستقیم | A permission granted to one account in a specific branch, in addition to the permissions from its roles ([ADR 0196](decisions/0196-direct-user-permissions.md)). |
 | Taken-away permission | دسترسی گرفته‌شده | A role permission denied to one account in one branch, without changing the role ([ADR 0203](decisions/0203-taking-role-permissions-from-an-account.md)). |
 | Instance | | (legacy LMS) A site in LMS's multi-site setup. Each school branch is one instance; most data has `instance_id`. Maps to Tenant. |
-| School | مدرسه | (legacy LMS) `schl_schools`, tied to an instance. In SaraSystem a school is simply a Tenant. |
+| School | مدرسه | (legacy LMS) `schl_schools`, tied to an instance. In Madreseyeto a school is simply a Tenant. |
 | Academic year | سال تحصیلی | `schl_years`, from about 1 Shahrivar to 31 Mordad. Most operational data is year-scoped. |
-| Grade | پایه | Node in the grade tree: stage (دبستان، متوسطه اول، متوسطه دوم) → grade (هفتم…), with a major for upper secondary (تجربی، ریاضی، انسانی). (legacy LMS; school-only, so not built into SaraSystem's learners: a school offers grades as programs, ADR 0018.) |
+| Grade | پایه | Node in the grade tree: stage (دبستان، متوسطه اول، متوسطه دوم) → grade (هفتم…), with a major for upper secondary (تجربی، ریاضی، انسانی). (legacy LMS; school-only, so not built into Madreseyeto's learners: a school offers grades as programs, ADR 0018.) |
 | Shared / optional | مشترک | Grades or classes shared across grades/majors; a student can have optional classes besides the main class. |
-| Classroom | کلاس | (legacy LMS) A class of students in a school/grade/year (`schl_classrooms`). In SaraSystem a class is generic; see Classes below. |
+| Classroom | کلاس | (legacy LMS) A class of students in a school/grade/year (`schl_classrooms`). In Madreseyeto a class is generic; see Classes below. |
 | Classroom plan | برنامه کلاس | A course (subject) taught in a classroom by a teacher (+ supporter), possibly shared with other classrooms. |
 | Weekly schedule | برنامه هفتگی | Recurring time slots of classroom plans. |
 | Activity / activity session | فعالیت / جلسه | Teaching activity and its individual sessions (often online classes via Adobe Connect), with attendance and homework. |
@@ -159,10 +159,10 @@ Domain terms used in this project. Include the Persian term when the UI or users
 | Term | Persian | Meaning |
 |---|---|---|
 | Stage | دوره‌ی تحصیلی | A part of school with its grades and score scale: دبستان، متوسطه اول، متوسطه دوم (`Stage`), defined in the head office. |
-| Grade (SaraSystem) | پایه | A year of school in a stage, e.g. هفتم (`Grade`); grades of upper secondary have majors. The stages' order, then the grades', is the order pupils move up in. |
+| Grade (Madreseyeto) | پایه | A year of school in a stage, e.g. هفتم (`Grade`); grades of upper secondary have majors. The stages' order, then the grades', is the order pupils move up in. |
 | Major | رشته | ریاضی و فیزیک، علوم تجربی، ادبیات و علوم انسانی (`Major`), for grades that have majors. |
 | Curriculum | برنامه‌ی درسی | A grade's subjects (for every major or one), each with a coefficient (ضریب) and weekly hours (`Curriculum`). |
 | Academic record | پرونده‌ی تحصیلی | A pupil's grade, major and main class in an academic year (a term) of a tenant (`Enrollment`); filled in when they join a class with a grade, made for next year by promotion (ارتقا). |
 | Score period | دوره‌ی نمره‌دهی | A part of a term that gets scores and a report card, e.g. مهر، نوبت اول (`ScorePeriod`), defined in the head office: covered days, until when teachers enter scores, published or not ([ADR 0171](decisions/0171-grading-in-class.md)). |
 | Score book | دفتر نمره | Where a subject's teacher in a class enters each learner's score for a period: a number out of 20, or a descriptive level (خیلی خوب، خوب، قابل قبول، نیاز به تلاش بیشتر) in primary school. |
-| Report card | کارنامه | (SaraSystem) A learner's subjects and scores for a period with the weighted average (by coefficient), absences, lateness and homework average, worked out when shown; learners and guardians see it once the period is published, with a PDF. |
+| Report card | کارنامه | (Madreseyeto) A learner's subjects and scores for a period with the weighted average (by coefficient), absences, lateness and homework average, worked out when shown; learners and guardians see it once the period is published, with a PDF. |

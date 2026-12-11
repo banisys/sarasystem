@@ -19,7 +19,7 @@ class StudentForm
         return $schema
             ->components([
                 TextInput::make('student_code')
-                    ->label('کد '.config('sarasystem.learner_label'))
+                    ->label('کد '.config('madreseyeto.learner_label'))
                     ->maxLength(20)
                     ->unique(ignoreRecord: true),
                 Select::make('status')

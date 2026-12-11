@@ -146,7 +146,7 @@ class StudentAdminTest extends TestCase
 
     public function test_the_learner_label_follows_the_installation(): void
     {
-        config(['sarasystem.learner_label' => 'هنرآموز', 'sarasystem.learner_plural_label' => 'هنرآموزان']);
+        config(['madreseyeto.learner_label' => 'هنرآموز', 'madreseyeto.learner_plural_label' => 'هنرآموزان']);
 
         $this->assertSame('هنرآموزان', StudentResource::getPluralModelLabel());
         $this->assertSame('هنرآموزان', StudentResource::getNavigationGroup());

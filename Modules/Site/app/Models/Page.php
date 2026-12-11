@@ -80,7 +80,7 @@ class Page extends Model
         $firstSegment = Str::before(ltrim($path, '/'), '/');
 
         if ($firstSegment !== '' && (in_array($firstSegment, Tenant::routeSlugs(), true) || Tenant::query()->where('slug', $firstSegment)->exists())) {
-            return "«/{$firstSegment}» برای بخش دیگری از سامانه یا یک ".config('sarasystem.tenant_label').' رزرو است.';
+            return "«/{$firstSegment}» برای بخش دیگری از سامانه یا یک ".config('madreseyeto.tenant_label').' رزرو است.';
         }
 
         $taken = static::withoutTenantScope()
@@ -89,7 +89,7 @@ class Page extends Model
             ->when($ignore, fn ($query) => $query->whereKeyNot($ignore->getKey()))
             ->exists();
 
-        return $taken ? 'این '.config('sarasystem.tenant_label').' صفحه‌ای با همین آدرس دارد.' : null;
+        return $taken ? 'این '.config('madreseyeto.tenant_label').' صفحه‌ای با همین آدرس دارد.' : null;
     }
 
     public function url(): string

@@ -20,7 +20,7 @@ class HolidayForm
                 TextInput::make('title')
                     ->label('عنوان')
                     ->placeholder('مثلاً: تعطیلات نوروز، عید فطر')
-                    ->helperText($tenant instanceof Tenant && $tenant->is_primary ? 'تعطیلی این بخش برای همه‌ی '.config('sarasystem.tenant_plural_label').' است.' : 'فقط برای همین '.config('sarasystem.tenant_label').'.')
+                    ->helperText($tenant instanceof Tenant && $tenant->is_primary ? 'تعطیلی این بخش برای همه‌ی '.config('madreseyeto.tenant_plural_label').' است.' : 'فقط برای همین '.config('madreseyeto.tenant_label').'.')
                     ->required()
                     ->maxLength(255)
                     ->columnSpanFull(),

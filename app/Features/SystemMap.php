@@ -96,8 +96,8 @@ class SystemMap
     private function label(string $text): string
     {
         return strtr($text, [
-            ':learners' => config('sarasystem.learner_plural_label'),
-            ':learner' => config('sarasystem.learner_label'),
+            ':learners' => config('madreseyeto.learner_plural_label'),
+            ':learner' => config('madreseyeto.learner_label'),
         ]);
     }
 }
