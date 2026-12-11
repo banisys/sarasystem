@@ -52,6 +52,21 @@ The default app address is `http://localhost:8000`.
 
 With `APP_ENV=local`, the database seeder creates the `head-office` branch and a development-only administrator. Sign in with `admin@madreseyeto.test` and `password`, then open `/cpadmin`. The default SMS driver writes messages to `storage/logs/sms.log`.
 
+## IP preview deployment
+
+[The preview Compose file](compose.prod.yaml) runs the platform from this checkout. Install dependencies from the lockfiles using the local setup above. Package the current commit with the local Sail runtime.
+
+```
+release=$(git rev-parse --short=12 HEAD)
+docker/package-release.sh "/tmp/sarasystem-preview-$release.tar.gz"
+```
+
+On the preview host, extract the package under the deployment directory as `releases/<release>`. The directory needs to be readable by the PHP-FPM and Nginx container users. The deployment directory also contains `compose.prod.yaml`, `docker/deploy.sh`, `docker/nginx-preview.conf` and both PHP configuration files under `docker/php`.
+
+For the first deployment, create a private `.env.production` from [the example](.env.production.example). Set a unique Laravel key and database password, the bind IP and HTTP port, and tags for the preloaded runtime images. The PHP image needs PHP-FPM, the extensions required by Composer, and PDO PostgreSQL. Reuse the same key and database password on later releases.
+
+Set `APP_RELEASE` to the extracted directory name and run `docker/deploy.sh --initialize`. For subsequent releases, update `APP_RELEASE` and run `docker/deploy.sh`. The preview starts with a fresh database. The production seeder creates the head-office branch and its roles. Use the HTTP preview for visual checks and sample data.
+
 ## Development commands
 
 Run these from the repository root with the app service running:

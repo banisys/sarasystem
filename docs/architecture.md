@@ -303,4 +303,6 @@ Scheduled tasks (e.g. contract reminders, [ADR 0021](decisions/0021-contract-ame
 
 [ADR 0219](decisions/0219-madreseye-to-and-sarasystem-demo.md) defines the planned public setup. The public website (`../madreseyeto`) serves `madreseyeto.ir` and keeps feature content, media, and demo requests in its own application and storage. The interactive demo at `demo.madreseyeto.ir` runs a separate Madreseyeto installation with its own database and fictional data. [ADR 0220](decisions/0220-madreseyeto-platform-name.md) records the platform rename and the data migrations.
 
-_(TODO: environments, how it's deployed.)_ The server needs the scheduler: a cron entry running `php artisan schedule:run` every minute, or a `schedule:work` process. It also needs a queue worker (`php artisan queue:work`, e.g. under supervisor), restarted on each deploy (`php artisan queue:restart`).
+The platform IP preview uses a dedicated Nginx, PHP-FPM, and PostgreSQL project with separate database and storage volumes. Releases are packaged off-server. See [ADR 0221](decisions/0221-platform-ip-preview.md) and the [preview deployment instructions](../README.md#ip-preview-deployment).
+
+Full installations need the scheduler: a cron entry running `php artisan schedule:run` every minute, or a `schedule:work` process. It also needs a queue worker (`php artisan queue:work`, e.g. under supervisor), restarted on each deploy (`php artisan queue:restart`).
