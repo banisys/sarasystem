@@ -25,7 +25,11 @@ Defining scope of the redesign: which LMS features to keep, drop and add.
 - Real SMS provider driver (choose provider: Kavenegar / Ghasedak / …; credentials from the user).
 
 ## Done
+- 2026-12-11 — Moved «تعیین به‌عنوان شعبه اصلی» from the branch list to a switch in the edit form’s «مشخصات» tab. The change takes effect when the form is saved.
 - 2026-12-11 — Prepared the [Persian school-management presentation](SaraSystem-School-Presentation-fa.pptx) for meetings with principals. It covers the enabled modules, includes presenter notes, and ends with a request for a school-specific demonstration.
+- 2026-12-10 — Recorded the roles demo in dark mode on the isolated Narvan School installation. It shows creating an unassigned education observer, configuring and copying branch permissions, reviewing the saved role, the role power pyramid, and the access map.
+- 2026-12-10 — Re-recorded the branch-management demo in dark mode on an isolated local installation. The clip now includes the organization map, selecting Narvan School, and opening its building. The recording guide now requires dark mode and a checklist of related screens.
+- 2026-12-10 — Created the fictional Narvan School branch (`narvan-school`) through the local admin panel with all five form tabs completed. Recorded the workflow and attached the clip to the branch-management feature in Madreseyeto.
 - 2026-12-10 — Set up Madreseyeto as an independent local project in `../madreseyeto`. It has a Persian landing page, a demo request inbox, and an admin editor for feature descriptions and media. [ADR 0219](decisions/0219-madreseye-to-and-sarasystem-demo.md).
 - 2026-12-10 — Reduced the spacing below admin breadcrumbs from 64 px to 48 px.
 - 2026-12-10 — Added 8 px of right padding to shared admin page titles.
