@@ -25,6 +25,7 @@ Defining scope of the redesign: which LMS features to keep, drop and add.
 - Real SMS provider driver (choose provider: Kavenegar / Ghasedak / …; credentials from the user).
 
 ## Done
+- 2026-12-12 — Prepared the [Persian client presentation](Madreseyeto-Client-Presentation-fa.pptx) with short descriptions of branch management, user records, teaching, and the supporting modules. Verified the right-to-left layout and the 13 image-free slides in the exported PowerPoint file.
 - 2026-12-11 — Stopped the optional IP-view container and disabled its automatic restart on the live preview host. Verified that port 8053 listens only on loopback and that the HTTPS homepage and login respond with HTTP 200.
 - 2026-12-11 — Changed the preview checkout's `origin` to `https://github.com/banisys/sarasystem.git` and deployed `5863f32` with `docker/deploy.sh`. Verified HTTP 200 for the homepage, login page, and built asset.
 - 2026-12-11 — Bootstrapped a Git checkout at `/var/www/madreseyeto` from the last available `origin/main` and tested the Git-backed release workflow using that local commit. Composer and Vite built on the host, migrations were current, and the HTTPS homepage returned 200. GitLab access was blocked at the time. [ADR 0226](decisions/0226-server-checkout-deployment.md).
