@@ -25,6 +25,7 @@ Defining scope of the redesign: which LMS features to keep, drop and add.
 - Real SMS provider driver (choose provider: Kavenegar / Ghasedak / …; credentials from the user).
 
 ## Done
+- 2026-12-12 — Combined the three Persian presentations into the [final client deck](Madreseyeto-Client-Presentation-fa-final.pptx). Reviewed all 19 image-free slides, including the school walkthrough.
 - 2026-12-12 — Prepared a [revised Persian client presentation](Madreseyeto-Client-Presentation-fa-v2.pptx) using the supplied prose with light copyediting. Verified the Persian text and native bullet lists across eight image-free slides.
 - 2026-12-12 — Prepared the [Persian client presentation](Madreseyeto-Client-Presentation-fa.pptx) with short descriptions of branch management, user records, teaching, and the supporting modules. Verified the right-to-left layout and the 13 image-free slides in the exported PowerPoint file.
 - 2026-12-11 — Stopped the optional IP-view container and disabled its automatic restart on the live preview host. Verified that port 8053 listens only on loopback and that the HTTPS homepage and login respond with HTTP 200.
