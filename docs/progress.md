@@ -25,9 +25,10 @@ Defining scope of the redesign: which LMS features to keep, drop and add.
 - Real SMS provider driver (choose provider: Kavenegar / Ghasedak / …; credentials from the user).
 
 ## Done
+- 2026-12-12 — Removed the three source decks after consolidating them into the final Persian client presentation.
 - 2026-12-12 — Combined the three Persian presentations into the [final client deck](Madreseyeto-Client-Presentation-fa-final.pptx). Reviewed all 19 image-free slides, including the school walkthrough.
-- 2026-12-12 — Prepared a [revised Persian client presentation](Madreseyeto-Client-Presentation-fa-v2.pptx) using the supplied prose with light copyediting. Verified the Persian text and native bullet lists across eight image-free slides.
-- 2026-12-12 — Prepared the [Persian client presentation](Madreseyeto-Client-Presentation-fa.pptx) with short descriptions of branch management, user records, teaching, and the supporting modules. Verified the right-to-left layout and the 13 image-free slides in the exported PowerPoint file.
+- 2026-12-12 — Prepared a revised Persian client presentation using the supplied prose with light copyediting. Verified the Persian text and native bullet lists across eight image-free slides.
+- 2026-12-12 — Prepared the Persian client presentation with short descriptions of branch management, user records, teaching, and the supporting modules. Verified the right-to-left layout and the 13 image-free slides in the exported PowerPoint file.
 - 2026-12-11 — Stopped the optional IP-view container and disabled its automatic restart on the live preview host. Verified that port 8053 listens only on loopback and that the HTTPS homepage and login respond with HTTP 200.
 - 2026-12-11 — Changed the preview checkout's `origin` to `https://github.com/banisys/sarasystem.git` and deployed `5863f32` with `docker/deploy.sh`. Verified HTTP 200 for the homepage, login page, and built asset.
 - 2026-12-11 — Bootstrapped a Git checkout at `/var/www/madreseyeto` from the last available `origin/main` and tested the Git-backed release workflow using that local commit. Composer and Vite built on the host, migrations were current, and the HTTPS homepage returned 200. GitLab access was blocked at the time. [ADR 0226](decisions/0226-server-checkout-deployment.md).
@@ -45,7 +46,7 @@ Defining scope of the redesign: which LMS features to keep, drop and add.
 - 2026-12-11 — Renamed the platform to Madreseyeto («مدرسهٔ تو»), including its configuration namespace, module metadata, saved branch branding, and site footers. The local PostgreSQL database and development administrator use the new name. [ADR 0220](decisions/0220-madreseyeto-platform-name.md).
 - 2026-12-11 — Set the default Persian application name to «مدرسهٔ تو» for the admin panel, Inertia page titles, and notifications. Adobe Connect meeting descriptions use the configured name. Updated the local primary branch's display name for the public homepage header.
 - 2026-12-11 — Moved «تعیین به‌عنوان شعبه اصلی» from the branch list to a switch in the edit form’s «مشخصات» tab. The change takes effect when the form is saved.
-- 2026-12-11 — Prepared the [Persian school-management presentation](SaraSystem-School-Presentation-fa.pptx) for meetings with principals. It covers the enabled modules, includes presenter notes, and ends with a request for a school-specific demonstration.
+- 2026-12-11 — Prepared the Persian school-management presentation for meetings with principals. It covers the enabled modules, includes presenter notes, and ends with a request for a school-specific demonstration.
 - 2026-12-10 — Recorded the roles demo in dark mode on the isolated Narvan School installation. It shows creating an unassigned education observer, configuring and copying branch permissions, reviewing the saved role, the role power pyramid, and the access map.
 - 2026-12-10 — Re-recorded the branch-management demo in dark mode on an isolated local installation. The clip now includes the organization map, selecting Narvan School, and opening its building. The recording guide now requires dark mode and a checklist of related screens.
 - 2026-12-10 — Created the fictional Narvan School branch (`narvan-school`) through the local admin panel with all five form tabs completed. Recorded the workflow and attached the clip to the branch-management feature in Madreseyeto.
