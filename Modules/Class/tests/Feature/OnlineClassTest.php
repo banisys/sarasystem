@@ -374,6 +374,23 @@ class OnlineClassTest extends TestCase
         $this->refused($this->as($this->teacher, $this->second), 'پاسخ سرور Adobe Connect خوانا نبود؛ نشانی سرور را بررسی کنید.');
     }
 
+    public function test_online_server_management_is_only_available_in_the_primary_tenant(): void
+    {
+        $admin = User::factory()->superAdmin()->create();
+        $primaryUrl = OnlineServerResource::getUrl(panel: 'admin', tenant: $this->primary);
+        $branchUrl = OnlineServerResource::getUrl(panel: 'admin', tenant: $this->west);
+
+        $this->actingAs($admin)->get("/cpadmin/{$this->west->slug}")
+            ->assertOk()
+            ->assertDontSeeHtml('href="'.$branchUrl.'"')
+            ->assertDontSeeHtml('href="'.$primaryUrl.'"');
+        $this->get($branchUrl)->assertForbidden();
+        $this->get($primaryUrl)
+            ->assertOk()
+            ->assertSeeInOrder(['class="fi-tenant-menu-trigger-tenant-name"', $this->primary->name], escape: false)
+            ->assertDontSee('مستقل از شعبه');
+    }
+
     public function test_servers_are_managed_with_their_password_encrypted_and_checked(): void
     {
         $admin = User::factory()->create();

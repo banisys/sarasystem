@@ -2,7 +2,7 @@
 
 namespace Modules\Class\Filament\Resources\OnlineServers;
 
-use App\Filament\Support\IndependentOfTenant;
+use App\Filament\Concerns\OnlyInPrimaryTenant;
 use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
@@ -15,11 +15,12 @@ use Modules\Class\Models\OnlineServer;
 use UnitEnum;
 
 /**
- * The installation's servers of online-class platforms, e.g. Adobe Connect
- * (ADR 0073); shared by every tenant, created and edited in a modal.
+ * The installation's online class servers, managed in the primary tenant (ADR 0228).
  */
-class OnlineServerResource extends Resource implements IndependentOfTenant
+class OnlineServerResource extends Resource
 {
+    use OnlyInPrimaryTenant;
+
     protected static ?string $model = OnlineServer::class;
 
     // Shared by every tenant in this installation.
