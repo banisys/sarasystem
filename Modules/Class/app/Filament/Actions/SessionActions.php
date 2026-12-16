@@ -22,6 +22,7 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\TimePicker;
+use Filament\Forms\Components\Toggle;
 use Filament\Forms\Components\ToggleButtons;
 use Filament\Forms\Components\ViewField;
 use Filament\Infolists\Components\TextEntry;
@@ -48,6 +49,7 @@ use Modules\Class\Enums\SessionStatus;
 use Modules\Class\Filament\Resources\Classrooms\ClassroomResource;
 use Modules\Class\Filament\Resources\ClassSessions\ClassSessionResource;
 use Modules\Class\Models\ClassOnlineRoom;
+use Modules\Class\Models\Classroom;
 use Modules\Class\Models\ClassSession;
 use Modules\Class\Models\HomeworkSubmission;
 use Modules\Class\Models\OnlineServer;
@@ -742,6 +744,27 @@ class SessionActions
         return '<div class="text-sm"><div class="text-gray-500">تحویل: '.$when.'</div>'
             .($submission->answer !== null ? '<div class="mt-1 whitespace-pre-line">'.e($submission->answer).'</div>' : '')
             .($files !== '' ? '<div class="mt-1">'.$files.'</div>' : '').'</div>';
+    }
+
+    /** @return array{Toggle, Select} */
+    public static function sharedClassroomFields(Classroom $classroom, string $label): array
+    {
+        return [
+            Toggle::make('is_shared')->label($label)->live()->columnSpanFull(),
+            Select::make('additional_classroom_ids')
+                ->label('کلاس‌های دیگر')
+                ->helperText('کلاس فعلی خودکار اضافه می‌شود. جلسه در تقویم همهٔ کلاس‌های انتخاب‌شده ثبت می‌شود.')
+                ->placeholder('کلاس‌ها را انتخاب کنید')
+                ->multiple()
+                ->searchable()
+                ->options(fn (): array => Classroom::query()->whereKeyNot($classroom->getKey())->orderBy('title')->get()
+                    ->filter(SessionPlanner::canManage(...))->pluck('title', 'id')->all())
+                ->visible(fn (Get $get): bool => (bool) $get('is_shared'))
+                ->required()
+                ->validationMessages(['required' => 'حداقل یک کلاس دیگر انتخاب کنید.'])
+                ->live()
+                ->columnSpanFull(),
+        ];
     }
 
     public static function modeField(ClassMode $default = ClassMode::InPerson): ToggleButtons

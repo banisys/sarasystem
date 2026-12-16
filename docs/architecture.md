@@ -234,7 +234,7 @@ Further modules will be derived from the domain map in [legacy-lms.md](legacy-lm
 
 Shared teaching schedules link per-class schedules within a branch so editors can save the same recurrence for several calendars together. Attendance, content and session history still belong to each class ([ADR 0193](decisions/0193-shared-teaching-schedules.md)).
 
-Shared exam sessions use one group identifier to schedule a sitting in several class calendars within a branch. Each class manages its own attendance, seating, and online exam ([ADR 0231](decisions/0231-shared-exam-sessions.md)).
+Shared [exam sessions](decisions/0231-shared-exam-sessions.md) and [non-instructional sessions](decisions/0232-shared-non-instructional-sessions.md) use a group identifier to place one meeting in several class calendars within a branch. Each class manages its own session and attendance.
 
 ## Tenancy
 Decided in [ADR 0002](decisions/0002-tenancy-model.md): a tenant is a branch/unit (school, branch or department), all tenants share one database, users are global, roles are per tenant, and the tenant is chosen after login.

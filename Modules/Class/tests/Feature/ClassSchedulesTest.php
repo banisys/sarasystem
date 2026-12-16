@@ -341,6 +341,91 @@ class ClassSchedulesTest extends TestCase
             ->assertFormFieldIsHidden('subject_id', 'mountedActionSchema0');
     }
 
+    public function test_a_shared_non_instructional_session_uses_staff_from_all_selected_classes(): void
+    {
+        $other = Classroom::factory()->for($this->west)->create();
+        $sourceTeacher = $this->teacherOf($this->classroom);
+        app(ClassMembers::class)->add($other, $this->teacherRole(), [$this->teacher->id]);
+        $this->signInAsScheduleEditor();
+        $slot = [
+            'date' => '2026-11-06', 'start_time' => '10:00', 'end_time' => '11:00',
+            'mode' => ClassMode::InPerson->value, 'location' => 'سالن هماهنگی',
+        ];
+
+        Livewire::test(SessionsRelationManager::class, ['ownerRecord' => $this->classroom, 'pageClass' => ClassSessions::class])
+            ->mountAction('addSession')
+            ->assertFormFieldIsHidden('additional_classroom_ids', 'mountedActionSchema0')
+            ->fillForm([...$slot, 'is_shared' => true])
+            ->assertFormFieldIsVisible('additional_classroom_ids', 'mountedActionSchema0')
+            ->callMountedAction()
+            ->assertHasActionErrors(['additional_classroom_ids' => 'required'])
+            ->fillForm(['additional_classroom_ids' => [$other->id], 'teacher_ids' => [$sourceTeacher->id]])
+            ->assertFormFieldExists('teacher_ids', 'mountedActionSchema0', fn (Select $field): bool => array_keys($field->getOptions()) === [$this->teacher->id])
+            ->callMountedAction()
+            ->assertHasActionErrors(['teacher_ids.0' => 'in'])
+            ->fillForm(['teacher_ids' => [$this->teacher->id]])
+            ->callMountedAction()
+            ->assertHasNoActionErrors()
+            ->assertNotified('جلسه اضافه شد.')
+            ->call('showSessions', 'day', $slot['date'])
+            ->assertSee($slot['location']);
+
+        Livewire::test(SessionsRelationManager::class, ['ownerRecord' => $other, 'pageClass' => ClassSessions::class])
+            ->call('showSessions', 'day', $slot['date'])
+            ->assertSee($slot['location']);
+
+        $first = $this->classroom->sessions()->sole();
+        $second = $other->sessions()->sole();
+        $this->assertNotNull($first->shared_group_id);
+        $this->assertSame($first->shared_group_id, $second->shared_group_id);
+        $this->assertSame(SessionKind::NonInstructional, $second->kind);
+        $this->assertNull($second->subject_id);
+        $this->assertSame($slot['location'], $second->location);
+        $this->assertSame([$this->teacher->id], $first->teachers->modelKeys());
+        $this->assertSame([$this->teacher->id], $second->teachers->modelKeys());
+    }
+
+    public function test_a_shared_non_instructional_session_rejects_another_branch(): void
+    {
+        $other = Classroom::factory()->for($this->west)->create();
+        $outside = Classroom::factory()->for($this->primary)->create();
+        $this->actingInPanel(User::factory()->superAdmin()->create(), $this->west);
+
+        Livewire::test(SessionsRelationManager::class, ['ownerRecord' => $this->classroom, 'pageClass' => ClassSessions::class])
+            ->mountAction('addSession')
+            ->fillForm([
+                'date' => '2026-11-06', 'start_time' => '10:00', 'end_time' => '11:00', 'mode' => ClassMode::InPerson->value,
+                'is_shared' => true, 'additional_classroom_ids' => [$other->id, $outside->id],
+            ])
+            ->assertFormFieldExists('additional_classroom_ids', 'mountedActionSchema0', fn (Select $field): bool => array_keys($field->getOptions()) === [$other->id])
+            ->callMountedAction()
+            ->assertHasActionErrors(['additional_classroom_ids.1' => 'in']);
+
+        $this->assertDatabaseCount('class_sessions', 0);
+    }
+
+    public function test_a_clash_rolls_back_shared_non_instructional_sessions_and_their_online_rooms(): void
+    {
+        $other = Classroom::factory()->for($this->west)->create();
+        $existing = ClassSession::factory()->for($other)->create([
+            'tenant_id' => $this->west->id, 'starts_at' => '2026-11-06 10:00', 'ends_at' => '2026-11-06 11:00',
+        ]);
+        $this->signInAsScheduleEditor();
+
+        Livewire::test(SessionsRelationManager::class, ['ownerRecord' => $this->classroom, 'pageClass' => ClassSessions::class])
+            ->callAction('addSession', data: [
+                'date' => '2026-11-06', 'start_time' => '10:00', 'end_time' => '11:00', 'mode' => ClassMode::Online->value,
+                'online_choice' => 'link', 'meeting_url' => 'https://meet.example.com/shared',
+                'is_shared' => true, 'additional_classroom_ids' => [$other->id],
+            ])
+            ->assertHasNoActionErrors()
+            ->assertNotified()
+            ->assertActionMounted('addSession');
+
+        $this->assertSame([$existing->id], ClassSession::query()->pluck('id')->all());
+        $this->assertDatabaseCount('class_online_rooms', 0);
+    }
+
     public function test_a_shared_teaching_schedule_builds_sessions_in_each_selected_class_calendar(): void
     {
         $other = Classroom::factory()->for($this->west)->create();
@@ -885,8 +970,8 @@ class ClassSchedulesTest extends TestCase
 
         $first = $this->classroom->sessions()->sole();
         $second = $other->sessions()->sole();
-        $this->assertNotNull($first->shared_exam_group_id);
-        $this->assertSame($first->shared_exam_group_id, $second->shared_exam_group_id);
+        $this->assertNotNull($first->shared_group_id);
+        $this->assertSame($first->shared_group_id, $second->shared_group_id);
         $this->assertSame(SessionKind::Exam, $second->kind);
         $this->assertSame($slot['location'], $second->location);
 

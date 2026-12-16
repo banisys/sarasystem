@@ -35,7 +35,7 @@ use Spatie\MediaLibrary\MediaCollections\Models\Media;
  */
 #[Fillable([
     'online_room_id',
-    'tenant_id', 'classroom_id', 'schedule_id', 'shared_exam_group_id', 'subject_id', 'title', 'starts_at', 'ends_at', 'mode', 'location', 'meeting_url',
+    'tenant_id', 'classroom_id', 'schedule_id', 'shared_group_id', 'subject_id', 'title', 'starts_at', 'ends_at', 'mode', 'location', 'meeting_url',
     'kind', 'status', 'cancel_reason', 'is_modified', 'original_starts_at', 'note', 'changed_by_id', 'changed_at',
     'covered_topic_ids', 'summary', 'homework', 'homework_due_on', 'homework_max_score', 'content_recorded_by_id', 'content_recorded_at', 'shared_lesson_ids',
 ])]

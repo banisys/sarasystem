@@ -21,3 +21,5 @@ The add dialog keeps the date and time together, places the delivery method next
 ## Consequences
 
 The migration consolidates both former categories and clears their subject links. It preserves session IDs and associated records such as attendance. The original category and subject cannot be recovered by rolling the migration back.
+
+Use «جلسهٔ مشترک» to add one non-instructional session to several class calendars in the same branch ([ADR 0232](0232-shared-non-instructional-sessions.md)).

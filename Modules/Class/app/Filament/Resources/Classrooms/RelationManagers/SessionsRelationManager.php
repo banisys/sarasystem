@@ -13,6 +13,7 @@ use Filament\Forms\Components\TimePicker;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Components\Actions;
 use Filament\Schemas\Components\Grid;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
 use Filament\Support\Enums\Size;
@@ -119,6 +120,7 @@ class SessionsRelationManager extends RelationManager
                     ->gridContainer()
                     ->columns(['default' => 2, '@md' => 4])
                     ->schema([
+                        ...SessionActions::sharedClassroomFields($this->classroom(), 'جلسهٔ مشترک'),
                         DatePicker::make('date')
                             ->label('تاریخ')
                             ->jalali()
@@ -132,16 +134,22 @@ class SessionsRelationManager extends RelationManager
                         SessionActions::onlineRoomFields(),
                         Select::make('teacher_ids')
                             ->label('مدرس‌ها')
+                            ->helperText(fn (Get $get): ?string => $get('is_shared') ? 'اعضایی را انتخاب کنید که در همهٔ کلاس‌های جلسه عضو کادر آموزش هستند.' : null)
                             ->placeholder('مدرس‌ها را انتخاب کنید')
                             ->multiple()
                             ->searchable()
-                            ->options(fn (SessionPlanner $planner): array => $planner->teacherOptions($this->classroom()))
+                            ->options(fn (Get $get, SessionPlanner $planner): array => $planner->sharedTeacherOptions(
+                                $this->classroom(),
+                                $get('is_shared') ? (array) $get('additional_classroom_ids') : [],
+                            ))
                             ->columnSpanFull(),
                         Textarea::make('note')->label('توضیحات')->rows(2)->columnSpanFull(),
                     ]),
             ])
             ->action(fn (array $data, SessionPlanner $planner) => SessionActions::attempt(
-                fn () => $planner->addSession($this->classroom(), $data),
+                fn () => $planner->addSession(
+                    $this->classroom(), $data, ($data['is_shared'] ?? false) ? ($data['additional_classroom_ids'] ?? []) : null,
+                ),
                 'جلسه اضافه شد.',
             ));
     }

@@ -324,7 +324,17 @@ class SessionPlanner
      */
     public function addExamSessions(Classroom $classroom, array $sessions, ?array $additionalClassroomIds = null): void
     {
-        DB::transaction(function () use ($classroom, $sessions, $additionalClassroomIds): void {
+        $this->addManualSessions($classroom, SessionKind::Exam, $sessions, $additionalClassroomIds);
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $sessions
+     * @param  list<int|string>|null  $additionalClassroomIds
+     * @return list<ClassSession> The new sessions for the originating class.
+     */
+    private function addManualSessions(Classroom $classroom, SessionKind $kind, array $sessions, ?array $additionalClassroomIds): array
+    {
+        return DB::transaction(function () use ($classroom, $kind, $sessions, $additionalClassroomIds): array {
             $shared = $additionalClassroomIds !== null;
             $otherIds = array_diff(self::ids($additionalClassroomIds), [$classroom->getKey()]);
             if ($shared && $otherIds === []) {
@@ -337,19 +347,27 @@ class SessionPlanner
                 throw new ClassException('برای جلسهٔ مشترک فقط کلاس‌هایی را انتخاب کنید که اجازهٔ ویرایش آن‌ها را دارید.');
             }
             $source = $classrooms->findOrFail($classroom->getKey());
+            $created = [];
 
             foreach ($sessions as $session) {
-                $this->checkExamSubject($session['subject_id'] ?? null);
+                if ($kind === SessionKind::Exam) {
+                    $this->checkExamSubject($session['subject_id'] ?? null);
+                }
                 $session['mode'] ??= $source->mode;
                 $groupId = $shared ? (string) Str::uuid() : null;
                 foreach ($classrooms as $target) {
                     try {
-                        $this->createManualSession($target, SessionKind::Exam, $session, $groupId);
+                        $entry = $this->createManualSession($target, $kind, $session, $groupId);
                     } catch (ClassException $exception) {
                         throw $shared ? new ClassException('«'.$target->title.'» — '.$exception->getMessage()) : $exception;
                     }
+                    if ($target->is($source)) {
+                        $created[] = $entry;
+                    }
                 }
             }
+
+            return $created;
         }, attempts: 3);
     }
 
@@ -428,16 +446,17 @@ class SessionPlanner
      * A non-instructional session added by hand.
      *
      * @param  array<string, mixed>  $data
+     * @param  list<int|string>|null  $additionalClassroomIds
      *
      * @throws ClassException
      */
-    public function addSession(Classroom $classroom, array $data): ClassSession
+    public function addSession(Classroom $classroom, array $data, ?array $additionalClassroomIds = null): ClassSession
     {
-        return $this->createManualSession($classroom, SessionKind::NonInstructional, $data);
+        return $this->addManualSessions($classroom, SessionKind::NonInstructional, [$data], $additionalClassroomIds)[0];
     }
 
     /** @param array<string, mixed> $data */
-    private function createManualSession(Classroom $classroom, SessionKind $kind, array $data, ?string $sharedExamGroupId = null): ClassSession
+    private function createManualSession(Classroom $classroom, SessionKind $kind, array $data, ?string $sharedSessionGroupId): ClassSession
     {
         [$start, $end] = self::interval($data['date'], $data['start_time'], $data['end_time']);
         $teacherIds = self::ids($data['teacher_ids'] ?? []);
@@ -449,31 +468,29 @@ class SessionPlanner
         $mode = self::mode($data['mode'] ?? $classroom->mode);
         $location = $this->sessionLocation($classroom, $mode, $data['location'] ?? null);
 
-        $this->checkClashes(collect([['start' => $start, 'end' => $end]]), $classroom, $teacherIds, $location, sharedExamGroupId: $sharedExamGroupId);
+        $this->checkClashes(collect([['start' => $start, 'end' => $end]]), $classroom, $teacherIds, $location, sharedSessionGroupId: $sharedSessionGroupId);
 
-        return DB::transaction(function () use ($classroom, $kind, $data, $teacherIds, $start, $end, $mode, $location, $sharedExamGroupId): ClassSession {
-            $roomId = $kind === SessionKind::NonInstructional && $mode->meetsOnline()
-                ? $this->onlineRooms->assign($classroom, $data)
-                : null;
-            $session = ClassSession::query()->create([
-                'tenant_id' => $classroom->tenant_id,
-                'classroom_id' => $classroom->getKey(),
-                'shared_exam_group_id' => $sharedExamGroupId,
-                'subject_id' => $kind === SessionKind::Exam ? ($data['subject_id'] ?? null) : null,
-                'title' => filled($data['title'] ?? null) ? trim($data['title']) : null,
-                'starts_at' => $start,
-                'ends_at' => $end,
-                'mode' => $mode,
-                'online_room_id' => $roomId,
-                'location' => $location,
-                'kind' => $kind,
-                'status' => SessionStatus::Scheduled,
-                'note' => $data['note'] ?? null,
-            ]);
-            $session->teachers()->attach($teacherIds);
+        $roomId = $kind === SessionKind::NonInstructional && $mode->meetsOnline()
+            ? $this->onlineRooms->assign($classroom, $data)
+            : null;
+        $session = ClassSession::query()->create([
+            'tenant_id' => $classroom->tenant_id,
+            'classroom_id' => $classroom->getKey(),
+            'shared_group_id' => $sharedSessionGroupId,
+            'subject_id' => $kind === SessionKind::Exam ? ($data['subject_id'] ?? null) : null,
+            'title' => filled($data['title'] ?? null) ? trim($data['title']) : null,
+            'starts_at' => $start,
+            'ends_at' => $end,
+            'mode' => $mode,
+            'online_room_id' => $roomId,
+            'location' => $location,
+            'kind' => $kind,
+            'status' => SessionStatus::Scheduled,
+            'note' => $data['note'] ?? null,
+        ]);
+        $session->teachers()->attach($teacherIds);
 
-            return $session;
-        });
+        return $session;
     }
 
     /** @param array<string, mixed> $data */
@@ -699,6 +716,26 @@ class SessionPlanner
     }
 
     /**
+     * @param  list<int|string>  $additionalClassroomIds
+     * @return array<int, string>
+     */
+    public function sharedTeacherOptions(Classroom $classroom, array $additionalClassroomIds): array
+    {
+        $options = $this->teacherOptions($classroom);
+        if ($additionalClassroomIds === [] || $options === []) {
+            return $options;
+        }
+
+        $others = Classroom::query()->whereKey(self::ids($additionalClassroomIds))->whereKeyNot($classroom->getKey())
+            ->get()->filter(self::canManage(...));
+        foreach ($others as $other) {
+            $options = array_intersect_key($options, $this->teacherOptions($other));
+        }
+
+        return $options;
+    }
+
+    /**
      * @param  list<int|string>|null  $selected
      * @return array<int, string>
      */
@@ -847,14 +884,14 @@ class SessionPlanner
         ?ClassSession $exceptSession = null,
         ?string $sharedGroupId = null,
         array $exceptSessionIds = [],
-        ?string $sharedExamGroupId = null,
+        ?string $sharedSessionGroupId = null,
     ): void {
         if ($slots->isEmpty()) {
             return;
         }
 
         $sharedGroupId ??= $exceptSession?->schedule?->shared_group_id;
-        $sharedExamGroupId ??= $exceptSession?->shared_exam_group_id;
+        $sharedSessionGroupId ??= $exceptSession?->shared_group_id;
         $tenantId = $classroom?->tenant_id ?? $exceptSession?->tenant_id;
         $classroomId = $classroom?->getKey() ?? $exceptSession?->classroom_id;
         $sharedScheduleIds = $sharedGroupId === null ? [] : ClassSchedule::withoutTenantScope()
@@ -881,9 +918,9 @@ class SessionPlanner
             ->get();
 
         foreach ($slots as $slot) {
-            $clash = $others->first(function (ClassSession $other) use ($slot, $classroomId, $tenantId, $sharedScheduleIds, $sharedExamGroupId): bool {
-                $sharesExam = $sharedExamGroupId !== null && $other->tenant_id === $tenantId && $other->shared_exam_group_id === $sharedExamGroupId;
-                if ($other->classroom_id !== $classroomId && ($sharesExam || in_array($other->schedule_id, $sharedScheduleIds, true))
+            $clash = $others->first(function (ClassSession $other) use ($slot, $classroomId, $tenantId, $sharedScheduleIds, $sharedSessionGroupId): bool {
+                $sharesSession = $sharedSessionGroupId !== null && $other->tenant_id === $tenantId && $other->shared_group_id === $sharedSessionGroupId;
+                if ($other->classroom_id !== $classroomId && ($sharesSession || in_array($other->schedule_id, $sharedScheduleIds, true))
                     && $other->starts_at->eq($slot['start']) && $other->ends_at->eq($slot['end'])) {
                     return false;
                 }

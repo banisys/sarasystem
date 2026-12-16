@@ -9,9 +9,7 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\TimePicker;
-use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Grid;
-use Filament\Schemas\Components\Utilities\Get;
 use Filament\Support\Enums\Size;
 use Filament\Support\Icons\Heroicon;
 use Modules\Class\Enums\SessionStatus;
@@ -87,24 +85,7 @@ class ExamScheduleActions
         return Grid::make(['@xs' => 2])
             ->gridContainer()
             ->schema([
-                ...($session === null ? [
-                    Toggle::make('is_shared')
-                        ->label('جلسه آزمون مشترک')
-                        ->live()
-                        ->columnSpanFull(),
-                    Select::make('additional_classroom_ids')
-                        ->label('کلاس‌های دیگر')
-                        ->helperText('کلاس فعلی خودکار اضافه می‌شود. جلسه در تقویم همهٔ کلاس‌های انتخاب‌شده ثبت می‌شود.')
-                        ->placeholder('کلاس‌ها را انتخاب کنید')
-                        ->multiple()
-                        ->searchable()
-                        ->options(fn (): array => Classroom::query()->whereKeyNot($classroom->getKey())->orderBy('title')->get()
-                            ->filter(SessionPlanner::canManage(...))->pluck('title', 'id')->all())
-                        ->visible(fn (Get $get): bool => (bool) $get('is_shared'))
-                        ->required()
-                        ->validationMessages(['required' => 'حداقل یک کلاس دیگر انتخاب کنید.'])
-                        ->columnSpanFull(),
-                ] : []),
+                ...($session === null ? SessionActions::sharedClassroomFields($classroom, 'جلسه آزمون مشترک') : []),
                 TextInput::make('title')->label('عنوان جلسه')->maxLength(255)->columnSpanFull(),
                 DatePicker::make('date')
                     ->label('تاریخ')

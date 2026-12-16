@@ -20,3 +20,5 @@ Class editors need to schedule the same exam sitting on several class calendars 
 ## Consequences
 
 Each class manages its own session, attendance, seating plan, and linked online exam. A change to one session applies to its class, and overlapping times that no longer match are checked for clashes. Leaving the location blank uses each class's usual location.
+
+[ADR 0232](0232-shared-non-instructional-sessions.md) extends the same session grouping to non-instructional sessions.
