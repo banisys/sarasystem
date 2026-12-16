@@ -25,6 +25,10 @@ Defining scope of the redesign: which LMS features to keep, drop and add.
 - Real SMS provider driver (choose provider: Kavenegar / Ghasedak / …; credentials from the user).
 
 ## Done
+- 2026-12-16 — Changed the confirmation after saving exam session edits to «جلسه آزمون به‌روز شد.».
+- 2026-12-16 — Changed the exam editing dialog heading to «ویرایش جلسه آزمون».
+- 2026-12-16 — Renamed the exam creation option in the class calendar’s «افزودن» menu to «جلسه آزمون».
+- 2026-12-16 — Changed the exam creation dialog heading to «افزودن جلسه آزمون».
 - 2026-12-16 — Simplified «افزودن برنامهٔ آزمون» to one session per submission ([ADR 0230](decisions/0230-single-exam-session-form.md)).
 - 2026-12-16 — Added optional «عنوان جلسه» to each sitting in «برنامهٔ آزمون» and verified that distinct titles appear on the class calendar ([ADR 0109](decisions/0109-exam-scheduling-from-class-calendar.md)).
 - 2026-12-16 — Standardized Persian exam terminology to «آزمون» across the project.

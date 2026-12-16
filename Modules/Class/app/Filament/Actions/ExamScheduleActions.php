@@ -25,12 +25,12 @@ class ExamScheduleActions
     public static function add(Classroom $classroom): Action
     {
         return Action::make('addExamSchedule')
-            ->label('برنامهٔ آزمون')
+            ->label('جلسه آزمون')
             ->icon(Heroicon::OutlinedClipboardDocumentCheck)
             ->color('gray')
             ->size(Size::Small)
             ->authorize(fn (): bool => self::canEdit($classroom))
-            ->modalHeading('افزودن برنامهٔ آزمون')
+            ->modalHeading('افزودن جلسه آزمون')
             ->modalWidth('3xl')
             ->modalSubmitActionLabel('ثبت جلسهٔ آزمون')
             ->stickyModalFooter()
@@ -52,7 +52,7 @@ class ExamScheduleActions
             ->icon(Heroicon::OutlinedPencilSquare)
             ->authorize(fn (ClassSession $record): bool => self::canEdit($record->classroom))
             ->visible(fn (ClassSession $record): bool => $record->status !== SessionStatus::Cancelled)
-            ->modalHeading('ویرایش برنامهٔ آزمون')
+            ->modalHeading('ویرایش جلسه آزمون')
             ->modalWidth('3xl')
             ->modalDescription(fn (ClassSession $record): string => $record->status === SessionStatus::Scheduled && $record->starts_at->isFuture()
                 ? 'تغییر زمان جلسه را در تقویم کلاس می‌بینید. زمان آزمون آنلاینِ متصل، تنظیم جداگانه‌ای دارد.'
@@ -72,7 +72,7 @@ class ExamScheduleActions
 
                 SessionActions::attempt(
                     fn () => $planner->updateExamSession($record->classroom, $record, $data),
-                    'برنامهٔ آزمون به‌روز شد.',
+                    'جلسه آزمون به‌روز شد.',
                 );
 
                 $record->refresh();

@@ -12,9 +12,9 @@ Class editors need to plan several exams with individual dates and times from th
 - Add dated exam sessions directly to the class calendar. This reuses the session lifecycle and supports different details for each sitting.
 
 ## Decision
-«افزودن برنامهٔ آزمون» records one dated `ClassSession` of kind `exam` per submission ([ADR 0230](0230-single-exam-session-form.md)). Each session has a Jalali date, start/end times and its own delivery mode ([ADR 0115](0115-session-delivery-mode.md)). Title, subject, invigilators, location and notes are optional. Invigilators can come from any branch ([ADR 0085](0085-exam-invigilators.md)). In-person sessions use the class's location by default. The existing class, teacher and location clash checks apply.
+«افزودن جلسه آزمون» records one dated `ClassSession` of kind `exam` per submission ([ADR 0230](0230-single-exam-session-form.md)). Each session has a Jalali date, start/end times and its own delivery mode ([ADR 0115](0115-session-delivery-mode.md)). Title, subject, invigilators, location and notes are optional. Invigilators can come from any branch ([ADR 0085](0085-exam-invigilators.md)). In-person sessions use the class's location by default. The existing class, teacher and location clash checks apply.
 
-«برنامهٔ آزمون» is in the class calendar’s «افزودن» menu under [ADR 0109](0109-exam-scheduling-from-class-calendar.md). Each sitting opens its dedicated details page ([ADR 0086](0086-exam-session-page.md)). The session is independent of teaching recurrence and can be scheduled on a holiday or outside the teaching schedule.
+«جلسه آزمون» is in the class calendar’s «افزودن» menu under [ADR 0109](0109-exam-scheduling-from-class-calendar.md). Each sitting opens its dedicated details page ([ADR 0086](0086-exam-session-page.md)). The session is independent of teaching recurrence and can be scheduled on a holiday or outside the teaching schedule.
 
 ## Consequences
 The admin calendar marks exams with a purple label or icon on session cards and a purple diamond in the year and mini-month views. Status colours still indicate the state of each session. The session kind filter includes «آزمون». Timetable planning works with the Exam module disabled and uses the existing session table.

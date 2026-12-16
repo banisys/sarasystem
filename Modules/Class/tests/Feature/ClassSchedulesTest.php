@@ -553,7 +553,7 @@ class ClassSchedulesTest extends TestCase
             ->assertSee($this->classroom->title);
 
         $calendar = Livewire::test(SessionsRelationManager::class, ['ownerRecord' => $this->classroom, 'pageClass' => ClassSessions::class])
-            ->assertActionHasLabel($action, 'برنامهٔ آزمون')
+            ->assertActionHasLabel($action, 'جلسه آزمون')
             ->mountAction($action)
             ->assertActionMounted($action)
             ->assertDontSee('افزودن جلسهٔ آزمون')
@@ -909,7 +909,7 @@ class ClassSchedulesTest extends TestCase
         $page->fillForm(['date' => '2026-11-08'])
             ->callMountedAction()
             ->assertHasNoActionErrors()
-            ->assertNotified('برنامهٔ آزمون به‌روز شد.');
+            ->assertNotified('جلسه آزمون به‌روز شد.');
 
         $exam->refresh();
         $this->assertSame('2026-11-08 10:00', $exam->starts_at->format('Y-m-d H:i'));
@@ -935,7 +935,7 @@ class ClassSchedulesTest extends TestCase
                 'date' => '2026-11-08', 'location' => 'سالن آزمون', 'note' => 'اصلاح توضیحات',
             ])
             ->assertHasNoActionErrors()
-            ->assertNotified('برنامهٔ آزمون به‌روز شد.');
+            ->assertNotified('جلسه آزمون به‌روز شد.');
 
         $exam->refresh();
         $this->assertSame('2026-10-28 10:00', $exam->starts_at->format('Y-m-d H:i'));

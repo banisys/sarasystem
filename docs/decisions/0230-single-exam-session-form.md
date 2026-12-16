@@ -18,4 +18,4 @@ Use the shared exam-session form directly in the add dialog. «ثبت جلسهٔ
 
 ## Consequences
 
-Staff open «برنامهٔ آزمون» again to add another session. Subject, invigilator and conflict checks still run for each submission. Existing callers of the planner can continue to submit batches.
+Staff open «جلسه آزمون» again to add another session. Subject, invigilator and conflict checks still run for each submission. Existing callers of the planner can continue to submit batches.

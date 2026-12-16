@@ -11,7 +11,7 @@ Class staff already use the calendar to find teaching and exam sessions. The wor
 - Use the calendar for adding sittings and the session details for actions on a single sitting.
 
 ## Decision
-The «افزودن» menu above the class calendar offers «برنامهٔ آزمون». The exam session details offer «ویرایش» for the sitting, «آزمون جلسه» for creating or editing the linked online exam, and «برگهٔ آزمون جلسه» for the printable paper. Saving the new online exam or cancelling its creation returns to the session details. The session and exam actions use their existing permissions.
+The «افزودن» menu above the class calendar offers «جلسه آزمون». The exam session details offer «ویرایش» for the sitting, «آزمون جلسه» for creating or editing the linked online exam, and «برگهٔ آزمون جلسه» for the printable paper. Saving the new online exam or cancelling its creation returns to the session details. The session and exam actions use their existing permissions.
 
 The add dialog accepts one sitting per submission ([ADR 0230](0230-single-exam-session-form.md)) and keeps the submit button visible. The optional «عنوان جلسه» appears on the calendar when entered. The fields adapt to the dialog width in both the add and edit forms.
 
