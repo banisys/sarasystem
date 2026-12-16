@@ -70,8 +70,10 @@ class ClassAdminTest extends TestCase
         Livewire::test(ListClassrooms::class)
             ->mountAction('create')
             ->assertFormFieldDoesNotExist('mode')
-            ->fillForm(['title' => 'هفتم الف', 'term_id' => $term->id, 'capacity' => 25])
-            ->assertSchemaStateSet(['starts_on' => '2026-09-23', 'ends_on' => '2027-06-21'])
+            ->assertFormFieldIsHidden('starts_on')
+            ->assertFormFieldIsHidden('ends_on')
+            ->assertSchemaStateSet(['term_id' => $term->id])
+            ->fillForm(['title' => 'هفتم الف', 'capacity' => 25])
             ->callMountedAction()
             ->assertHasNoActionErrors();
 
@@ -80,7 +82,73 @@ class ClassAdminTest extends TestCase
         $this->assertSame($term->id, $classroom->term_id);
         $this->assertSame(ClassMode::InPerson, $classroom->mode);
         $this->assertSame('2026-09-23', $classroom->starts_on->toDateString());
+        $this->assertSame('2027-06-21', $classroom->ends_on->toDateString());
         $this->assertFalse($classroom->onlineRooms()->exists());
+    }
+
+    public function test_a_custom_class_range_starts_with_the_terms_dates_and_can_be_edited(): void
+    {
+        Term::factory()->for($this->primary)->create(['starts_on' => '2026-09-23', 'ends_on' => '2027-06-21']);
+        $this->actingInPanel($this->manager, $this->west);
+
+        Livewire::test(ListClassrooms::class)
+            ->mountAction('create')
+            ->fillForm(['title' => 'کلاس کوتاه', 'use_custom_dates' => true])
+            ->assertFormFieldIsVisible('starts_on')
+            ->assertFormFieldIsVisible('ends_on')
+            ->assertSchemaStateSet(['starts_on' => '2026-09-23', 'ends_on' => '2027-06-21'])
+            ->fillForm(['starts_on' => '2026-10-01', 'ends_on' => '2026-11-15'])
+            ->callMountedAction()
+            ->assertHasNoActionErrors();
+
+        $this->assertDatabaseHas('classrooms', [
+            'tenant_id' => $this->west->id,
+            'title' => 'کلاس کوتاه',
+            'starts_on' => '2026-10-01',
+            'ends_on' => '2026-11-15',
+        ]);
+    }
+
+    public function test_turning_off_the_custom_range_uses_the_selected_terms_dates(): void
+    {
+        Term::factory()->for($this->primary)->create(['starts_on' => '2026-09-23', 'ends_on' => '2027-06-21']);
+        $otherTerm = Term::factory()->for($this->primary)->create(['starts_on' => '2026-05-22', 'ends_on' => '2026-09-22']);
+        $this->actingInPanel($this->manager, $this->west);
+
+        Livewire::test(ListClassrooms::class)
+            ->mountAction('create')
+            ->fillForm(['title' => 'کلاس تابستان', 'use_custom_dates' => true])
+            ->fillForm(['starts_on' => '2026-10-01', 'ends_on' => '2026-11-15'])
+            ->fillForm(['use_custom_dates' => false, 'term_id' => $otherTerm->id])
+            ->assertFormFieldIsHidden('starts_on')
+            ->assertFormFieldIsHidden('ends_on')
+            ->callMountedAction()
+            ->assertHasNoActionErrors();
+
+        $this->assertDatabaseHas('classrooms', [
+            'tenant_id' => $this->west->id,
+            'title' => 'کلاس تابستان',
+            'term_id' => $otherTerm->id,
+            'starts_on' => '2026-05-22',
+            'ends_on' => '2026-09-22',
+        ]);
+    }
+
+    public function test_a_class_without_a_term_or_custom_range_has_no_dates(): void
+    {
+        $this->actingInPanel($this->manager, $this->west);
+
+        Livewire::test(ListClassrooms::class)
+            ->callAction('create', data: ['title' => 'کارگاه مستقل'])
+            ->assertHasNoActionErrors();
+
+        $this->assertDatabaseHas('classrooms', [
+            'tenant_id' => $this->west->id,
+            'title' => 'کارگاه مستقل',
+            'term_id' => null,
+            'starts_on' => null,
+            'ends_on' => null,
+        ]);
     }
 
     public function test_another_tenants_classes_are_invisible(): void

@@ -9,6 +9,7 @@ use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
@@ -18,8 +19,8 @@ use Modules\Class\Models\Term;
 use Modules\Class\Support\ClassroomExtensions;
 
 /**
- * A class's details (ADR 0022). Picking a term fills the dates; a
- * sub-class's parent is a top-level class of the same tenant.
+ * A class's details (ADR 0022). A sub-class's parent is a top-level
+ * class of the same tenant.
  */
 class ClassroomForm
 {
@@ -35,6 +36,8 @@ class ClassroomForm
 
     private static function details(): Grid
     {
+        $showDates = fn (Get $get, string $operation): bool => $operation !== 'create' || (bool) $get('use_custom_dates');
+
         return Grid::make(['@3xs' => 2, '@lg' => 3])
             ->gridContainer()
             ->dense()
@@ -54,18 +57,29 @@ class ClassroomForm
                     ->options(fn (?Classroom $record): array => Term::options() + ($record?->term ? [$record->term->getKey() => $record->term->title] : []))
                     ->default(fn (): ?int => array_key_first(Term::options()))
                     ->live()
-                    ->afterStateUpdated(function (mixed $state, Set $set): void {
-                        $term = Term::definedTerms()->find($state);
-
-                        $set('starts_on', $term?->starts_on?->toDateString());
-                        $set('ends_on', $term?->ends_on?->toDateString());
+                    ->afterStateUpdated(function (Get $get, Set $set, string $operation): void {
+                        if ($operation === 'edit') {
+                            self::fillTermDates($get, $set);
+                        }
+                    }),
+                Toggle::make('use_custom_dates')
+                    ->label('بازهٔ اختصاصی کلاس')
+                    ->visibleOn('create')
+                    ->columnSpan(['@lg' => 2])
+                    ->live()
+                    ->afterStateUpdated(function (bool $state, Get $get, Set $set): void {
+                        if ($state) {
+                            self::fillTermDates($get, $set);
+                        }
                     }),
                 DatePicker::make('starts_on')
                     ->label('تاریخ شروع')
+                    ->visible($showDates)
                     ->jalali()
                     ->prefixIcon(Heroicon::OutlinedCalendarDays),
                 DatePicker::make('ends_on')
                     ->label('تاریخ پایان')
+                    ->visible($showDates)
                     ->jalali()
                     ->prefixIcon(Heroicon::OutlinedCalendarDays)
                     ->afterOrEqual('starts_on'),
@@ -102,5 +116,13 @@ class ClassroomForm
                         ...ClassroomExtensions::components('formToggles'),
                     ]),
             ]);
+    }
+
+    private static function fillTermDates(Get $get, Set $set): void
+    {
+        $term = Term::definedTerms()->find($get('term_id'));
+
+        $set('starts_on', $term?->starts_on?->toDateString());
+        $set('ends_on', $term?->ends_on?->toDateString());
     }
 }

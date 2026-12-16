@@ -19,7 +19,7 @@ Use the shared defaults in [AdminPanelProvider](../../app/Providers/Filament/Adm
 ### Form layout
 
 - Group related fields into compact, titled `Section` components. Keep groups expanded initially and independently collapsible. Keep a short form concise when its fields already form a single clear group.
-- Use a responsive `Grid` whose columns follow the available width of the form. Start with one column, keep related short fields together when there is room, and use full-width rows for long content. In the class form, keep the term with its dates, make the description full width, and keep online settings in their own section.
+- Use a responsive `Grid` whose columns follow the available width of the form. Start with one column, keep related short fields together when there is room, and use full-width rows for long content. In the class create form, keep the term next to the [custom date range control](0229-default-class-date-range.md) and make the description full width.
 - Use a 24 px vertical gap between ordinary field rows. Place switches on one row when there is room and stack them in narrow windows. Place each switch label to the right of the control in RTL. Keep optional module fields and switches in their existing integration hooks.
 - On standalone pages, use 24 px of padding inside compact contained sections. Align the header text with the fields using 24 px horizontal and 12 px vertical header padding.
 - Use Filament’s section chevron and a 200 ms open/close transition. Honor reduced motion and fall back to immediate toggling in browsers without intrinsic-size transitions. Preserve field values and validation when a section is closed.

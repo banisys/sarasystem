@@ -25,6 +25,7 @@ Defining scope of the redesign: which LMS features to keep, drop and add.
 - Real SMS provider driver (choose provider: Kavenegar / Ghasedak / …; credentials from the user).
 
 ## Done
+- 2026-12-16 — Made new classes use the selected term's dates by default. «بازهٔ اختصاصی کلاس» reveals date pickers when a class needs its own range. Passed 306 Class and targeted School tests ([ADR 0229](decisions/0229-default-class-date-range.md)).
 - 2026-12-16 — Applied the standard list header style to «افزودن عضو» on initial render, before the class members table loads.
 - 2026-12-16 — Moved «افزودن عضو» next to the class members page title and removed the redundant table heading using the [dedicated relation page header pattern](decisions/0211-relation-page-header-actions.md). Passed 15 targeted Class tests.
 - 2026-12-16 — Restricted «سرورهای کلاس آنلاین» to the primary branch, using the same access check and tenant switcher as «درس‌ها». Verified the sidebar and direct URLs in the browser, and passed 51 targeted tests ([ADR 0228](decisions/0228-online-server-management-in-primary-tenant.md)).
