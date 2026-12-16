@@ -27,23 +27,23 @@ class ExamScheduleActions
     public static function add(Classroom $classroom): Action
     {
         return Action::make('addExamSchedule')
-            ->label('برنامه امتحانی')
+            ->label('برنامهٔ آزمون')
             ->icon(Heroicon::OutlinedClipboardDocumentCheck)
             ->color('gray')
             ->size(Size::Small)
             ->authorize(fn (): bool => self::canEdit($classroom))
-            ->modalHeading('افزودن برنامه امتحانی')
+            ->modalHeading('افزودن برنامهٔ آزمون')
             ->modalWidth('3xl')
-            ->modalDescription('برای هر امتحان، یک جلسه به برنامهٔ کلاس اضافه کنید.')
-            ->modalSubmitActionLabel('ثبت جلسه‌های امتحانی')
+            ->modalDescription('برای هر آزمون، یک جلسه به برنامهٔ کلاس اضافه کنید.')
+            ->modalSubmitActionLabel('ثبت جلسه‌های آزمون')
             ->stickyModalFooter()
             ->schema([
                 Repeater::make('sessions')
-                    ->label('جلسه‌های امتحانی')
+                    ->label('جلسه‌های آزمون')
                     ->hiddenLabel()
-                    ->addActionLabel('افزودن جلسهٔ امتحانی')
+                    ->addActionLabel('افزودن جلسهٔ آزمون')
                     ->addActionAlignment(Alignment::Start)
-                    ->itemLabel('جلسهٔ امتحانی')
+                    ->itemLabel('جلسهٔ آزمون')
                     ->itemNumbers()
                     ->minItems(1)
                     ->maxItems(30)
@@ -56,7 +56,7 @@ class ExamScheduleActions
 
                 SessionActions::attempt(
                     fn () => $planner->addExamSessions($classroom, $data['sessions']),
-                    'جلسه‌های امتحانی ثبت شدند.',
+                    'جلسه‌های آزمون ثبت شدند.',
                 );
             });
     }
@@ -68,7 +68,7 @@ class ExamScheduleActions
             ->icon(Heroicon::OutlinedPencilSquare)
             ->authorize(fn (ClassSession $record): bool => self::canEdit($record->classroom))
             ->visible(fn (ClassSession $record): bool => $record->status !== SessionStatus::Cancelled)
-            ->modalHeading('ویرایش برنامهٔ امتحانی')
+            ->modalHeading('ویرایش برنامهٔ آزمون')
             ->modalWidth('3xl')
             ->modalDescription(fn (ClassSession $record): string => $record->status === SessionStatus::Scheduled && $record->starts_at->isFuture()
                 ? 'تغییر زمان جلسه را در تقویم کلاس می‌بینید. زمان آزمون آنلاینِ متصل، تنظیم جداگانه‌ای دارد.'
@@ -88,7 +88,7 @@ class ExamScheduleActions
 
                 SessionActions::attempt(
                     fn () => $planner->updateExamSession($record->classroom, $record, $data),
-                    'برنامهٔ امتحانی به‌روز شد.',
+                    'برنامهٔ آزمون به‌روز شد.',
                 );
 
                 $record->refresh();

@@ -121,7 +121,7 @@ class ExamSeating
             $seats = array_map(fn (int|string|null $id): ?int => $id === null ? null : (int) $id, $layout['seats']);
             $assigned = array_filter($seats, fn (?int $id): bool => $id !== null);
             if (array_diff($assigned, $this->attendance->attendees($locked)->modelKeys()) !== []) {
-                throw new ClassException('فقط شرکت‌کنندگان همین امتحان را می‌توانید روی صندلی‌ها بنشانید.');
+                throw new ClassException('فقط شرکت‌کنندگان همین آزمون را می‌توانید روی صندلی‌ها بنشانید.');
             }
 
             $locked->seat_layout = ['rows' => (int) $layout['rows'], 'columns' => (int) $layout['columns'], 'seats' => $seats];

@@ -98,7 +98,7 @@ class SessionPageTest extends TestCase
 
         $url = ClassSessionResource::getUrl('view-exam', ['record' => $exam], tenant: $this->west);
         $this->get($url)->assertOk()
-            ->assertSee(['جلسهٔ امتحانی', 'مراقبان', $invigilator->name, 'همراه داشتن کارت ورود به جلسه', 'حضور و غیاب'])
+            ->assertSee(['جلسهٔ آزمون', 'مراقبان', $invigilator->name, 'همراه داشتن کارت ورود به جلسه', 'حضور و غیاب'])
             ->assertDontSee('مطالب و تکلیف');
         $this->get(ClassSessionResource::getUrl('view', ['record' => $exam], tenant: $this->west))->assertRedirect($url);
     }

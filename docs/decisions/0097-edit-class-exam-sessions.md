@@ -4,7 +4,7 @@
 - **Status:** accepted. The action moved to session details in [ADR 0109](0109-exam-scheduling-from-class-calendar.md).
 
 ## Context
-Class editors need to correct an existing exam sitting directly from «برنامهٔ امتحانی».
+Class editors need to correct an existing exam sitting directly from «برنامهٔ آزمون».
 
 ## Options considered
 - Use the session detail page's move action and handle other corrections separately.

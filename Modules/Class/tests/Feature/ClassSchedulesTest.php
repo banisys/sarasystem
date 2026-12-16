@@ -553,7 +553,7 @@ class ClassSchedulesTest extends TestCase
             ->assertSee($this->classroom->title);
 
         $calendar = Livewire::test(SessionsRelationManager::class, ['ownerRecord' => $this->classroom, 'pageClass' => ClassSessions::class])
-            ->assertActionHasLabel($action, 'برنامه امتحانی')
+            ->assertActionHasLabel($action, 'برنامهٔ آزمون')
             ->mountAction($action)
             ->assertActionMounted($action)
             ->fillForm(['sessions' => [
@@ -562,7 +562,7 @@ class ClassSchedulesTest extends TestCase
             ]])
             ->callMountedAction()
             ->assertHasNoActionErrors()
-            ->assertNotified('جلسه‌های امتحانی ثبت شدند.');
+            ->assertNotified('جلسه‌های آزمون ثبت شدند.');
 
         [$first, $second] = $this->classroom->sessions()->orderBy('starts_at')->get()->all();
         $this->assertSame(['2026-11-05', '2026-11-08'], $this->sessionDays());
@@ -580,10 +580,10 @@ class ClassSchedulesTest extends TestCase
         $calendar
             ->call('showSessions', 'day', '2026-11-08')
             ->assertSeeHtml('title="حضوری"')
-            ->assertSee('امتحانی')
+            ->assertSee('آزمون')
             ->call('showSessions', 'day', '2026-11-05')
             ->assertSeeHtml('title="آنلاین"')
-            ->assertSee('امتحانی');
+            ->assertSee('آزمون');
     }
 
     public function test_old_schedule_links_redirect_to_the_class_calendar(): void
@@ -596,7 +596,7 @@ class ClassSchedulesTest extends TestCase
             'kind' => SessionKind::Exam,
             'starts_at' => '2026-10-28 10:00:00',
             'ends_at' => '2026-10-28 11:00:00',
-            'location' => 'سالن امتحان',
+            'location' => 'سالن آزمون',
         ]);
         $foreignClass = Classroom::factory()->for($this->primary)->create();
         $foreignExam = ClassSession::factory()->for($foreignClass)->create([
@@ -613,7 +613,7 @@ class ClassSchedulesTest extends TestCase
             ->assertOk()
             ->assertDontSee($teachingUrl)
             ->assertSee($calendarUrl)
-            ->assertDontSee('برنامهٔ امتحانی');
+            ->assertDontSee('برنامهٔ آزمون');
         $this->get($teachingUrl)->assertRedirect($calendarUrl);
         $this->get(ClassroomResource::getUrl('schedules', ['record' => $foreignClass], tenant: $this->west))->assertNotFound();
         $this->get($calendarUrl)->assertOk()->assertSee('برنامه‌های درسی');
@@ -624,7 +624,7 @@ class ClassSchedulesTest extends TestCase
 
         Livewire::test(SessionsRelationManager::class, ['ownerRecord' => $this->classroom, 'pageClass' => ClassSessions::class])
             ->call('showSessions', 'day', '2026-10-28')
-            ->assertSee('امتحانی')
+            ->assertSee('آزمون')
             ->assertSee(ClassSessionResource::detailsUrl($past, $this->west))
             ->assertDontSee(ClassSessionResource::detailsUrl($foreignExam, $this->west));
     }
@@ -880,7 +880,7 @@ class ClassSchedulesTest extends TestCase
         $changes = [
             'date' => '2026-11-07', 'start_time' => '10:00', 'end_time' => '11:00',
             'subject_id' => $subject->id, 'teacher_ids' => [$invigilator->user_id],
-            'location' => 'سالن امتحان', 'note' => 'نسخهٔ به‌روزشده', 'title' => 'آزمون میان‌ترم',
+            'location' => 'سالن آزمون', 'note' => 'نسخهٔ به‌روزشده', 'title' => 'آزمون میان‌ترم',
         ];
 
         $page = Livewire::test(ViewExamSession::class, ['record' => $exam->id])
@@ -896,14 +896,14 @@ class ClassSchedulesTest extends TestCase
         $page->fillForm(['date' => '2026-11-08'])
             ->callMountedAction()
             ->assertHasNoActionErrors()
-            ->assertNotified('برنامهٔ امتحانی به‌روز شد.');
+            ->assertNotified('برنامهٔ آزمون به‌روز شد.');
 
         $exam->refresh();
         $this->assertSame('2026-11-08 10:00', $exam->starts_at->format('Y-m-d H:i'));
         $this->assertSame('2026-11-06 10:00', $exam->original_starts_at->format('Y-m-d H:i'));
         $this->assertSame($subject->id, $exam->subject_id);
         $this->assertSame([$invigilator->user_id], $exam->teachers()->pluck('users.id')->all());
-        $this->assertSame('سالن امتحان', $exam->location);
+        $this->assertSame('سالن آزمون', $exam->location);
         $this->assertSame('نسخهٔ به‌روزشده', $exam->note);
         $this->assertSame('آزمون میان‌ترم', app(SessionCalendar::class)->card($exam)['title']);
         $this->assertSame($editor->id, $exam->changed_by_id);
@@ -919,14 +919,14 @@ class ClassSchedulesTest extends TestCase
 
         Livewire::test(ViewExamSession::class, ['record' => $exam->id])
             ->callAction('editExamSchedule', data: [
-                'date' => '2026-11-08', 'location' => 'سالن امتحان', 'note' => 'اصلاح توضیحات',
+                'date' => '2026-11-08', 'location' => 'سالن آزمون', 'note' => 'اصلاح توضیحات',
             ])
             ->assertHasNoActionErrors()
-            ->assertNotified('برنامهٔ امتحانی به‌روز شد.');
+            ->assertNotified('برنامهٔ آزمون به‌روز شد.');
 
         $exam->refresh();
         $this->assertSame('2026-10-28 10:00', $exam->starts_at->format('Y-m-d H:i'));
-        $this->assertSame('سالن امتحان', $exam->location);
+        $this->assertSame('سالن آزمون', $exam->location);
         $this->assertSame('اصلاح توضیحات', $exam->note);
     }
 

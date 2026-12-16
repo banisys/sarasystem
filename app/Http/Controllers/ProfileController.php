@@ -98,7 +98,7 @@ class ProfileController extends Controller
         $throttleKey = "confirm-mobile:{$user->getKey()}";
 
         if (RateLimiter::tooManyAttempts($throttleKey, OneTimePassword::MAX_ATTEMPTS)) {
-            throw ValidationException::withMessages(['code' => 'تعداد تلاش‌ها زیاد بود؛ کمی بعد دوباره امتحان کنید.']);
+            throw ValidationException::withMessages(['code' => 'تعداد تلاش‌ها زیاد بود؛ کمی بعد دوباره تلاش کنید.']);
         }
 
         if (! $otp->verify($user, $request->string('code')->trim()->toString(), OneTimePassword::PURPOSE_CONFIRM_MOBILE, $mobile)) {

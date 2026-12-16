@@ -144,7 +144,7 @@ class MyClassesTest extends TestCase
             ->where('calendar.days.8.sessions.0.is_exam', false)
             ->where('calendar.days.8.sessions.1.id', $exam->id)
             ->where('calendar.days.8.sessions.1.is_exam', true)
-            ->where('calendar.days.8.sessions.1.kind_label', 'امتحانی')
+            ->where('calendar.days.8.sessions.1.kind_label', 'آزمون')
             ->has('calendar.days', 30)
             ->where('calendar.leading_blanks', 6)
             ->where('calendar.next', '2026-11-22'));

@@ -3,7 +3,7 @@
     @if ($session['is_exam'])
         <span class="inline-flex shrink-0 items-center gap-0.5 rounded bg-fuchsia-700 px-1 text-[10px] font-semibold text-white dark:bg-fuchsia-300 dark:text-fuchsia-950">
             <x-filament::icon icon="heroicon-m-clipboard-document-list" class="size-3" />
-            امتحانی
+            آزمون
         </span>
     @endif
     <span @class(['truncate', 'line-through' => $session['tone'] === 'cancelled'])>{{ $session['title'] }}</span>

@@ -33,7 +33,7 @@ class ContextExams
         Tenant::query()->whereKey($context->tenantId)->lockForUpdate()->firstOrFail();
 
         if ($this->query($context)->exists()) {
-            throw ValidationException::withMessages([$errorField => 'برای این جلسهٔ امتحانی قبلاً آزمون تعریف شده است.']);
+            throw ValidationException::withMessages([$errorField => 'این جلسه از قبل به یک آزمون متصل است.']);
         }
     }
 

@@ -130,7 +130,7 @@ class SessionSceneTest extends TestCase
         $invigilator = User::factory()->create(['name' => 'مراقب شعبهٔ دیگر']);
         $exam->teachers()->attach($invigilator);
         $supporter = $this->member('پشتیبان کلاس', ClassRole::factory()->for(Tenant::primary())->create(['title' => 'پشتیبان', 'is_attendee' => false]));
-        $student = $this->attendee('فراگیر امتحان');
+        $student = $this->attendee('فراگیر آزمون');
         $this->record($exam, $student, AttendanceStatus::Absent);
 
         $scene = app(SessionScene::class)->for($exam);
@@ -141,7 +141,7 @@ class SessionSceneTest extends TestCase
 
         $this->actingInPanel($this->admin(), $this->west);
         Livewire::test(ViewExamSession::class, ['record' => $exam->id])
-            ->assertSee(['عملیات جلسهٔ امتحانی', 'نمای سه‌بعدی', $invigilator->name.' · مراقب', $student->name.' · غایب'])
+            ->assertSee(['عملیات جلسهٔ آزمون', 'نمای سه‌بعدی', $invigilator->name.' · مراقب', $student->name.' · غایب'])
             ->assertDontSee($supporter->name.' · پشتیبان');
     }
 

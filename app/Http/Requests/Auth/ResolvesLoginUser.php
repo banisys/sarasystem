@@ -27,7 +27,7 @@ trait ResolvesLoginUser
         $seconds = RateLimiter::availableIn($this->throttleKey());
 
         throw ValidationException::withMessages([
-            'identifier' => "تعداد تلاش‌ها زیاد بود. {$seconds} ثانیه‌ی دیگر دوباره امتحان کنید.",
+            'identifier' => "تعداد تلاش‌ها زیاد بود. {$seconds} ثانیه‌ی دیگر دوباره تلاش کنید.",
         ]);
     }
 

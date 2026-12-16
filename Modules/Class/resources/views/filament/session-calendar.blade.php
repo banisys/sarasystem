@@ -128,7 +128,7 @@
                                     <a href="{{ $sessionUrl($session['id'], $session['is_exam']) }}" target="_blank" rel="noopener"
                                         x-on:click="openedSession = {{ $session['id'] }}"
                                         x-bind:class="openedSession === {{ $session['id'] }} && '{{ $openedClasses }}'"
-                                        title="{{ $session['title'] }} · {{ $session['time'] }}{{ $session['is_exam'] ? ' · امتحانی' : '' }} · {{ $session['tone_label'] }}"
+                                        title="{{ $session['title'] }} · {{ $session['time'] }}{{ $session['is_exam'] ? ' · آزمون' : '' }} · {{ $session['tone_label'] }}"
                                         class="absolute z-10 flex flex-col overflow-hidden rounded-md border-s-4 px-2 py-1 text-start text-xs shadow-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 {{ $toneClasses[$session['tone']] }}"
                                         style="top: {{ $session['top'] }}%; height: {{ $session['height'] }}%; inset-inline-start: calc({{ $session['inline_start'] }}% + 0.25rem); inset-inline-end: calc({{ $session['inline_end'] }}% + 0.25rem)">
                                         @include('class::filament.session-calendar-card', ['session' => $session, 'roomy' => $calendar['view'] === 'day', 'showsClassroom' => $calendar['shows_classroom'], 'showsTeacher' => $calendar['shows_teacher']])
@@ -166,7 +166,7 @@
                                     $tone = collect($tonePriority)->first(fn (string $tone): bool => isset($day['tones'][$tone]));
                                 @endphp
                                 <button type="button" wire:click="showSessions('day', '{{ $day['date'] }}')"
-                                    title="{{ $day['count'] ? $day['count'].' جلسه' : '' }}{{ $day['has_exam'] ? ' · جلسهٔ امتحانی' : '' }}{{ $day['holiday'] ? ' · '.$day['holiday'] : '' }}"
+                                    title="{{ $day['count'] ? $day['count'].' جلسه' : '' }}{{ $day['has_exam'] ? ' · جلسهٔ آزمون' : '' }}{{ $day['holiday'] ? ' · '.$day['holiday'] : '' }}"
                                     aria-current="{{ $day['date'] === $selected ? 'date' : 'false' }}"
                                     @class([
                                         'relative flex aspect-square flex-col items-center justify-center rounded-md tabular-nums transition hover:bg-gray-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 dark:hover:bg-white/10',
@@ -228,12 +228,12 @@
                                     <a href="{{ $sessionUrl($session['id'], $session['is_exam']) }}" target="_blank" rel="noopener"
                                         x-on:click="openedSession = {{ $session['id'] }}"
                                         x-bind:class="openedSession === {{ $session['id'] }} && '{{ $openedClasses }}'"
-                                        title="{{ $calendar['shows_classroom'] ? $session['classroom'].' · ' : '' }}{{ $session['title'] }} · {{ $session['time'] }}{{ $session['is_exam'] ? ' · امتحانی' : '' }} · {{ $session['tone_label'] }}"
+                                        title="{{ $calendar['shows_classroom'] ? $session['classroom'].' · ' : '' }}{{ $session['title'] }} · {{ $session['time'] }}{{ $session['is_exam'] ? ' · آزمون' : '' }} · {{ $session['tone_label'] }}"
                                         class="flex items-center gap-1 truncate rounded border-s-4 px-1.5 py-0.5 text-start text-[11px] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 {{ $toneClasses[$session['tone']] }}">
                                         @if ($session['is_exam'])
                                             <span class="flex shrink-0 rounded bg-fuchsia-700 p-0.5 text-white dark:bg-fuchsia-300 dark:text-fuchsia-950">
                                                 <x-filament::icon icon="heroicon-m-clipboard-document-list" class="size-3" />
-                                                <span class="sr-only">امتحانی</span>
+                                                <span class="sr-only">آزمون</span>
                                             </span>
                                         @endif
                                         @include('class::filament.session-calendar-mode', ['mode' => $session['mode']])
@@ -275,7 +275,7 @@
                                     @endphp
                                     @if ($day['count'] > 0)
                                         <button type="button" wire:click="showSessions('day', '{{ $day['date'] }}')"
-                                            title="{{ collect($day['tones'])->map(fn (int $count, string $tone): string => $tones[$tone].' '.$count)->join('، ') }}{{ $day['has_exam'] ? ' · جلسهٔ امتحانی' : '' }}{{ $day['holiday'] ? ' · '.$day['holiday'] : '' }}"
+                                            title="{{ collect($day['tones'])->map(fn (int $count, string $tone): string => $tones[$tone].' '.$count)->join('، ') }}{{ $day['has_exam'] ? ' · جلسهٔ آزمون' : '' }}{{ $day['holiday'] ? ' · '.$day['holiday'] : '' }}"
                                             @class([
                                                 'relative grid aspect-square place-items-center rounded text-sm font-semibold tabular-nums text-white transition hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500',
                                                 $dotClasses[$tone],
@@ -317,7 +317,7 @@
             @endforeach
             <span class="inline-flex items-center gap-1.5">
                 <span aria-hidden="true" class="size-1.5 rotate-45 rounded-[1px] bg-fuchsia-700 dark:bg-fuchsia-300"></span>
-                جلسهٔ امتحانی
+                جلسهٔ آزمون
             </span>
             <span class="inline-flex items-center gap-1.5">
                 <span class="size-2.5 rounded-sm bg-gray-200 dark:bg-white/15"></span>

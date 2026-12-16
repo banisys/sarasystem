@@ -23,7 +23,7 @@ enum SessionKind: string implements HasLabel
         return match ($this) {
             self::Regular => 'عادی',
             self::NonInstructional => 'جلسه‌ی غیر درسی',
-            self::Exam => 'امتحانی',
+            self::Exam => 'آزمون',
             self::Free => 'جلسه‌ی آزاد',
         };
     }

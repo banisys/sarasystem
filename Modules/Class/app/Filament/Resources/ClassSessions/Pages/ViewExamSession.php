@@ -92,7 +92,7 @@ class ViewExamSession extends ViewClassSession
 
     protected function pageLabel(): string
     {
-        return 'جلسهٔ امتحانی';
+        return 'جلسهٔ آزمون';
     }
 
     protected function isExamPage(): bool
