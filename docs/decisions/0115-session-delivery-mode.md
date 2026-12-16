@@ -3,7 +3,7 @@
 - **Date:** 2026-11-21
 - **Status:** accepted (supersedes the class-wide mode in [ADR 0022](0022-classes.md) and [ADR 0047](0047-class-session-calendar.md)). [ADR 0116](0116-in-person-and-online-delivery-modes.md) supersedes the blended option.
 
-[ADR 0227](0227-online-platform-per-schedule-or-session.md) moves platform selection to the teaching schedule and non-instructional session forms and preserves existing room timelines as a fallback.
+[ADR 0227](0227-online-platform-per-schedule-or-session.md) puts platform selection in the teaching schedule and individual class session forms and preserves existing room timelines as a fallback.
 
 ## Context
 
@@ -20,7 +20,7 @@ The admin chooses «حضوری» or «آنلاین» in each teaching schedule, 
 
 Existing schedules and sessions receive their class's former mode in the migration. The former class value also supplies the initial selection for existing classes and supports older data producers that omit the mode. New classes start with «حضوری» selected when scheduling.
 
-The class form offers an optional shared online platform and a default location. In-person sessions use a physical location. Online sessions use the configured online room in effect on that date, with the existing access rules. An online exam attached to a session uses its separate Exam module settings.
+The class form offers a default location. In-person sessions use a physical location. Online sessions use their assigned room or the class room in effect on that date, with the existing access rules. An online exam attached to a session uses its separate Exam module settings.
 
 ## Consequences
 

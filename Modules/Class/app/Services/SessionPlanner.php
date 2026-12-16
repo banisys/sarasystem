@@ -467,7 +467,7 @@ class SessionPlanner
                 'title' => filled($data['title'] ?? null) ? trim($data['title']) : null,
             ]);
 
-            if ($session->kind === SessionKind::NonInstructional) {
+            if (in_array($session->kind, [SessionKind::Regular, SessionKind::NonInstructional], true)) {
                 if ($mode->meetsInPerson()) {
                     $session->online_room_id = null;
                 } elseif (array_key_exists('online_choice', $data)) {
@@ -490,6 +490,9 @@ class SessionPlanner
             }
 
             $session->fill(['is_modified' => true, ...self::changedNow()])->save();
+            if ($session->wasChanged('online_room_id')) {
+                $session->unsetRelation('onlineRoom');
+            }
         });
     }
 

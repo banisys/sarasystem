@@ -18,6 +18,8 @@ Show «بستر کلاس آنلاین» beside the delivery settings in the teac
 
 Schedules copy their room reference to generated sessions. Edits apply to untouched future sessions, following the schedule’s existing retention rules. Shared schedules apply the same platform settings to each class’s own room. Class-owned rooms with identical settings can be reused. A setting change links the affected sessions to another room, so earlier sessions retain their own meeting.
 
+The individual teaching session editor offers the same selector, including when switching to «آنلاین». A platform change updates that session’s room reference and marks the session modified, so rebuilding its schedule preserves the assignment. Clearing the selection restores the dated class fallback where available.
+
 ## Consequences
 
 The calendar forms replace the class-level room picker. Existing timelines stay available by date for online sessions without an explicit assignment, including exam sessions that rely on them. Rolling back removes the new assignments and their local room records. The remote platform retains any meetings it created.

@@ -25,6 +25,7 @@ Defining scope of the redesign: which LMS features to keep, drop and add.
 - Real SMS provider driver (choose provider: Kavenegar / Ghasedak / …; credentials from the user).
 
 ## Done
+- 2026-12-16 — Enabled «بستر کلاس آنلاین» in the individual teaching session editor, including when switching to «آنلاین». Verified the selector in session 20 in the North branch and passed all 290 Class tests ([ADR 0227](decisions/0227-online-platform-per-schedule-or-session.md)).
 - 2026-12-16 — Applied «بازهٔ اختصاصی کلاس» to class editing. Saved dates that differ from the term open with the option on and the stored dates visible. Passed 309 Class and targeted School tests ([ADR 0229](decisions/0229-default-class-date-range.md)).
 - 2026-12-16 — Made new classes use the selected term's dates by default. «بازهٔ اختصاصی کلاس» reveals date pickers when a class needs its own range. Passed 306 Class and targeted School tests ([ADR 0229](decisions/0229-default-class-date-range.md)).
 - 2026-12-16 — Applied the standard list header style to «افزودن عضو» on initial render, before the class members table loads.

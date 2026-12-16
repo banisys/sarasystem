@@ -835,7 +835,7 @@ class SessionActions
                     ->searchable(),
                 self::modeField(),
                 self::locationField(),
-                ...($record->kind === SessionKind::NonInstructional ? [self::onlineRoomFields($record->onlineRoom)] : []),
+                self::onlineRoomFields($record->onlineRoom),
                 Textarea::make('note')->label('توضیح')->rows(2),
             ])
             ->action(fn (array $data, ClassSession $record, SessionPlanner $planner) => self::attempt(

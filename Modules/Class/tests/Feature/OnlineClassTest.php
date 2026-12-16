@@ -314,6 +314,40 @@ class OnlineClassTest extends TestCase
         $this->assertSame('https://meet.example.com/7a', app(OnlineRooms::class)->forSession($this->second)?->meeting_url);
     }
 
+    public function test_a_teaching_session_can_use_its_own_platform_when_changed_to_online(): void
+    {
+        $schedule = ClassSchedule::factory()->for($this->classroom)->create(['mode' => ClassMode::InPerson]);
+        $this->first->update(['schedule_id' => $schedule->id, 'mode' => ClassMode::InPerson]);
+        $this->second->update(['schedule_id' => $schedule->id, 'mode' => ClassMode::InPerson]);
+        $this->actingInPanel(User::factory()->superAdmin()->create(), $this->west);
+
+        $page = Livewire::test(ViewClassSession::class, ['record' => $this->first->id]);
+        $page->mountAction('editSession')
+            ->assertFormFieldIsHidden('online_choice', 'mountedActionSchema0')
+            ->fillForm(['mode' => ClassMode::Online->value])
+            ->assertFormFieldVisible('online_choice', 'mountedActionSchema0')
+            ->fillForm(['online_choice' => 'link', 'meeting_url' => 'https://meet.example.com/first'])
+            ->callMountedAction()
+            ->assertHasNoActionErrors();
+
+        $session = $this->first->fresh();
+        $this->assertSame(ClassMode::Online, $session->mode);
+        $this->assertTrue($session->is_modified);
+        $this->assertSame('https://meet.example.com/first', app(OnlineRooms::class)->forSession($session)?->meeting_url);
+
+        $page->mountAction('editSession')
+            ->assertFormFieldVisible('online_choice', 'mountedActionSchema0')
+            ->assertSchemaStateSet(['online_choice' => 'link', 'meeting_url' => 'https://meet.example.com/first'])
+            ->fillForm(['meeting_url' => 'https://meet.example.com/updated'])
+            ->callMountedAction()
+            ->assertHasNoActionErrors();
+
+        $this->assertSame('https://meet.example.com/updated', app(OnlineRooms::class)->forSession($session->fresh())?->meeting_url);
+        $this->assertNull($schedule->fresh()->online_room_id);
+        $this->assertNull($this->second->fresh()->online_room_id);
+        $this->assertSame(ClassMode::InPerson, $this->second->fresh()->mode);
+    }
+
     public function test_non_instructional_session_uses_its_own_link_and_can_edit_it(): void
     {
         $manager = User::factory()->superAdmin()->create();
