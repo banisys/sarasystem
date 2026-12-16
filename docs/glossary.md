@@ -133,6 +133,7 @@ Domain terms used in this project. Include the Persian term when the UI or users
 | Shared teaching schedule | برنامهٔ درسی مشترک | One recurring timetable managed together for several classes in a branch. Each class has its own calendar sessions ([ADR 0193](decisions/0193-shared-teaching-schedules.md)). |
 | Non-instructional session | جلسه‌ی غیر درسی | A session added by hand to a class calendar without a subject. |
 | Exam session | جلسهٔ آزمون | A dated sitting on the class calendar. It can host an online session exam when the Exam module is enabled ([ADR 0084](decisions/0084-class-exam-schedules.md)). |
+| Shared exam session | جلسه آزمون مشترک | An exam sitting submitted once for several classes in the same branch. Each class has its own session record ([ADR 0231](decisions/0231-shared-exam-sessions.md)). |
 | Exam invigilator | مراقب آزمون | An employee assigned to supervise an exam session. The employee may come from any branch ([ADR 0085](decisions/0085-exam-invigilators.md)). |
 | Exam seating plan | چیدمان صندلی‌های آزمون | A saved grid of attendee assignments and empty seats for one exam session ([ADR 0087](decisions/0087-exam-seating.md)). |
 | Substitute teacher | مدرس جایگزین | Who teaches one session instead of one of its teachers; the session's other teachers still teach ([ADR 0068](decisions/0068-several-teachers-per-session.md)). |

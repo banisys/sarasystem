@@ -19,3 +19,5 @@ Use the shared exam-session form directly in the add dialog. «ثبت جلسهٔ
 ## Consequences
 
 Staff open «جلسه آزمون» again to add another session. Subject, invigilator and conflict checks still run for each submission. Existing callers of the planner can continue to submit batches.
+
+One sitting can be added to several class calendars at once under [ADR 0231](0231-shared-exam-sessions.md).

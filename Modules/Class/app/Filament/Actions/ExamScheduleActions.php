@@ -2,7 +2,6 @@
 
 namespace Modules\Class\Filament\Actions;
 
-use App\Models\Tenant;
 use App\Support\EmployeeDirectory;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
@@ -10,10 +9,11 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\TimePicker;
+use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Grid;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Support\Enums\Size;
 use Filament\Support\Icons\Heroicon;
-use Illuminate\Support\Facades\Gate;
 use Modules\Class\Enums\SessionStatus;
 use Modules\Class\Models\Classroom;
 use Modules\Class\Models\ClassSession;
@@ -29,17 +29,18 @@ class ExamScheduleActions
             ->icon(Heroicon::OutlinedClipboardDocumentCheck)
             ->color('gray')
             ->size(Size::Small)
-            ->authorize(fn (): bool => self::canEdit($classroom))
+            ->authorize(fn (): bool => SessionPlanner::canManage($classroom))
             ->modalHeading('افزودن جلسه آزمون')
             ->modalWidth('3xl')
             ->modalSubmitActionLabel('ثبت جلسهٔ آزمون')
             ->stickyModalFooter()
             ->schema([self::form($classroom)])
             ->action(function (array $data, SessionPlanner $planner) use ($classroom): void {
-                abort_unless(self::canEdit($classroom), 403);
+                abort_unless(SessionPlanner::canManage($classroom), 403);
 
+                $otherClasses = ($data['is_shared'] ?? false) ? ($data['additional_classroom_ids'] ?? []) : null;
                 SessionActions::attempt(
-                    fn () => $planner->addExamSessions($classroom, [$data]),
+                    fn () => $planner->addExamSessions($classroom, [$data], $otherClasses),
                     'جلسهٔ آزمون ثبت شد.',
                 );
             });
@@ -50,7 +51,7 @@ class ExamScheduleActions
         return Action::make('editExamSchedule')
             ->label('ویرایش')
             ->icon(Heroicon::OutlinedPencilSquare)
-            ->authorize(fn (ClassSession $record): bool => self::canEdit($record->classroom))
+            ->authorize(fn (ClassSession $record): bool => SessionPlanner::canManage($record->classroom))
             ->visible(fn (ClassSession $record): bool => $record->status !== SessionStatus::Cancelled)
             ->modalHeading('ویرایش جلسه آزمون')
             ->modalWidth('3xl')
@@ -68,7 +69,7 @@ class ExamScheduleActions
             ->stickyModalFooter()
             ->schema(fn (ClassSession $record): array => [self::form($record->classroom, $record)])
             ->action(function (ClassSession $record, array $data, SessionPlanner $planner): void {
-                abort_unless(self::canEdit($record->classroom), 403);
+                abort_unless(SessionPlanner::canManage($record->classroom), 403);
 
                 SessionActions::attempt(
                     fn () => $planner->updateExamSession($record->classroom, $record, $data),
@@ -86,6 +87,24 @@ class ExamScheduleActions
         return Grid::make(['@xs' => 2])
             ->gridContainer()
             ->schema([
+                ...($session === null ? [
+                    Toggle::make('is_shared')
+                        ->label('جلسه آزمون مشترک')
+                        ->live()
+                        ->columnSpanFull(),
+                    Select::make('additional_classroom_ids')
+                        ->label('کلاس‌های دیگر')
+                        ->helperText('کلاس فعلی خودکار اضافه می‌شود. جلسه در تقویم همهٔ کلاس‌های انتخاب‌شده ثبت می‌شود.')
+                        ->placeholder('کلاس‌ها را انتخاب کنید')
+                        ->multiple()
+                        ->searchable()
+                        ->options(fn (): array => Classroom::query()->whereKeyNot($classroom->getKey())->orderBy('title')->get()
+                            ->filter(SessionPlanner::canManage(...))->pluck('title', 'id')->all())
+                        ->visible(fn (Get $get): bool => (bool) $get('is_shared'))
+                        ->required()
+                        ->validationMessages(['required' => 'حداقل یک کلاس دیگر انتخاب کنید.'])
+                        ->columnSpanFull(),
+                ] : []),
                 TextInput::make('title')->label('عنوان جلسه')->maxLength(255)->columnSpanFull(),
                 DatePicker::make('date')
                     ->label('تاریخ')
@@ -139,15 +158,8 @@ class ExamScheduleActions
      */
     private static function invigilatorOptions(Classroom $classroom, SessionPlanner $planner, string $search = '', ?array $selected = null): array
     {
-        abort_unless(self::canEdit($classroom), 403);
+        abort_unless(SessionPlanner::canManage($classroom), 403);
 
         return $planner->invigilatorOptions($search, $selected);
-    }
-
-    private static function canEdit(Classroom $classroom): bool
-    {
-        return Tenant::current()?->getKey() === $classroom->tenant_id
-            && Gate::allows('view', $classroom)
-            && Gate::allows('update', $classroom);
     }
 }

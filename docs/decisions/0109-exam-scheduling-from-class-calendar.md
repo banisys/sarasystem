@@ -15,5 +15,7 @@ The «افزودن» menu above the class calendar offers «جلسه آزمون�
 
 The add dialog accepts one sitting per submission ([ADR 0230](0230-single-exam-session-form.md)) and keeps the submit button visible. The optional «عنوان جلسه» appears on the calendar when entered. The fields adapt to the dialog width in both the add and edit forms.
 
+Staff can add that sitting to several class calendars at once with «جلسه آزمون مشترک» ([ADR 0231](0231-shared-exam-sessions.md)).
+
 ## Consequences
 The old exam schedule URL redirects to the class calendar after checking class access. Existing links continue to lead to the class. The exam session editor keeps its time and conflict checks under [ADR 0097](0097-edit-class-exam-sessions.md). The printable paper keeps the staff access rules in [ADR 0107](0107-single-exam-and-staff-paper.md).

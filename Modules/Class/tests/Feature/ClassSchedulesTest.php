@@ -856,6 +856,87 @@ class ClassSchedulesTest extends TestCase
         $this->assertSame([$employee->user_id], $this->classroom->sessions()->sole()->teachers->modelKeys());
     }
 
+    public function test_a_shared_exam_session_appears_in_each_selected_class_calendar(): void
+    {
+        $other = Classroom::factory()->for($this->west)->create();
+        $this->signInAsScheduleEditor();
+        $slot = [
+            'title' => 'ارزیابی مشترک', 'date' => '2026-11-06', 'start_time' => '10:00', 'end_time' => '11:00',
+            'mode' => ClassMode::InPerson->value, 'location' => 'سالن آزمون',
+        ];
+
+        Livewire::test(SessionsRelationManager::class, ['ownerRecord' => $this->classroom, 'pageClass' => ClassSessions::class])
+            ->mountAction('addExamSchedule')
+            ->assertFormFieldIsHidden('additional_classroom_ids', 'mountedActionSchema0')
+            ->fillForm([...$slot, 'is_shared' => true])
+            ->assertFormFieldIsVisible('additional_classroom_ids', 'mountedActionSchema0')
+            ->callMountedAction()
+            ->assertHasActionErrors(['additional_classroom_ids' => 'required'])
+            ->fillForm(['additional_classroom_ids' => [$other->id]])
+            ->callMountedAction()
+            ->assertHasNoActionErrors()
+            ->assertNotified('جلسهٔ آزمون ثبت شد.')
+            ->call('showSessions', 'day', $slot['date'])
+            ->assertSee($slot['title']);
+
+        Livewire::test(SessionsRelationManager::class, ['ownerRecord' => $other, 'pageClass' => ClassSessions::class])
+            ->call('showSessions', 'day', $slot['date'])
+            ->assertSee($slot['title']);
+
+        $first = $this->classroom->sessions()->sole();
+        $second = $other->sessions()->sole();
+        $this->assertNotNull($first->shared_exam_group_id);
+        $this->assertSame($first->shared_exam_group_id, $second->shared_exam_group_id);
+        $this->assertSame(SessionKind::Exam, $second->kind);
+        $this->assertSame($slot['location'], $second->location);
+
+        $this->planner->cancel($second, 'اصلاح برنامه');
+        $this->planner->restore($second);
+        $this->assertSame(SessionStatus::Scheduled, $second->status);
+
+        $this->expectException(ClassException::class);
+        $this->expectExceptionMessage('تداخل');
+        $this->planner->move($second, $slot['date'], '10:30', '11:30', $slot['location']);
+    }
+
+    public function test_a_shared_exam_session_rejects_classes_from_another_branch(): void
+    {
+        $other = Classroom::factory()->for($this->west)->create();
+        $outside = Classroom::factory()->for($this->primary)->create();
+        $this->actingInPanel(User::factory()->superAdmin()->create(), $this->west);
+
+        Livewire::test(SessionsRelationManager::class, ['ownerRecord' => $this->classroom, 'pageClass' => ClassSessions::class])
+            ->mountAction('addExamSchedule')
+            ->fillForm([
+                'date' => '2026-11-06', 'start_time' => '10:00', 'end_time' => '11:00', 'mode' => ClassMode::Online->value,
+                'is_shared' => true, 'additional_classroom_ids' => [$other->id, $outside->id],
+            ])
+            ->assertFormFieldExists('additional_classroom_ids', 'mountedActionSchema0', fn (Select $field): bool => array_keys($field->getOptions()) === [$other->id])
+            ->callMountedAction()
+            ->assertHasActionErrors(['additional_classroom_ids.1' => 'in']);
+
+        $this->assertDatabaseCount('class_sessions', 0);
+    }
+
+    public function test_a_clash_in_another_class_rolls_back_the_shared_exam_session(): void
+    {
+        $other = Classroom::factory()->for($this->west)->create();
+        $existing = ClassSession::factory()->for($other)->create([
+            'tenant_id' => $this->west->id, 'starts_at' => '2026-11-06 10:00', 'ends_at' => '2026-11-06 11:00',
+        ]);
+        $this->signInAsScheduleEditor();
+
+        Livewire::test(SessionsRelationManager::class, ['ownerRecord' => $this->classroom, 'pageClass' => ClassSessions::class])
+            ->callAction('addExamSchedule', data: [
+                'date' => '2026-11-06', 'start_time' => '10:00', 'end_time' => '11:00', 'mode' => ClassMode::Online->value,
+                'is_shared' => true, 'additional_classroom_ids' => [$other->id],
+            ])
+            ->assertNotified()
+            ->assertActionMounted('addExamSchedule');
+
+        $this->assertSame([$existing->id], ClassSession::query()->pluck('id')->all());
+    }
+
     public function test_an_exam_schedule_clash_keeps_the_form_open_without_saving_any_exam_sessions(): void
     {
         $this->weekly([Weekday::Saturday], '2026-10-31', '2026-11-07');
