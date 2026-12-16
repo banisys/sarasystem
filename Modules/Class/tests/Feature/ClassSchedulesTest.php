@@ -541,7 +541,7 @@ class ClassSchedulesTest extends TestCase
         $this->assertSame(1, $this->classroom->schedules()->count());
     }
 
-    public function test_the_exam_schedule_modal_creates_separate_sessions_for_the_class(): void
+    public function test_the_exam_schedule_modal_creates_one_session_per_submission(): void
     {
         $editor = User::factory()->superAdmin()->create();
         $subject = Subject::factory()->for($this->primary)->create();
@@ -556,18 +556,30 @@ class ClassSchedulesTest extends TestCase
             ->assertActionHasLabel($action, 'برنامهٔ آزمون')
             ->mountAction($action)
             ->assertActionMounted($action)
-            ->fillForm(['sessions' => [
-                ['date' => '2026-11-05', 'start_time' => '10:00', 'end_time' => '11:00', 'mode' => ClassMode::Online->value, 'subject_id' => $subject->id, 'note' => 'آزمون پایان دوره'],
-                ['date' => '2026-11-08', 'start_time' => '13:30', 'end_time' => '15:00', 'mode' => ClassMode::InPerson->value, 'location' => 'سالن آزمون'],
-            ]])
+            ->assertDontSee('افزودن جلسهٔ آزمون')
+            ->fillForm([
+                'title' => 'ارزیابی کتبی', 'date' => '2026-11-05', 'start_time' => '10:00', 'end_time' => '11:00',
+                'mode' => ClassMode::Online->value, 'subject_id' => $subject->id, 'note' => 'آزمون پایان دوره',
+            ])
             ->callMountedAction()
             ->assertHasNoActionErrors()
-            ->assertNotified('جلسه‌های آزمون ثبت شدند.');
+            ->assertNotified('جلسهٔ آزمون ثبت شد.');
+
+        $this->assertSame(['2026-11-05'], $this->sessionDays());
+
+        $calendar->mountAction($action)
+            ->fillForm([
+                'title' => 'ارزیابی شفاهی', 'date' => '2026-11-08', 'start_time' => '13:30', 'end_time' => '15:00',
+                'mode' => ClassMode::InPerson->value, 'location' => 'سالن آزمون',
+            ])
+            ->callMountedAction()
+            ->assertHasNoActionErrors();
 
         [$first, $second] = $this->classroom->sessions()->orderBy('starts_at')->get()->all();
         $this->assertSame(['2026-11-05', '2026-11-08'], $this->sessionDays());
         $this->assertSame(SessionKind::Exam, $first->kind);
         $this->assertSame(SessionKind::Exam, $second->kind);
+        $this->assertSame(['ارزیابی کتبی', 'ارزیابی شفاهی'], [$first->title, $second->title]);
         $this->assertNull($first->schedule_id);
         $this->assertSame($subject->id, $first->subject_id);
         $this->assertSame(ClassMode::Online, $first->mode);
@@ -580,9 +592,11 @@ class ClassSchedulesTest extends TestCase
         $calendar
             ->call('showSessions', 'day', '2026-11-08')
             ->assertSeeHtml('title="حضوری"')
+            ->assertSee('ارزیابی شفاهی')
             ->assertSee('آزمون')
             ->call('showSessions', 'day', '2026-11-05')
             ->assertSeeHtml('title="آنلاین"')
+            ->assertSee('ارزیابی کتبی')
             ->assertSee('آزمون');
     }
 
@@ -832,12 +846,12 @@ class ClassSchedulesTest extends TestCase
         $this->assertSame($label, $this->planner->invigilatorOptions(selected: [$employee->user_id]));
 
         Livewire::test(SessionsRelationManager::class, ['ownerRecord' => $this->classroom, 'pageClass' => ClassSessions::class])
-            ->callAction($action, data: ['sessions' => [[...$slot, 'teacher_ids' => [$this->teacher->id]]]])
-            ->assertHasActionErrors(['sessions.0.teacher_ids.0']);
+            ->callAction($action, data: [...$slot, 'teacher_ids' => [$this->teacher->id]])
+            ->assertHasActionErrors(['teacher_ids.0']);
         $this->assertFalse($this->classroom->sessions()->exists());
 
         Livewire::test(SessionsRelationManager::class, ['ownerRecord' => $this->classroom, 'pageClass' => ClassSessions::class])
-            ->callAction($action, data: ['sessions' => [[...$slot, 'teacher_ids' => [$employee->user_id]]]])
+            ->callAction($action, data: [...$slot, 'teacher_ids' => [$employee->user_id]])
             ->assertHasNoActionErrors();
         $this->assertSame([$employee->user_id], $this->classroom->sessions()->sole()->teachers->modelKeys());
     }
@@ -849,10 +863,9 @@ class ClassSchedulesTest extends TestCase
         $action = 'addExamSchedule';
 
         Livewire::test(SessionsRelationManager::class, ['ownerRecord' => $this->classroom, 'pageClass' => ClassSessions::class])
-            ->callAction($action, data: ['sessions' => [
-                ['date' => '2026-11-06', 'start_time' => '08:30', 'end_time' => '09:30', 'mode' => ClassMode::InPerson->value],
-                ['date' => '2026-11-07', 'start_time' => '08:30', 'end_time' => '09:30', 'mode' => ClassMode::Online->value],
-            ]])
+            ->callAction($action, data: [
+                'date' => '2026-11-07', 'start_time' => '08:30', 'end_time' => '09:30', 'mode' => ClassMode::Online->value,
+            ])
             ->assertNotified()
             ->assertActionMounted($action);
 
@@ -936,10 +949,10 @@ class ClassSchedulesTest extends TestCase
         $action = 'addExamSchedule';
 
         Livewire::test(SessionsRelationManager::class, ['ownerRecord' => $this->classroom, 'pageClass' => ClassSessions::class])
-            ->callAction($action, data: ['sessions' => [
-                ['date' => '2026-11-06', 'start_time' => '10:30', 'end_time' => '09:30', 'mode' => ClassMode::InPerson->value],
-            ]])
-            ->assertHasActionErrors(['sessions.0.end_time' => 'after'])
+            ->callAction($action, data: [
+                'date' => '2026-11-06', 'start_time' => '10:30', 'end_time' => '09:30', 'mode' => ClassMode::InPerson->value,
+            ])
+            ->assertHasActionErrors(['end_time' => 'after'])
             ->assertActionMounted($action);
 
         $this->assertFalse($this->classroom->sessions()->exists());

@@ -439,6 +439,7 @@ class SessionPlanner
                 'tenant_id' => $classroom->tenant_id,
                 'classroom_id' => $classroom->getKey(),
                 'subject_id' => $kind === SessionKind::Exam ? ($data['subject_id'] ?? null) : null,
+                'title' => filled($data['title'] ?? null) ? trim($data['title']) : null,
                 'starts_at' => $start,
                 'ends_at' => $end,
                 'mode' => $mode,

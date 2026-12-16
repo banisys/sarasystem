@@ -6,13 +6,11 @@ use App\Models\Tenant;
 use App\Support\EmployeeDirectory;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
-use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\TimePicker;
 use Filament\Schemas\Components\Grid;
-use Filament\Support\Enums\Alignment;
 use Filament\Support\Enums\Size;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\Facades\Gate;
@@ -34,29 +32,15 @@ class ExamScheduleActions
             ->authorize(fn (): bool => self::canEdit($classroom))
             ->modalHeading('افزودن برنامهٔ آزمون')
             ->modalWidth('3xl')
-            ->modalDescription('برای هر آزمون، یک جلسه به برنامهٔ کلاس اضافه کنید.')
-            ->modalSubmitActionLabel('ثبت جلسه‌های آزمون')
+            ->modalSubmitActionLabel('ثبت جلسهٔ آزمون')
             ->stickyModalFooter()
-            ->schema([
-                Repeater::make('sessions')
-                    ->label('جلسه‌های آزمون')
-                    ->hiddenLabel()
-                    ->addActionLabel('افزودن جلسهٔ آزمون')
-                    ->addActionAlignment(Alignment::Start)
-                    ->itemLabel('جلسهٔ آزمون')
-                    ->itemNumbers()
-                    ->minItems(1)
-                    ->maxItems(30)
-                    ->defaultItems(1)
-                    ->reorderable(false)
-                    ->schema([self::form($classroom)]),
-            ])
+            ->schema([self::form($classroom)])
             ->action(function (array $data, SessionPlanner $planner) use ($classroom): void {
                 abort_unless(self::canEdit($classroom), 403);
 
                 SessionActions::attempt(
-                    fn () => $planner->addExamSessions($classroom, $data['sessions']),
-                    'جلسه‌های آزمون ثبت شدند.',
+                    fn () => $planner->addExamSessions($classroom, [$data]),
+                    'جلسهٔ آزمون ثبت شد.',
                 );
             });
     }
@@ -102,7 +86,7 @@ class ExamScheduleActions
         return Grid::make(['@xs' => 2])
             ->gridContainer()
             ->schema([
-                ...($session === null ? [] : [TextInput::make('title')->label('عنوان جلسه')->maxLength(255)->columnSpanFull()]),
+                TextInput::make('title')->label('عنوان جلسه')->maxLength(255)->columnSpanFull(),
                 DatePicker::make('date')
                     ->label('تاریخ')
                     ->disabled(! $canChangeTime)

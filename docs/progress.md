@@ -25,6 +25,8 @@ Defining scope of the redesign: which LMS features to keep, drop and add.
 - Real SMS provider driver (choose provider: Kavenegar / Ghasedak / …; credentials from the user).
 
 ## Done
+- 2026-12-16 — Simplified «افزودن برنامهٔ آزمون» to one session per submission ([ADR 0230](decisions/0230-single-exam-session-form.md)).
+- 2026-12-16 — Added optional «عنوان جلسه» to each sitting in «برنامهٔ آزمون» and verified that distinct titles appear on the class calendar ([ADR 0109](decisions/0109-exam-scheduling-from-class-calendar.md)).
 - 2026-12-16 — Standardized Persian exam terminology to «آزمون» across the project.
 - 2026-12-16 — Enabled «بستر کلاس آنلاین» in the individual teaching session editor, including when switching to «آنلاین». Verified the selector in session 20 in the North branch and passed all 290 Class tests ([ADR 0227](decisions/0227-online-platform-per-schedule-or-session.md)).
 - 2026-12-16 — Applied «بازهٔ اختصاصی کلاس» to class editing. Saved dates that differ from the term open with the option on and the stored dates visible. Passed 309 Class and targeted School tests ([ADR 0229](decisions/0229-default-class-date-range.md)).
