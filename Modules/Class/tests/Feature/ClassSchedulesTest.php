@@ -390,6 +390,9 @@ class ClassSchedulesTest extends TestCase
             ->fillForm([
                 ...$this->data([Weekday::Saturday], '2026-10-31', '2026-11-07'),
                 'frequency' => Frequency::Weekly->value,
+                'mode' => ClassMode::Online->value,
+                'online_choice' => 'link',
+                'meeting_url' => 'https://meet.example.com/shared',
                 'is_shared' => true,
                 'additional_classroom_ids' => [$other->id, $foreign->id],
             ])
@@ -399,6 +402,7 @@ class ClassSchedulesTest extends TestCase
 
         $this->assertDatabaseCount('class_schedules', 0);
         $this->assertDatabaseCount('class_sessions', 0);
+        $this->assertDatabaseCount('class_online_rooms', 0);
     }
 
     public function test_a_clash_in_one_class_rolls_back_the_whole_shared_schedule(): void

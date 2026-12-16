@@ -19,6 +19,7 @@ use Filament\Support\Enums\Size;
 use Filament\Support\Icons\Heroicon;
 use Modules\Class\Enums\Frequency;
 use Modules\Class\Enums\Weekday;
+use Modules\Class\Models\ClassOnlineRoom;
 use Modules\Class\Models\Classroom;
 use Modules\Class\Models\ClassSchedule;
 use Modules\Class\Models\TeachingPlan;
@@ -45,6 +46,7 @@ class TeachingScheduleActions
                 'weekdays' => [],
                 'monthly_by' => 'day',
                 'mode' => $classroom->mode->value,
+                ...SessionActions::onlineRoomState(),
                 'starts_on' => max($classroom->starts_on?->toDateString() ?? today()->toDateString(), today()->toDateString()),
                 'ends_on' => $classroom->ends_on?->toDateString(),
             ])
@@ -80,6 +82,7 @@ class TeachingScheduleActions
                 ...$record->only(['subject_id', 'teaching_plan_id', 'interval', 'month_day', 'month_week', 'location']),
                 'frequency' => $record->frequency->value,
                 'mode' => ($record->mode ?? $classroom->mode)->value,
+                ...SessionActions::onlineRoomState($record->onlineRoom),
                 'weekdays' => $record->weekdays,
                 'month_weekday' => $record->weekdays[0] ?? null,
                 'monthly_by' => $record->month_week !== null ? 'weekday' : 'day',
@@ -88,7 +91,7 @@ class TeachingScheduleActions
                 'start_time' => substr((string) $record->start_time, 0, 5),
                 'end_time' => substr((string) $record->end_time, 0, 5),
             ])
-            ->schema(fn (): array => self::fields($classroom))
+            ->schema(fn (ClassSchedule $record): array => self::fields($classroom, room: $record->onlineRoom))
             ->action(fn (array $data, ClassSchedule $record, SessionPlanner $planner) => SessionActions::attempt(
                 fn () => $planner->saveSchedule($record, $classroom, self::normalize($data)),
                 'برنامه ذخیره و جلسه‌ها به‌روز شد.',
@@ -98,7 +101,7 @@ class TeachingScheduleActions
     /**
      * @return list<Section>
      */
-    private static function fields(Classroom $classroom, bool $creating = false): array
+    private static function fields(Classroom $classroom, bool $creating = false, ?ClassOnlineRoom $room = null): array
     {
         $is = fn (Frequency ...$frequencies): Closure => fn (Get $get): bool => in_array(self::frequency($get), $frequencies, true);
         $monthlyBy = fn (string $by): Closure => fn (Get $get): bool => self::frequency($get) === Frequency::Monthly && $get('monthly_by') === $by;
@@ -229,6 +232,7 @@ class TeachingScheduleActions
                     ->columnSpanFull(),
                 SessionActions::modeField($classroom->mode)->columnSpan(1),
                 SessionActions::locationField(),
+                SessionActions::onlineRoomFields($room),
             ]);
 
         return [

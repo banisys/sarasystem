@@ -3,6 +3,8 @@
 - **Date:** 2026-11-21
 - **Status:** accepted (supersedes the class-wide mode in [ADR 0022](0022-classes.md) and [ADR 0047](0047-class-session-calendar.md)). [ADR 0116](0116-in-person-and-online-delivery-modes.md) supersedes the blended option.
 
+[ADR 0227](0227-online-platform-per-schedule-or-session.md) moves platform selection to the teaching schedule and non-instructional session forms and preserves existing room timelines as a fallback.
+
 ## Context
 
 A class can have in-person teaching and online exams in the same calendar. A class-wide choice cannot describe those sessions or determine which ones use an online room.

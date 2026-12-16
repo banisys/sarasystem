@@ -3,6 +3,8 @@
 - **Date:** 2026-11-09
 - **Status:** accepted
 
+[ADR 0227](0227-online-platform-per-schedule-or-session.md) moves platform selection to the teaching schedule and non-instructional session forms and preserves existing room timelines as a fallback.
+
 ## Context
 The user wants Skyroom alongside Adobe Connect, with the Skyroom integration in `/home/sepehr/projects/tizhooshan-sara` as a read-only reference. That integration creates rooms and uses `createLoginUrl` to enter with a nickname, identity and access level. Class already has platform drivers, tenant-scoped rooms effective from a day and a shared entry authorization flow (ADR 0073).
 

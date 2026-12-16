@@ -28,6 +28,7 @@ use Modules\Class\Models\ClassSession;
 use Modules\Class\Models\Holiday;
 use Modules\Class\Models\Subject;
 use Modules\Class\Models\TeachingPlan;
+use Modules\Class\Services\Online\OnlineRooms;
 use Modules\Class\Support\Grading\AcademicGrading;
 
 /**
@@ -43,7 +44,11 @@ class SessionPlanner
     /** At most this many sessions per schedule. */
     public const MAX_SESSIONS = 1000;
 
-    public function __construct(private Recurrence $recurrence, private ?AcademicGrading $academicGrading = null) {}
+    public function __construct(
+        private Recurrence $recurrence,
+        private OnlineRooms $onlineRooms,
+        private ?AcademicGrading $academicGrading = null,
+    ) {}
 
     /**
      * @return array<int, string>
@@ -104,6 +109,11 @@ class SessionPlanner
                         $this->checkClashes($planned, $target, $teacherIds, $this->locationOf($entry, $target), exceptScheduleId: $entry->getKey());
                     }
 
+                    if ($entry->mode->meetsInPerson()) {
+                        $entry->online_room_id = null;
+                    } elseif (array_key_exists('online_choice', $data)) {
+                        $entry->online_room_id = $this->onlineRooms->assign($target, $data, $entry->onlineRoom);
+                    }
                     $entry->save();
                     $entry->teachers()->sync($teacherIds);
                     $saved->put($target->getKey(), ['schedule' => $entry, 'slots' => $this->syncSessions($entry, $target, $planned)]);
@@ -247,6 +257,7 @@ class SessionPlanner
                     'ends_at' => $planned[$key]['end'],
                     'subject_id' => $schedule->subject_id,
                     'mode' => $mode,
+                    'online_room_id' => $schedule->online_room_id,
                     'location' => $location,
                 ]);
                 $session->teachers()->sync($teacherIds);
@@ -265,6 +276,7 @@ class SessionPlanner
                 'starts_at' => $slot['start'],
                 'ends_at' => $slot['end'],
                 'mode' => $mode,
+                'online_room_id' => $schedule->online_room_id,
                 'location' => $location,
                 'kind' => SessionKind::Regular,
                 'status' => SessionStatus::Scheduled,
@@ -420,6 +432,9 @@ class SessionPlanner
         $this->checkClashes(collect([['start' => $start, 'end' => $end]]), $classroom, $teacherIds, $location);
 
         return DB::transaction(function () use ($classroom, $kind, $data, $teacherIds, $start, $end, $mode, $location): ClassSession {
+            $roomId = $kind === SessionKind::NonInstructional && $mode->meetsOnline()
+                ? $this->onlineRooms->assign($classroom, $data)
+                : null;
             $session = ClassSession::query()->create([
                 'tenant_id' => $classroom->tenant_id,
                 'classroom_id' => $classroom->getKey(),
@@ -427,6 +442,7 @@ class SessionPlanner
                 'starts_at' => $start,
                 'ends_at' => $end,
                 'mode' => $mode,
+                'online_room_id' => $roomId,
                 'location' => $location,
                 'kind' => $kind,
                 'status' => SessionStatus::Scheduled,
@@ -441,30 +457,40 @@ class SessionPlanner
     /** @param array<string, mixed> $data */
     public function updateDetails(ClassSession $session, array $data): void
     {
-        $mode = self::mode($data['mode'] ?? $session->deliveryMode());
-        $session->fill([
-            'subject_id' => $session->kind === SessionKind::NonInstructional ? null : ($data['subject_id'] ?? null),
-            'mode' => $mode,
-            'location' => $mode->meetsInPerson() && filled($data['location'] ?? null) ? trim($data['location']) : null,
-            'note' => $data['note'] ?? null,
-            'title' => filled($data['title'] ?? null) ? trim($data['title']) : null,
-        ]);
+        DB::transaction(function () use ($session, $data): void {
+            $mode = self::mode($data['mode'] ?? $session->deliveryMode());
+            $session->fill([
+                'subject_id' => $session->kind === SessionKind::NonInstructional ? null : ($data['subject_id'] ?? null),
+                'mode' => $mode,
+                'location' => $mode->meetsInPerson() && filled($data['location'] ?? null) ? trim($data['location']) : null,
+                'note' => $data['note'] ?? null,
+                'title' => filled($data['title'] ?? null) ? trim($data['title']) : null,
+            ]);
 
-        if (! $session->isDirty()) {
-            return;
-        }
+            if ($session->kind === SessionKind::NonInstructional) {
+                if ($mode->meetsInPerson()) {
+                    $session->online_room_id = null;
+                } elseif (array_key_exists('online_choice', $data)) {
+                    $session->online_room_id = $this->onlineRooms->assign($session->classroom, $data, $session->onlineRoom);
+                }
+            }
 
-        if ($session->isDirty(['mode', 'location']) && $session->status === SessionStatus::Scheduled && ! $session->hasStarted()) {
-            $this->checkClashes(
-                collect([['start' => $session->starts_at->toImmutable(), 'end' => $session->ends_at->toImmutable()]]),
-                $session->classroom,
-                [],
-                $session->physicalLocation(),
-                exceptSession: $session,
-            );
-        }
+            if (! $session->isDirty()) {
+                return;
+            }
 
-        $session->fill(['is_modified' => true, ...self::changedNow()])->save();
+            if ($session->isDirty(['mode', 'location']) && $session->status === SessionStatus::Scheduled && ! $session->hasStarted()) {
+                $this->checkClashes(
+                    collect([['start' => $session->starts_at->toImmutable(), 'end' => $session->ends_at->toImmutable()]]),
+                    $session->classroom,
+                    [],
+                    $session->physicalLocation(),
+                    exceptSession: $session,
+                );
+            }
+
+            $session->fill(['is_modified' => true, ...self::changedNow()])->save();
+        });
     }
 
     /**

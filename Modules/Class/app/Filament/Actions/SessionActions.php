@@ -42,12 +42,15 @@ use Illuminate\Support\HtmlString;
 use Livewire\Component;
 use Modules\Class\Enums\AttendanceStatus;
 use Modules\Class\Enums\ClassMode;
+use Modules\Class\Enums\OnlinePlatform;
 use Modules\Class\Enums\SessionKind;
 use Modules\Class\Enums\SessionStatus;
 use Modules\Class\Filament\Resources\Classrooms\ClassroomResource;
 use Modules\Class\Filament\Resources\ClassSessions\ClassSessionResource;
+use Modules\Class\Models\ClassOnlineRoom;
 use Modules\Class\Models\ClassSession;
 use Modules\Class\Models\HomeworkSubmission;
+use Modules\Class\Models\OnlineServer;
 use Modules\Class\Models\PlanTopic;
 use Modules\Class\Models\Subject;
 use Modules\Class\Services\AttendanceRegister;
@@ -762,6 +765,57 @@ class SessionActions
             ->visible(fn (Get $get): bool => ! in_array($get('mode'), [ClassMode::Online, ClassMode::Online->value], true));
     }
 
+    public static function onlineRoomFields(?ClassOnlineRoom $current = null): Grid
+    {
+        $usesLink = fn (Get $get): bool => $get('online_choice') === OnlinePlatform::Link->value;
+
+        return Grid::make(['@sm' => 2])
+            ->gridContainer()
+            ->columnSpanFull()
+            ->visible(fn (Get $get): bool => in_array($get('mode'), [ClassMode::Online, ClassMode::Online->value], true))
+            ->schema([
+                Select::make('online_choice')
+                    ->label('بستر کلاس آنلاین')
+                    ->placeholder('انتخاب نشده')
+                    ->helperText('اگر خالی بماند، بستر قبلی کلاس در صورت وجود استفاده می‌شود.')
+                    ->options(fn (): array => OnlineRooms::choices($current?->choice()))
+                    ->columnSpan(fn (Get $get): int|string => $usesLink($get) ? 1 : 'full')
+                    ->live(),
+                TextInput::make('meeting_url')
+                    ->label('لینک ورود به کلاس')
+                    ->placeholder('https://meet.google.com/…')
+                    ->rule('url:http,https')
+                    ->maxLength(500)
+                    ->required()
+                    ->visible($usesLink),
+                ToggleButtons::make('online_rooms_per')
+                    ->label('اتاق در Adobe Connect')
+                    ->options(['class' => 'اتاق مشترک کلاس', 'session' => 'یک اتاق برای هر جلسه'])
+                    ->default('class')
+                    ->inline()
+                    ->required()
+                    ->columnSpanFull()
+                    ->visible(function (Get $get): bool {
+                        $choice = (string) $get('online_choice');
+
+                        return str_starts_with($choice, 'server:')
+                            && (OnlineServer::query()->find((int) substr($choice, 7))?->platform->offersRoomPerSession() ?? false);
+                    }),
+            ]);
+    }
+
+    /**
+     * @return array{online_choice: ?string, meeting_url: ?string, online_rooms_per: string}
+     */
+    public static function onlineRoomState(?ClassOnlineRoom $room = null): array
+    {
+        return [
+            'online_choice' => $room?->choice(),
+            'meeting_url' => $room?->meeting_url,
+            'online_rooms_per' => $room?->per_session ? 'session' : 'class',
+        ];
+    }
+
     private static function editSession(): Action
     {
         return Action::make('editSession')
@@ -771,8 +825,9 @@ class SessionActions
             ->fillForm(fn (ClassSession $record): array => [
                 ...$record->only(['title', 'subject_id', 'location', 'note']),
                 'mode' => $record->deliveryMode()->value,
+                ...self::onlineRoomState($record->onlineRoom),
             ])
-            ->schema([
+            ->schema(fn (ClassSession $record): array => [
                 TextInput::make('title')->label('عنوان جلسه')->maxLength(255),
                 Select::make('subject_id')->label('درس')
                     ->visible(fn (ClassSession $record): bool => $record->kind !== SessionKind::NonInstructional)
@@ -780,6 +835,7 @@ class SessionActions
                     ->searchable(),
                 self::modeField(),
                 self::locationField(),
+                ...($record->kind === SessionKind::NonInstructional ? [self::onlineRoomFields($record->onlineRoom)] : []),
                 Textarea::make('note')->label('توضیح')->rows(2),
             ])
             ->action(fn (array $data, ClassSession $record, SessionPlanner $planner) => self::attempt(

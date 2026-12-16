@@ -3,6 +3,8 @@
 - **Date:** 2026-11-21
 - **Status:** accepted (supersedes the blended option in [ADR 0115](0115-session-delivery-mode.md))
 
+[ADR 0227](0227-online-platform-per-schedule-or-session.md) moves platform selection to the teaching schedule and non-instructional session forms and preserves existing room timelines as a fallback.
+
 ## Context
 
 Class editors need two delivery modes and a way to see only sessions of one mode on the class calendar.

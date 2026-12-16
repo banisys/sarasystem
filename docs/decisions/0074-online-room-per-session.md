@@ -3,6 +3,8 @@
 - **Date:** 2026-11-08
 - **Status:** accepted
 
+[ADR 0227](0227-online-platform-per-schedule-or-session.md) moves platform selection to the teaching schedule and non-instructional session forms and preserves existing room timelines as a fallback.
+
 ## Context
 [ADR 0073](0073-online-class-platforms.md) made one Adobe Connect meeting per class. The old sarayedanesh system made one per session. Each has its use: one room per class keeps a fixed address and the files, slides and layout from one session to the next; one per session keeps each session's recordings and Adobe attendance report apart, and gives access to that session only (a substitute is host of that session, not of the later ones). The user wants to choose when a class is made on Adobe Connect.
 

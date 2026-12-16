@@ -7,6 +7,7 @@ use App\Models\Tenant;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Filament\Actions\EditAction;
+use Filament\Actions\Testing\TestAction;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\DB;
@@ -15,9 +16,14 @@ use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia;
 use Livewire\Livewire;
 use Modules\Class\Enums\ClassMode;
+use Modules\Class\Enums\Frequency;
 use Modules\Class\Enums\OnlinePlatform;
 use Modules\Class\Enums\SessionStatus;
+use Modules\Class\Filament\Resources\Classrooms\Pages\ClassSessions;
 use Modules\Class\Filament\Resources\Classrooms\Pages\ListClassrooms;
+use Modules\Class\Filament\Resources\Classrooms\RelationManagers\SchedulesRelationManager;
+use Modules\Class\Filament\Resources\Classrooms\RelationManagers\SessionsRelationManager;
+use Modules\Class\Filament\Resources\ClassSessions\Pages\ViewClassSession;
 use Modules\Class\Filament\Resources\OnlineServers\OnlineServerResource;
 use Modules\Class\Filament\Resources\OnlineServers\Pages\ListOnlineServers;
 use Modules\Class\Models\ClassOnlineRoom;
@@ -115,26 +121,20 @@ class OnlineClassTest extends TestCase
         $this->assertNull($room->starts_on);
     }
 
-    public function test_the_class_form_moves_a_class_to_a_server_from_a_day(): void
+    public function test_class_forms_leave_online_platform_selection_to_the_calendar(): void
     {
-        $server = OnlineServer::factory()->create();
-        $manager = User::factory()->create();
-        $this->roleWithPermissions('class_manager', ['ViewAny:Classroom', 'View:Classroom', 'Update:Classroom']);
-        $this->makeStaff($manager, $this->west);
-        $this->grantRole($manager, $this->west, 'class_manager');
+        $this->actingInPanel(User::factory()->superAdmin()->create(), $this->west);
 
-        $this->actingInPanel($manager, $this->west);
         Livewire::test(ListClassrooms::class)
             ->mountTableAction(EditAction::class, $this->classroom)
-            ->assertSchemaStateSet(['online_choice' => 'link', 'meeting_url' => 'https://meet.example.com/7a'])
-            ->fillForm(['online_choice' => 'server:'.$server->id, 'online_from' => '2026-11-05'])
-            ->callMountedTableAction()
-            ->assertHasNoTableActionErrors();
+            ->assertFormFieldDoesNotExist('online_choice', 'mountedActionSchema0')
+            ->fillForm(['title' => 'هفتم ب'])
+            ->callMountedAction()
+            ->assertHasNoActionErrors()
+            ->mountAction('create')
+            ->assertFormFieldDoesNotExist('online_choice', 'mountedActionSchema0');
 
-        $rooms = $this->classroom->onlineRooms()->orderByRaw('starts_on nulls first')->get();
-        $this->assertSame(['link', 'adobe_connect'], $rooms->map(fn (ClassOnlineRoom $room): string => $room->platform->value)->all());
-        $this->assertSame('2026-11-05', $rooms->last()->starts_on->toDateString());
-        $this->assertSame($manager->id, $rooms->last()->created_by_id);
+        $this->assertSame('https://meet.example.com/7a', app(OnlineRooms::class)->forSession($this->first)?->meeting_url);
     }
 
     public function test_attendees_enter_a_link_from_a_little_before_the_session_and_staff_any_time(): void
@@ -260,31 +260,97 @@ class OnlineClassTest extends TestCase
         $this->assertSame(0, ClassOnlineSessionMeeting::query()->count());
     }
 
-    public function test_a_new_class_on_adobe_connect_asks_for_a_room_per_class_or_per_session(): void
+    public function test_teaching_schedule_assigns_online_rooms_and_keeps_past_sessions_on_their_original_room(): void
     {
         $server = OnlineServer::factory()->create();
-        $manager = User::factory()->create();
-        $this->roleWithPermissions('class_manager', ['ViewAny:Classroom', 'View:Classroom', 'Create:Classroom', 'Update:Classroom']);
-        $this->makeStaff($manager, $this->west);
-        $this->grantRole($manager, $this->west, 'class_manager');
+        $otherClassroom = Classroom::factory()->for($this->west)->create();
+        $this->actingInPanel(User::factory()->superAdmin()->create(), $this->west);
+        $owner = ['ownerRecord' => $this->classroom, 'pageClass' => ClassSessions::class];
 
-        $this->actingInPanel($manager, $this->west);
-        Livewire::test(ListClassrooms::class)
-            ->mountAction('create')
-            ->fillForm(['title' => 'هشتم ب', 'online_choice' => 'server:'.$server->id])
-            ->assertFormFieldVisible('online_rooms_per')
+        Livewire::test(SessionsRelationManager::class, $owner)
+            ->mountAction('addSchedule')
+            ->fillForm(['mode' => ClassMode::InPerson->value])
+            ->assertFormFieldIsHidden('online_choice', 'mountedActionSchema0')
+            ->fillForm([
+                'mode' => ClassMode::Online->value,
+                'online_choice' => 'server:'.$server->id,
+                'is_shared' => true,
+                'additional_classroom_ids' => [$otherClassroom->id],
+                'frequency' => Frequency::Daily->value,
+                'starts_on' => '2026-11-02',
+                'ends_on' => '2026-11-03',
+                'start_time' => '10:00',
+                'end_time' => '11:00',
+            ])
+            ->assertFormFieldVisible('online_choice', 'mountedActionSchema0')
+            ->assertFormFieldVisible('online_rooms_per', 'mountedActionSchema0')
             ->fillForm(['online_rooms_per' => 'session'])
             ->callMountedAction()
             ->assertHasNoActionErrors();
 
-        $room = Classroom::query()->where('title', 'هشتم ب')->sole()->onlineRooms()->sole();
+        $schedule = $this->classroom->schedules()->sole();
+        $room = $schedule->onlineRoom;
+        $this->assertSame($server->id, $room->server_id);
         $this->assertTrue($room->per_session);
+        [$past, $upcoming] = $schedule->sessions()->orderBy('starts_at')->get();
+        $this->assertSame($room->id, app(OnlineRooms::class)->forSession($past)?->id);
+        $this->assertSame($room->id, $upcoming->online_room_id);
 
-        // A link has no such choice.
-        Livewire::test(ListClassrooms::class)
-            ->mountAction('create')
-            ->fillForm(['title' => 'هشتم ج', 'online_choice' => 'link'])
-            ->assertFormFieldHidden('online_rooms_per');
+        $otherRoom = $otherClassroom->schedules()->sole()->onlineRoom;
+        $this->assertSame($otherClassroom->id, $otherRoom->classroom_id);
+        $this->assertSame($server->id, $otherRoom->server_id);
+
+        $this->travelTo(CarbonImmutable::parse('2026-11-02 12:00'));
+        Livewire::test(SchedulesRelationManager::class, $owner)
+            ->mountAction(TestAction::make('editSchedule')->table($schedule))
+            ->assertSchemaStateSet(['online_choice' => 'server:'.$server->id, 'online_rooms_per' => 'session'])
+            ->fillForm(['online_choice' => 'link', 'meeting_url' => 'https://meet.example.com/teaching'])
+            ->assertFormFieldIsHidden('online_rooms_per', 'mountedActionSchema0')
+            ->callMountedAction()
+            ->assertHasNoActionErrors();
+
+        $this->assertSame($room->id, app(OnlineRooms::class)->forSession($past->fresh())?->id);
+        $this->assertSame('https://meet.example.com/teaching', app(OnlineRooms::class)->forSession($upcoming->fresh())?->meeting_url);
+        $this->assertSame('https://meet.example.com/7a', app(OnlineRooms::class)->forSession($this->second)?->meeting_url);
+    }
+
+    public function test_non_instructional_session_uses_its_own_link_and_can_edit_it(): void
+    {
+        $manager = User::factory()->superAdmin()->create();
+        $this->actingInPanel($manager, $this->west);
+
+        Livewire::test(SessionsRelationManager::class, ['ownerRecord' => $this->classroom, 'pageClass' => ClassSessions::class])
+            ->mountAction('addSession')
+            ->fillForm(['mode' => ClassMode::InPerson->value])
+            ->assertFormFieldIsHidden('online_choice', 'mountedActionSchema0')
+            ->fillForm([
+                'mode' => ClassMode::Online->value, 'date' => '2026-11-04', 'start_time' => '10:00', 'end_time' => '11:00',
+                'online_choice' => 'link',
+            ])
+            ->assertFormFieldVisible('meeting_url', 'mountedActionSchema0')
+            ->callMountedAction()
+            ->assertHasActionErrors(['meeting_url' => 'required'])
+            ->fillForm(['meeting_url' => 'javascript:alert(1)'])
+            ->callMountedAction()
+            ->assertHasActionErrors(['meeting_url' => 'url'])
+            ->fillForm(['meeting_url' => 'https://meet.example.com/parents'])
+            ->callMountedAction()
+            ->assertHasNoActionErrors();
+
+        $session = $this->classroom->sessions()->whereDate('starts_at', '2026-11-04')->sole();
+        $this->assertSame($manager->id, $session->onlineRoom->created_by_id);
+        $this->as($this->teacher, $session)->assertRedirect('https://meet.example.com/parents');
+
+        $this->actingInPanel($manager, $this->west);
+        Livewire::test(ViewClassSession::class, ['record' => $session->id])
+            ->mountAction('editSession')
+            ->assertSchemaStateSet(['meeting_url' => 'https://meet.example.com/parents'])
+            ->fillForm(['meeting_url' => 'https://meet.example.com/parents-updated'])
+            ->callMountedAction()
+            ->assertHasNoActionErrors();
+
+        $this->as($this->teacher, $session)->assertRedirect('https://meet.example.com/parents-updated');
+        $this->as($this->teacher, $this->first)->assertRedirect('https://meet.example.com/7a');
     }
 
     public function test_adobe_connect_sets_the_password_again_when_signing_in_fails(): void
@@ -476,7 +542,7 @@ class OnlineClassTest extends TestCase
         Http::assertSent(fn (Request $request): bool => $request['action'] === 'getServices');
     }
 
-    public function test_the_class_form_offers_skyroom_and_keeps_a_used_servers_platform(): void
+    public function test_the_calendar_offers_skyroom_and_keeps_a_used_servers_platform(): void
     {
         $server = OnlineServer::factory()->skyroom()->create();
         $admin = User::factory()->create();
@@ -485,17 +551,19 @@ class OnlineClassTest extends TestCase
         $this->grantRole($admin, $this->west, 'online_admin');
         $this->actingInPanel($admin, $this->west);
 
-        Livewire::test(ListClassrooms::class)
-            ->mountTableAction(EditAction::class, $this->classroom)
-            ->fillForm(['online_choice' => 'server:'.$server->id, 'online_from' => '2026-11-05'])
-            ->assertFormFieldHidden('online_rooms_per')
-            ->callMountedTableAction()
-            ->assertHasNoTableActionErrors();
+        Livewire::test(SessionsRelationManager::class, ['ownerRecord' => $this->classroom, 'pageClass' => ClassSessions::class])
+            ->mountAction('addSession')
+            ->fillForm([
+                'mode' => ClassMode::Online->value, 'date' => '2026-11-05', 'start_time' => '10:00', 'end_time' => '11:00',
+                'online_choice' => 'server:'.$server->id,
+            ])
+            ->assertFormFieldIsHidden('online_rooms_per', 'mountedActionSchema0')
+            ->callMountedAction()
+            ->assertHasNoActionErrors();
 
-        $room = ClassOnlineRoom::query()->where('server_id', $server->id)->sole();
-        $this->assertSame(OnlinePlatform::Skyroom, $room->platform);
-        $this->assertFalse($room->per_session);
-        $this->assertSame('2026-11-05', $room->starts_on->toDateString());
+        $session = $this->classroom->sessions()->whereDate('starts_at', '2026-11-05')->sole();
+        $this->assertSame(OnlinePlatform::Skyroom, $session->onlineRoom->platform);
+        $this->assertFalse($session->onlineRoom->per_session);
 
         // The room belongs to a different tenant from the server administrator.
         $this->makeStaff($admin, $this->primary);
@@ -677,7 +745,7 @@ class OnlineClassTest extends TestCase
 
     private function fresh(ClassSession $session): ClassSession
     {
-        return ClassSession::query()->with('classroom.onlineRooms')->find($session->id);
+        return ClassSession::query()->with('classroom.onlineRoomTimeline')->find($session->id);
     }
 
     private function person(): User

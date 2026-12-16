@@ -203,7 +203,7 @@ class MyClasses
             ->whereBetween('starts_at', [$first->startOfDay(), $last->endOfDay()])
             ->when($classroomId !== null, fn (Builder $query) => $query->where('classroom_id', $classroomId))
             ->when($subjectId !== null, fn (Builder $query) => $query->where('subject_id', $subjectId))
-            ->with(['classroom.onlineRooms.server', 'subject', 'teachers', 'substitutes', 'participants'])
+            ->with(['classroom.onlineRoomTimeline.server', 'onlineRoom.server', 'subject', 'teachers', 'substitutes', 'participants'])
             ->orderBy('starts_at')
             ->orderBy('class_sessions.id')
             ->get();

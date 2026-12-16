@@ -10,15 +10,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Modules\Class\Enums\OnlinePlatform;
 
 /**
- * Where a class meets online from a day on (ADR 0073): a link, or a room
- * on a platform's server. `starts_on` null is from the beginning; a class
- * that moves to another platform in the middle of its term gets a new room
- * from that day, and its earlier sessions keep the old one. A platform's
- * room is made there the first time someone enters (`external_id`,
- * `url_path`); or, with `per_session` (ADR 0074), each session gets its own
- * meeting there (ClassOnlineSessionMeeting).
+ * A class's online room, assigned to sessions or used as a dated legacy fallback.
+ * Integrated platforms create the room or per-session meeting on first entry.
  */
-#[Fillable(['tenant_id', 'classroom_id', 'platform', 'server_id', 'per_session', 'starts_on', 'meeting_url', 'external_id', 'url_path', 'created_by_id'])]
+#[Fillable(['tenant_id', 'classroom_id', 'platform', 'server_id', 'per_session', 'is_timeline', 'starts_on', 'meeting_url', 'external_id', 'url_path', 'created_by_id'])]
 class ClassOnlineRoom extends Model
 {
     use BelongsToTenant;
@@ -48,7 +43,7 @@ class ClassOnlineRoom extends Model
     }
 
     /**
-     * «link» or «server:3», the value of the class form's choice.
+     * «link» or «server:3», the value of the scheduling form's choice.
      */
     public function choice(): string
     {
@@ -84,6 +79,7 @@ class ClassOnlineRoom extends Model
         return [
             'platform' => OnlinePlatform::class,
             'per_session' => 'boolean',
+            'is_timeline' => 'boolean',
             'starts_on' => 'date',
         ];
     }

@@ -35,7 +35,7 @@ class OnlineSessionController extends Controller
             $user->unsetRelation('roles')->unsetRelation('permissions');
         }
 
-        $session->load(['classroom.onlineRooms.server', 'teachers']);
+        $session->load(['classroom.onlineRoomTimeline.server', 'onlineRoom.server', 'teachers']);
 
         try {
             return redirect()->away($entry->enter($user, $session));

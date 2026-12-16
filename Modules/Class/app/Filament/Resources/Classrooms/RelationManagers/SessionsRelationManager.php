@@ -104,13 +104,14 @@ class SessionsRelationManager extends RelationManager
             ->label('جلسه‌ی غیر درسی')
             ->icon(Heroicon::OutlinedUsers)
             ->size(Size::Small)
-            ->visible(fn (): bool => auth()->user()?->can('update', $this->classroom()) ?? false)
+            ->authorize(fn (): bool => SessionPlanner::canManage($this->classroom()))
             ->modalHeading('افزودن جلسه‌ی غیر درسی')
             ->modalWidth('2xl')
             ->modalSubmitActionLabel('ثبت جلسه')
             ->stickyModalFooter()
             ->fillForm(fn (array $arguments): array => [
                 'mode' => $this->classroom()->mode->value,
+                ...SessionActions::onlineRoomState(),
                 'date' => $this->parseDate($arguments['date'] ?? null)?->toDateString(),
             ])
             ->schema([
@@ -128,6 +129,7 @@ class SessionsRelationManager extends RelationManager
                         TimePicker::make('end_time')->label('ساعت پایان')->seconds(false)->after('start_time')->required(),
                         SessionActions::modeField($this->classroom()->mode)->columnSpan(2),
                         SessionActions::locationField()->columnSpan(2),
+                        SessionActions::onlineRoomFields(),
                         Select::make('teacher_ids')
                             ->label('مدرس‌ها')
                             ->placeholder('مدرس‌ها را انتخاب کنید')

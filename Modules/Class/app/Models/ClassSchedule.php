@@ -29,6 +29,7 @@ use Modules\Class\Enums\Weekday;
  * @property list<string>|null $skipped_dates
  */
 #[Fillable([
+    'online_room_id',
     'tenant_id', 'classroom_id', 'subject_id', 'teaching_plan_id', 'frequency', 'interval', 'weekdays', 'month_day', 'month_week',
     'starts_on', 'ends_on', 'start_time', 'end_time', 'mode', 'location', 'skipped_dates',
 ])]
@@ -84,6 +85,14 @@ class ClassSchedule extends Model
     public function classroom(): BelongsTo
     {
         return $this->belongsTo(Classroom::class);
+    }
+
+    /**
+     * @return BelongsTo<ClassOnlineRoom, $this>
+     */
+    public function onlineRoom(): BelongsTo
+    {
+        return $this->belongsTo(ClassOnlineRoom::class);
     }
 
     /**

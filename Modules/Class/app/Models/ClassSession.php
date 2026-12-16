@@ -34,6 +34,7 @@ use Spatie\MediaLibrary\MediaCollections\Models\Media;
  * rebuilt by its schedule; past sessions never are.
  */
 #[Fillable([
+    'online_room_id',
     'tenant_id', 'classroom_id', 'schedule_id', 'subject_id', 'title', 'starts_at', 'ends_at', 'mode', 'location', 'meeting_url',
     'kind', 'status', 'cancel_reason', 'is_modified', 'original_starts_at', 'note', 'changed_by_id', 'changed_at',
     'covered_topic_ids', 'summary', 'homework', 'homework_due_on', 'homework_max_score', 'content_recorded_by_id', 'content_recorded_at', 'shared_lesson_ids',
@@ -284,6 +285,14 @@ class ClassSession extends Model implements HasMedia
     public function classroom(): BelongsTo
     {
         return $this->belongsTo(Classroom::class);
+    }
+
+    /**
+     * @return BelongsTo<ClassOnlineRoom, $this>
+     */
+    public function onlineRoom(): BelongsTo
+    {
+        return $this->belongsTo(ClassOnlineRoom::class);
     }
 
     /**

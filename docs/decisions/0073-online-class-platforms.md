@@ -3,6 +3,8 @@
 - **Date:** 2026-11-08
 - **Status:** accepted (in part replaces the «only a meeting link» choice of [ADR 0022](0022-classes.md))
 
+[ADR 0227](0227-online-platform-per-schedule-or-session.md) moves platform selection to the teaching schedule and non-instructional session forms and preserves existing room timelines as a fallback.
+
 ## Context
 Online classes had one meeting link per class (ADR 0022). The organization runs its classes on several platforms (Adobe Connect, Skyroom, Google Meet, …), chosen per class, and a class may move to another platform in the middle of its term: for example Adobe Connect for the first sessions, then Skyroom. Saraye Danesh already runs its classes on its own Adobe Connect servers, and the company's older system (`/home/sepehr/projects/sarayedanesh`, `Modules/School/Http/Services/AdobeConnect`) talks to them. It makes an Adobe account for each person (`user_{id}@{host}`) with the administrator's own password, gives host or view access to each meeting, logs the person in through the API and sends them to the meeting with `?session=`.
 

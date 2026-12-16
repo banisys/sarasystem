@@ -7,6 +7,7 @@ use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
 use Modules\Class\Enums\OnlinePlatform;
 use Modules\Class\Models\ClassOnlineRoom;
 use Modules\Class\Models\Classroom;
@@ -16,16 +17,13 @@ use Modules\Class\Services\ClassException;
 use Modules\Class\Services\SessionCalendar;
 
 /**
- * Where a class meets online, and changing it (ADR 0073). A class has
- * rooms, each from a day on; a session meets in the room in effect on its
- * day. Moving to another platform in the middle of a term adds a room from
- * that day, so the sessions before it keep theirs (and their recordings).
+ * Rooms selected while scheduling, with the dated class timeline as a fallback.
  */
 class OnlineRooms
 {
     /**
-     * The choices of the class form: «لینک» and each active server
-     * («server:3»), plus the server the class uses now even if inactive.
+     * The scheduling choices: «لینک» and each active server
+     * («server:3»), plus the assigned server even if inactive.
      *
      * @return array<string, string>
      */
@@ -46,7 +44,7 @@ class OnlineRooms
      */
     public function on(Classroom $classroom, CarbonInterface $day): ?ClassOnlineRoom
     {
-        return self::pick($classroom->onlineRooms, $day);
+        return self::pick($classroom->onlineRoomTimeline, $day);
     }
 
     public function forSession(ClassSession $session): ?ClassOnlineRoom
@@ -55,9 +53,55 @@ class OnlineRooms
             return null;
         }
 
-        $room = $this->on($session->classroom, $session->starts_at);
+        $room = $session->online_room_id === null
+            ? $this->on($session->classroom, $session->starts_at)
+            : $session->onlineRoom;
+
+        if ($room?->classroom_id !== $session->classroom_id || $room?->tenant_id !== $session->tenant_id) {
+            return null;
+        }
 
         return $room?->isUsable() ? $room : null;
+    }
+
+    /**
+     * Use the same class-owned room for identical settings. A different
+     * configuration must keep the original room available for older sessions.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    public function assign(Classroom $classroom, array $data, ?ClassOnlineRoom $current = null): ?int
+    {
+        $choice = $data['online_choice'] ?? null;
+        if (blank($choice)) {
+            return null;
+        }
+
+        [$platform, $server] = $this->parse($choice);
+        if ($server !== null && ! $server->is_active && $server->getKey() !== $current?->server_id) {
+            throw new ClassException('سرور کلاس آنلاین غیرفعال است.');
+        }
+
+        $meetingUrl = $platform === OnlinePlatform::Link ? trim((string) ($data['meeting_url'] ?? '')) : null;
+        if ($platform === OnlinePlatform::Link && Validator::make(
+            ['url' => $meetingUrl], ['url' => ['required', 'url:http,https', 'max:500']],
+        )->fails()) {
+            throw new ClassException('لینک ورود به کلاس باید یک نشانی معتبر HTTP یا HTTPS باشد.');
+        }
+
+        $perSession = $platform->offersRoomPerSession() && ($data['online_rooms_per'] ?? null) === 'session';
+
+        // The schedule planner and manual session writes hold this lock in their transaction.
+        $classroom->newQuery()->whereKey($classroom->getKey())->lockForUpdate()->firstOrFail();
+
+        return $classroom->onlineRooms()->firstOrCreate([
+            'tenant_id' => $classroom->tenant_id,
+            'is_timeline' => false,
+            'platform' => $platform,
+            'server_id' => $server?->getKey(),
+            'per_session' => $perSession,
+            'meeting_url' => $meetingUrl,
+        ], ['created_by_id' => auth()->id()])->getKey();
     }
 
     /**
@@ -67,7 +111,7 @@ class OnlineRooms
      * with no session before the day the class simply has the new room from
      * the beginning; with some, it gets a room from that day.
      *
-     * Without a day (the class form when the platform stays): the room in
+     * Without a day: the room in
      * effect today keeps its place and only its link changes; a different
      * choice starts today.
      *
@@ -86,10 +130,10 @@ class OnlineRooms
 
         DB::transaction(function () use ($classroom, $choice, $platform, $server, $from, $keepsPlan, $meetingUrl, $actor, $perSession): void {
             if (! $keepsPlan) {
-                $classroom->onlineRooms()->whereDate('starts_on', '>', $from)->delete();
+                $classroom->onlineRoomTimeline()->whereDate('starts_on', '>', $from)->delete();
             }
 
-            $rooms = $classroom->onlineRooms()->lockForUpdate()->get();
+            $rooms = $classroom->onlineRoomTimeline()->lockForUpdate()->get();
             $effective = self::pick($rooms, $from) ?? $rooms->sortBy(fn (ClassOnlineRoom $room) => $room->starts_on?->timestamp ?? 0)->last();
             $attributes = ['platform' => $platform, 'server_id' => $server?->getKey(), 'per_session' => $perSession, 'meeting_url' => $meetingUrl, 'created_by_id' => $actor?->getKey()];
 
@@ -102,14 +146,14 @@ class OnlineRooms
             }
 
             if ($rooms->isEmpty() || ! $classroom->sessions()->where('starts_at', '<', $from)->exists()) {
-                $classroom->onlineRooms()->delete();
-                $classroom->onlineRooms()->create([...$attributes, 'starts_on' => null]);
+                $classroom->onlineRoomTimeline()->delete();
+                $classroom->onlineRoomTimeline()->create([...$attributes, 'starts_on' => null]);
             } else {
-                $classroom->onlineRooms()->whereDate('starts_on', '>=', $from)->delete();
-                $classroom->onlineRooms()->create([...$attributes, 'starts_on' => $from]);
+                $classroom->onlineRoomTimeline()->whereDate('starts_on', '>=', $from)->delete();
+                $classroom->onlineRoomTimeline()->create([...$attributes, 'starts_on' => $from]);
             }
 
-            $classroom->unsetRelation('onlineRooms');
+            $classroom->unsetRelation('onlineRoomTimeline');
         });
     }
 
@@ -120,7 +164,7 @@ class OnlineRooms
      */
     public function history(Classroom $classroom): array
     {
-        return $classroom->onlineRooms()->with('server')->get()
+        return $classroom->onlineRoomTimeline()->with('server')->get()
             ->sortBy(fn (ClassOnlineRoom $room) => $room->starts_on?->timestamp ?? 0)
             ->map(fn (ClassOnlineRoom $room): string => ($room->starts_on ? 'از '.SessionCalendar::jalali($room->starts_on->toImmutable(), 'Y/m/d') : 'از ابتدا')
                 .': '.$room->description()

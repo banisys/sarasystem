@@ -110,13 +110,21 @@ class Classroom extends Model
     }
 
     /**
-     * Where it meets online, each from a day on (ADR 0073).
+     * The class owns both assigned rooms and its legacy timeline rooms.
      *
      * @return HasMany<ClassOnlineRoom, $this>
      */
     public function onlineRooms(): HasMany
     {
         return $this->hasMany(ClassOnlineRoom::class);
+    }
+
+    /**
+     * @return HasMany<ClassOnlineRoom, $this>
+     */
+    public function onlineRoomTimeline(): HasMany
+    {
+        return $this->onlineRooms()->where('is_timeline', true);
     }
 
     protected function casts(): array

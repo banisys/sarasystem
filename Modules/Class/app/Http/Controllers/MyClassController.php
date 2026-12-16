@@ -71,7 +71,7 @@ class MyClassController extends Controller
 
         $user = $this->person($request);
         $classes = ClassMember::query()->where('user_id', $user->getKey())->current()
-            ->with(['classroom.onlineRooms.server', 'classRole'])
+            ->with(['classroom.onlineRoomTimeline.server', 'classRole'])
             ->get()
             ->groupBy('classroom_id')
             ->map(fn ($members): array => [

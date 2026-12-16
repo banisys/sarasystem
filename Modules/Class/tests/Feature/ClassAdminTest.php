@@ -70,7 +70,7 @@ class ClassAdminTest extends TestCase
         Livewire::test(ListClassrooms::class)
             ->mountAction('create')
             ->assertFormFieldDoesNotExist('mode')
-            ->fillForm(['title' => 'هفتم الف', 'term_id' => $term->id, 'online_choice' => 'link', 'meeting_url' => 'https://meet.example.com/7a', 'capacity' => 25])
+            ->fillForm(['title' => 'هفتم الف', 'term_id' => $term->id, 'capacity' => 25])
             ->assertSchemaStateSet(['starts_on' => '2026-09-23', 'ends_on' => '2027-06-21'])
             ->callMountedAction()
             ->assertHasNoActionErrors();
@@ -80,17 +80,7 @@ class ClassAdminTest extends TestCase
         $this->assertSame($term->id, $classroom->term_id);
         $this->assertSame(ClassMode::InPerson, $classroom->mode);
         $this->assertSame('2026-09-23', $classroom->starts_on->toDateString());
-        $room = $classroom->onlineRooms()->sole();
-        $this->assertSame('https://meet.example.com/7a', $room->meeting_url);
-        $this->assertNull($room->starts_on);
-    }
-
-    public function test_the_meeting_link_must_be_a_web_address(): void
-    {
-        $this->actingInPanel($this->manager, $this->west);
-        Livewire::test(ListClassrooms::class)
-            ->callAction('create', data: ['title' => 'آنلاین', 'online_choice' => 'link', 'meeting_url' => 'javascript:alert(1)'])
-            ->assertHasActionErrors(['meeting_url']);
+        $this->assertFalse($classroom->onlineRooms()->exists());
     }
 
     public function test_another_tenants_classes_are_invisible(): void
