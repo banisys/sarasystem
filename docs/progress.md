@@ -25,6 +25,8 @@ Defining scope of the redesign: which LMS features to keep, drop and add.
 - Real SMS provider driver (choose provider: Kavenegar / Ghasedak / …; credentials from the user).
 
 ## Done
+- 2026-12-16 — Applied the standard list header style to «افزودن عضو» on initial render, before the class members table loads.
+- 2026-12-16 — Moved «افزودن عضو» next to the class members page title and removed the redundant table heading using the [dedicated relation page header pattern](decisions/0211-relation-page-header-actions.md). Passed 15 targeted Class tests.
 - 2026-12-16 — Restricted «سرورهای کلاس آنلاین» to the primary branch, using the same access check and tenant switcher as «درس‌ها». Verified the sidebar and direct URLs in the browser, and passed 51 targeted tests ([ADR 0228](decisions/0228-online-server-management-in-primary-tenant.md)).
 - 2026-12-16 — Moved «بستر کلاس آنلاین» from the class form to online teaching schedules and non-instructional sessions. Existing room timelines still provide the fallback for sessions without a selection. Applied the local migration, verified all three forms in the North branch, and passed all 282 Class tests ([ADR 0227](decisions/0227-online-platform-per-schedule-or-session.md)).
 - 2026-12-12 — Removed the three source decks after consolidating them into the final Persian client presentation.

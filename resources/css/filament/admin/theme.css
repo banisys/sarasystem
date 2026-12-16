@@ -310,9 +310,10 @@ html:not(.dark) .fi-sidebar {
     @apply gap-y-4;
 }
 
-/* Neutral glass for page and table header actions, including dropdown triggers. */
+/* Neutral glass for page and table header actions. The class members table loads lazily. */
 :is(
     .fi-page-header-main-ctn:has(> .fi-page-main > .fi-page-content .fi-ta) > .fi-header > .fi-header-actions-ctn,
+    .class-members-page .fi-page-header-main-ctn > .fi-header > .fi-header-actions-ctn,
     .fi-header-actions-ctn > #class-calendar-header-actions,
     .fi-ta-header > .fi-ta-actions,
     .fi-ta-header-toolbar > .fi-ta-actions

@@ -3,6 +3,7 @@
 namespace Modules\Class\Filament\Resources\Classrooms\RelationManagers;
 
 use App\Filament\Resources\Users\Tables\UsersTable;
+use App\Filament\Support\ProvidesRelationPageActions;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Support\Identifiers;
@@ -23,6 +24,7 @@ use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Livewire\Component;
 use Modules\Class\Filament\Resources\Classrooms\ClassroomResource;
 use Modules\Class\Filament\Resources\Classrooms\Pages\ClassMemberReportCards;
 use Modules\Class\Models\ClassMember;
@@ -36,8 +38,12 @@ use Modules\Class\Services\ClassMembers;
  * Adding and changing go through ClassMembers, which keeps the class rules;
  * whoever may edit the class manages its members.
  */
-class MembersRelationManager extends RelationManager
+class MembersRelationManager extends RelationManager implements ProvidesRelationPageActions
 {
+    public bool $usesPageHeaderActions = false;
+
+    protected $listeners = ['class-members-added' => '$refresh'];
+
     protected static string $relationship = 'members';
 
     protected static ?string $title = 'اعضا';
@@ -61,6 +67,7 @@ class MembersRelationManager extends RelationManager
     public function table(Table $table): Table
     {
         return $table
+            ->when($this->usesPageHeaderActions, fn (Table $table): Table => $table->heading(null))
             ->modifyQueryUsing(fn (Builder $query) => $query->with(['user', 'classRole'])->withAttendanceCounts())
             ->columns([
                 TextColumn::make('user.name')
@@ -104,7 +111,7 @@ class MembersRelationManager extends RelationManager
                         false: fn (Builder $query) => $query->whereDate('left_on', '<', today()),
                     ),
             ])
-            ->headerActions([$this->addAction()])
+            ->headerActions($this->usesPageHeaderActions ? [] : [self::addAction($this->classroom())])
             ->recordActions([
                 Action::make('memberScores')
                     ->label('ثبت نمرات')
@@ -139,12 +146,17 @@ class MembersRelationManager extends RelationManager
             ]);
     }
 
-    private function addAction(): Action
+    public static function getRelationPageActions(Model $ownerRecord): array
+    {
+        return [self::addAction($ownerRecord, onPage: true)];
+    }
+
+    private static function addAction(Classroom $classroom, bool $onPage = false): Action
     {
         return Action::make('addMembers')
             ->label('افزودن عضو')
             ->icon(Heroicon::OutlinedUserPlus)
-            ->visible(fn (): bool => $this->canManage())
+            ->authorize(fn (): bool => auth()->user()?->can('update', $classroom) ?? false)
             ->schema([
                 Select::make('class_role_id')
                     ->label('نقش در کلاس')
@@ -156,7 +168,7 @@ class MembersRelationManager extends RelationManager
                     ->helperText('با نام، کد ملی یا موبایل جستجو کنید.')
                     ->multiple()
                     ->searchable()
-                    ->getSearchResultsUsing(fn (string $search, Get $get): array => $this->searchEligible($get('class_role_id'), $search))
+                    ->getSearchResultsUsing(fn (string $search, Get $get): array => self::searchEligible($classroom, $get('class_role_id'), $search))
                     ->getOptionLabelsUsing(fn (array $values): array => User::query()->whereKey($values)->pluck('name', 'id')->all())
                     ->disabled(fn (Get $get): bool => blank($get('class_role_id')))
                     ->required(),
@@ -166,13 +178,17 @@ class MembersRelationManager extends RelationManager
                     ->default(today())
                     ->required(),
             ])
-            ->action(function (array $data, ClassMembers $members): void {
+            ->action(function (array $data, ClassMembers $members, Component $livewire) use ($classroom, $onPage): void {
                 $role = ClassRole::definedRoles()->findOrFail($data['class_role_id']);
 
-                $this->attempt(
-                    fn () => $members->add($this->classroom(), $role, array_map('intval', $data['user_ids']), CarbonImmutable::parse($data['joined_on'])),
+                self::attempt(
+                    fn () => $members->add($classroom, $role, array_map('intval', $data['user_ids']), CarbonImmutable::parse($data['joined_on'])),
                     'به کلاس اضافه شد.',
                 );
+
+                if ($onPage) {
+                    $livewire->dispatch('class-members-added')->to(self::class);
+                }
             });
     }
 
@@ -203,7 +219,7 @@ class MembersRelationManager extends RelationManager
             ->action(function (array $data, ClassMember $record, ClassMembers $members): void {
                 $role = ClassRole::definedRoles()->findOrFail($data['class_role_id']);
 
-                $this->attempt(
+                self::attempt(
                     fn () => $members->update($record, $role, self::date($data['joined_on'] ?? null), self::date($data['left_on'] ?? null)),
                     'ذخیره شد.',
                 );
@@ -215,7 +231,7 @@ class MembersRelationManager extends RelationManager
      *
      * @return array<int, string>
      */
-    private function searchEligible(mixed $roleId, string $search): array
+    private static function searchEligible(Classroom $classroom, mixed $roleId, string $search): array
     {
         $role = filled($roleId) ? ClassRole::definedRoles()->find($roleId) : null;
         $search = Identifiers::toLatinDigits(trim($search));
@@ -225,7 +241,7 @@ class MembersRelationManager extends RelationManager
         }
 
         /** @var Tenant $tenant */
-        $tenant = Tenant::query()->findOrFail($this->classroom()->tenant_id);
+        $tenant = Tenant::query()->findOrFail($classroom->tenant_id);
 
         return $role->eligibleUsers($tenant)
             ->where(fn (Builder $query) => $query
@@ -250,7 +266,7 @@ class MembersRelationManager extends RelationManager
         return $this->getOwnerRecord();
     }
 
-    private function attempt(callable $operation, string $success): void
+    private static function attempt(callable $operation, string $success): void
     {
         try {
             $operation();

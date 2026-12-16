@@ -11,6 +11,21 @@ class ClassMembers extends ClassroomSectionPage
         return MembersRelationManager::class;
     }
 
+    public function getPageClasses(): array
+    {
+        return [...parent::getPageClasses(), 'class-members-page'];
+    }
+
+    protected function getHeaderActions(): array
+    {
+        return MembersRelationManager::getRelationPageActions($this->getRecord());
+    }
+
+    protected function getRelationManagerLivewireData(): array
+    {
+        return [...parent::getRelationManagerLivewireData(), 'usesPageHeaderActions' => true];
+    }
+
     protected static function sectionTitle(): string
     {
         return 'اعضا';

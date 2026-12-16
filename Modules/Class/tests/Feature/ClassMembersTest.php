@@ -116,7 +116,7 @@ class ClassMembersTest extends TestCase
         app(ClassMembers::class)->add($lab, $this->learner, [$notInClass->id]);
     }
 
-    public function test_the_members_tab_adds_people_for_whoever_may_edit_the_class(): void
+    public function test_the_members_page_header_adds_people_for_whoever_may_edit_the_class(): void
     {
         $student = $this->person('student');
         $editor = User::factory()->create();
@@ -129,14 +129,14 @@ class ClassMembersTest extends TestCase
         }
 
         $this->actingInPanel($viewer, $this->west);
-        Livewire::test(MembersRelationManager::class, ['ownerRecord' => $this->classroom, 'pageClass' => ClassMembersPage::class])
-            ->assertActionHidden(TestAction::make('addMembers')->table());
+        Livewire::test(ClassMembersPage::class, ['record' => $this->classroom->id])
+            ->assertActionHidden('addMembers');
 
         $this->actingInPanel($editor, $this->west);
-        Livewire::test(MembersRelationManager::class, ['ownerRecord' => $this->classroom, 'pageClass' => ClassMembersPage::class])
-            ->callAction(TestAction::make('addMembers')->table(), data: ['class_role_id' => $this->learner->id, 'user_ids' => [$student->id], 'joined_on' => '2026-10-01'])
+        Livewire::test(ClassMembersPage::class, ['record' => $this->classroom->id])
+            ->callAction('addMembers', data: ['class_role_id' => $this->learner->id, 'user_ids' => [$student->id], 'joined_on' => '2026-10-01'])
             ->assertHasNoActionErrors()
-            ->assertCanSeeTableRecords(ClassMember::query()->get());
+            ->assertDispatched('class-members-added');
 
         $member = ClassMember::query()->sole();
         $this->assertSame($student->id, $member->user_id);
