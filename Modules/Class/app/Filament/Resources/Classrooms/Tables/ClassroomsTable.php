@@ -17,6 +17,7 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Modules\Class\Filament\Actions\ScoreBookAction;
 use Modules\Class\Filament\Resources\Classrooms\ClassroomResource;
+use Modules\Class\Filament\Resources\Classrooms\Schemas\ClassroomForm;
 use Modules\Class\Filament\Resources\Classrooms\Schemas\ClassroomInfolist;
 use Modules\Class\Models\ClassMember;
 use Modules\Class\Models\Classroom;
@@ -80,6 +81,14 @@ class ClassroomsTable
                 EditAction::make()
                     ->modalWidth('3xl')
                     ->modalSubmitActionLabel('ذخیرهٔ تغییرات')
+                    ->mutateRecordDataUsing(function (array $data, Classroom $record): array {
+                        $term = $record->term;
+                        $data['use_custom_dates'] = $record->starts_on?->toDateString() !== $term?->starts_on?->toDateString()
+                            || $record->ends_on?->toDateString() !== $term?->ends_on?->toDateString();
+
+                        return $data;
+                    })
+                    ->mutateDataUsing(ClassroomForm::resolveDateRange(...))
                     ->stickyModalFooter(),
                 DeleteAction::make()
                     ->visible(fn (Classroom $record): bool => $record->members_count === 0 && $record->children_count === 0)

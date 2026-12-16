@@ -151,6 +151,82 @@ class ClassAdminTest extends TestCase
         ]);
     }
 
+    public function test_editing_a_class_with_custom_dates_shows_its_saved_range(): void
+    {
+        $term = Term::factory()->for($this->primary)->create(['starts_on' => '2026-09-23', 'ends_on' => '2027-06-21']);
+        $classroom = Classroom::factory()->for($this->west)->for($term)->create([
+            'starts_on' => '2026-09-23',
+            'ends_on' => '2026-11-15',
+        ]);
+        $this->actingInPanel($this->manager, $this->west);
+
+        Livewire::test(ListClassrooms::class)
+            ->mountTableAction('edit', $classroom)
+            ->assertFormFieldIsVisible('starts_on')
+            ->assertFormFieldIsVisible('ends_on')
+            ->assertSchemaStateSet(['use_custom_dates' => true, 'starts_on' => '2026-09-23', 'ends_on' => '2026-11-15'])
+            ->fillForm(['ends_on' => '2026-11-30'])
+            ->callMountedAction()
+            ->assertHasNoActionErrors();
+
+        $this->assertDatabaseHas('classrooms', [
+            'id' => $classroom->id,
+            'starts_on' => '2026-09-23',
+            'ends_on' => '2026-11-30',
+        ]);
+    }
+
+    public function test_editing_a_class_with_term_dates_starts_with_the_custom_range_off(): void
+    {
+        $term = Term::factory()->for($this->primary)->create(['starts_on' => '2026-09-23', 'ends_on' => '2027-06-21']);
+        $otherTerm = Term::factory()->for($this->primary)->create(['starts_on' => '2026-05-22', 'ends_on' => '2026-09-22']);
+        $classroom = Classroom::factory()->for($this->west)->for($term)->create([
+            'starts_on' => '2026-09-23',
+            'ends_on' => '2027-06-21',
+        ]);
+        $this->actingInPanel($this->manager, $this->west);
+
+        Livewire::test(ListClassrooms::class)
+            ->mountTableAction('edit', $classroom)
+            ->assertSchemaStateSet(['use_custom_dates' => false])
+            ->assertFormFieldIsHidden('starts_on')
+            ->assertFormFieldIsHidden('ends_on')
+            ->fillForm(['term_id' => $otherTerm->id])
+            ->callMountedAction()
+            ->assertHasNoActionErrors();
+
+        $this->assertDatabaseHas('classrooms', [
+            'id' => $classroom->id,
+            'term_id' => $otherTerm->id,
+            'starts_on' => '2026-05-22',
+            'ends_on' => '2026-09-22',
+        ]);
+    }
+
+    public function test_turning_off_a_saved_custom_range_restores_the_terms_dates(): void
+    {
+        $term = Term::factory()->for($this->primary)->create(['starts_on' => '2026-09-23', 'ends_on' => '2027-06-21']);
+        $classroom = Classroom::factory()->for($this->west)->for($term)->create([
+            'starts_on' => '2026-10-01',
+            'ends_on' => '2026-11-15',
+        ]);
+        $this->actingInPanel($this->manager, $this->west);
+
+        Livewire::test(ListClassrooms::class)
+            ->mountTableAction('edit', $classroom)
+            ->fillForm(['use_custom_dates' => false])
+            ->assertFormFieldIsHidden('starts_on')
+            ->assertFormFieldIsHidden('ends_on')
+            ->callMountedAction()
+            ->assertHasNoActionErrors();
+
+        $this->assertDatabaseHas('classrooms', [
+            'id' => $classroom->id,
+            'starts_on' => '2026-09-23',
+            'ends_on' => '2027-06-21',
+        ]);
+    }
+
     public function test_another_tenants_classes_are_invisible(): void
     {
         $mine = Classroom::factory()->for($this->west)->create(['title' => 'کلاس غرب']);

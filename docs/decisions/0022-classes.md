@@ -58,7 +58,7 @@ Later steps get their own ADRs.
 - Both form sections can be collapsed independently and start expanded. Opening and closing animate in supported browsers when reduced motion is off. The form body scrolls inside the window so the action bar stays at the bottom as the window is resized or switched to full screen.
 - The details section groups switches in a shared row below the description, with a single column in narrow dialogs. Optional modules contribute switches through `ClassroomExtensions`.
 - The class dialogs are the reference for the [shared admin form and dialog pattern](0218-admin-form-and-dialog-pattern.md).
-- The create dialog uses the selected term's dates by default and reveals editable dates through «بازهٔ اختصاصی کلاس» ([ADR 0229](0229-default-class-date-range.md)).
+- The create and edit dialogs reveal editable dates through «بازهٔ اختصاصی کلاس». The edit dialog opens with custom saved dates visible ([ADR 0229](0229-default-class-date-range.md)).
 - **Permissions:** managing members needs `Update:Classroom`; there is no separate permission.
 
 ## Consequences

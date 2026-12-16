@@ -34,9 +34,23 @@ class ClassroomForm
         ]);
     }
 
+    public static function resolveDateRange(array $data): array
+    {
+        $useCustomDates = $data['use_custom_dates'];
+        unset($data['use_custom_dates']);
+
+        if (! $useCustomDates) {
+            $term = Term::definedTerms()->find($data['term_id']);
+            $data['starts_on'] = $term?->starts_on?->toDateString();
+            $data['ends_on'] = $term?->ends_on?->toDateString();
+        }
+
+        return $data;
+    }
+
     private static function details(): Grid
     {
-        $showDates = fn (Get $get, string $operation): bool => $operation !== 'create' || (bool) $get('use_custom_dates');
+        $showDates = fn (Get $get): bool => (bool) $get('use_custom_dates');
 
         return Grid::make(['@3xs' => 2, '@lg' => 3])
             ->gridContainer()
@@ -56,21 +70,19 @@ class ClassroomForm
                     ->label('ترم آموزشی')
                     ->options(fn (?Classroom $record): array => Term::options() + ($record?->term ? [$record->term->getKey() => $record->term->title] : []))
                     ->default(fn (): ?int => array_key_first(Term::options()))
-                    ->live()
-                    ->afterStateUpdated(function (Get $get, Set $set, string $operation): void {
-                        if ($operation === 'edit') {
-                            self::fillTermDates($get, $set);
-                        }
-                    }),
+                    ->live(),
                 Toggle::make('use_custom_dates')
                     ->label('بازهٔ اختصاصی کلاس')
-                    ->visibleOn('create')
                     ->columnSpan(['@lg' => 2])
                     ->live()
                     ->afterStateUpdated(function (bool $state, Get $get, Set $set): void {
-                        if ($state) {
-                            self::fillTermDates($get, $set);
+                        if (! $state) {
+                            return;
                         }
+
+                        $term = Term::definedTerms()->find($get('term_id'));
+                        $set('starts_on', $term?->starts_on?->toDateString());
+                        $set('ends_on', $term?->ends_on?->toDateString());
                     }),
                 DatePicker::make('starts_on')
                     ->label('تاریخ شروع')
@@ -116,13 +128,5 @@ class ClassroomForm
                         ...ClassroomExtensions::components('formToggles'),
                     ]),
             ]);
-    }
-
-    private static function fillTermDates(Get $get, Set $set): void
-    {
-        $term = Term::definedTerms()->find($get('term_id'));
-
-        $set('starts_on', $term?->starts_on?->toDateString());
-        $set('ends_on', $term?->ends_on?->toDateString());
     }
 }
