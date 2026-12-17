@@ -15,6 +15,7 @@ export default defineConfig(({ mode }) => {
                     'resources/js/app.js',
                     'resources/css/filament/admin/theme.css',
                     'resources/js/filament/rich-editor-block-direction.js',
+                    'resources/js/filament/jalali-typing.js',
                     // Their own entries so three.js loads only when a 3D view is opened (ADR 0049).
                     'Modules/Class/resources/js/session-scene.js',
                     'Modules/Class/resources/js/term-timeline.js',

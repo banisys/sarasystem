@@ -59,7 +59,7 @@ Full list of packages and the reasoning: [ADR 0001](decisions/0001-tech-stack.md
   - The shared [admin theme](../resources/css/filament/admin/theme.css) keeps modal headers and footers compact with equal vertical spacing so their contents stay centered.
 - **Panel tenancy:** URLs are `/cpadmin/{tenant-slug}/…` and Filament shows a tenant switcher. See [Tenancy](#tenancy).
 - Registered plugins: Shield (roles & permissions UI) and ApexCharts. The other Filament packages are used per component and need no panel registration:
-  - Jalali: `->jalali()` on DatePicker/DateTimePicker, `->jalaliDate()` on TextColumn/TextEntry
+  - Jalali: `->jalali()` on DatePicker/DateTimePicker (typed or picked, [ADR 0233](decisions/0233-typed-jalali-dates-in-admin.md)), `->jalaliDate()` on TextColumn/TextEntry
   - Spatie media/tags/settings form fields
   - Excel export actions
   - Impersonate action
