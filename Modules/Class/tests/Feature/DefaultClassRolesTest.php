@@ -6,6 +6,8 @@ use App\Authorization\DefaultRoles;
 use App\Models\Role;
 use App\Models\Tenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Modules\Class\Enums\SessionActivity;
+use Modules\Class\Enums\SessionKind;
 use Modules\Class\Models\ClassRole;
 use Tests\TestCase;
 
@@ -24,7 +26,8 @@ class DefaultClassRolesTest extends TestCase
         $this->assertSame([config('madreseyeto.learner_label'), 'مدرس', 'ناظر', 'پشتیبان'], $roles->pluck('title')->all());
         $this->assertTrue($roles[0]->is_attendee);
         $this->assertSame([Role::findByName(DefaultRoles::LEARNER)->id], $roles[0]->allowed_role_ids);
-        $this->assertTrue($roles[1]->records_content);
+        $this->assertFalse($roles[0]->grants(SessionActivity::Attendance));
+        $this->assertTrue($roles[1]->grants(SessionActivity::Content, SessionKind::Regular));
         $this->assertSame([Role::findByName(DefaultRoles::INSTRUCTOR)->id], $roles[1]->allowed_role_ids);
     }
 

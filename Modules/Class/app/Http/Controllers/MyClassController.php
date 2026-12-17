@@ -21,6 +21,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Class\Enums\AttendanceStatus;
 use Modules\Class\Enums\ClassMode;
+use Modules\Class\Enums\SessionActivity;
 use Modules\Class\Enums\SessionParticipantRole;
 use Modules\Class\Enums\SessionStatus;
 use Modules\Class\Filament\Actions\SessionActions;
@@ -316,7 +317,7 @@ class MyClassController extends Controller
 
         return in_array($user->getKey(), $session->actualTeacherIds(), true)
             || ClassMember::query()->where('classroom_id', $session->classroom_id)->whereBelongsTo($user)->activeToday()
-                ->whereHas('classRole', fn (Builder $role) => $role->where('is_attendee', false))->exists();
+                ->granted(SessionActivity::Gallery, $session->kind)->exists();
     }
 
     public function updateSeating(Request $request, ClassSession $session, MyClasses $myClasses, ExamSeating $seating): RedirectResponse

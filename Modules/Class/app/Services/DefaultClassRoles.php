@@ -5,6 +5,7 @@ namespace Modules\Class\Services;
 use App\Authorization\DefaultRoles;
 use App\Models\Role;
 use App\Models\Tenant;
+use Modules\Class\Enums\SessionActivity;
 use Modules\Class\Models\ClassRole;
 
 /**
@@ -28,13 +29,18 @@ class DefaultClassRoles
         // tenant_id set here: seeders run without model events (BelongsToTenant).
         $roles = [
             ['title' => config('madreseyeto.learner_label'), 'is_attendee' => true, 'allowed_role_ids' => $roleId(DefaultRoles::LEARNER)],
-            ['title' => 'مدرس', 'takes_attendance' => true, 'records_content' => true, 'allowed_role_ids' => $roleId(DefaultRoles::INSTRUCTOR)],
-            ['title' => 'ناظر', 'takes_attendance' => true, 'allowed_role_ids' => []],
+            ['title' => 'مدرس', 'allowed_role_ids' => $roleId(DefaultRoles::INSTRUCTOR)],
+            ['title' => 'ناظر', 'allowed_role_ids' => []],
             ['title' => 'پشتیبان', 'allowed_role_ids' => []],
         ];
 
         foreach ($roles as $index => $attributes) {
-            ClassRole::withoutTenantScope()->create([...$attributes, 'tenant_id' => $primary->getKey(), 'sort' => $index + 1]);
+            ClassRole::withoutTenantScope()->create([
+                ...$attributes,
+                'session_activities' => SessionActivity::defaults($attributes['is_attendee'] ?? false),
+                'tenant_id' => $primary->getKey(),
+                'sort' => $index + 1,
+            ]);
         }
     }
 }

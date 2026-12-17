@@ -21,6 +21,7 @@ use Illuminate\Support\Str;
 use Modules\Class\Enums\AttendanceStatus;
 use Modules\Class\Enums\ClassMode;
 use Modules\Class\Enums\Frequency;
+use Modules\Class\Enums\SessionActivity;
 use Modules\Class\Filament\Resources\Classrooms\ClassroomResource;
 use Modules\Class\Filament\Resources\Terms\TermResource;
 use Modules\Class\Models\Attendance;
@@ -277,7 +278,7 @@ class LanguageInstitute extends Scenario
                         $members->add(
                             self::classroom($run),
                             $roles->first(fn (ClassRole $role): bool => ! $role->is_attendee && array_intersect($instructorRoleIds, $role->allowed_role_ids ?? []) !== [])
-                                ?? $roles->firstOrFail(fn (ClassRole $role): bool => ! $role->is_attendee && $role->takes_attendance),
+                                ?? $roles->firstOrFail(fn (ClassRole $role): bool => ! $role->is_attendee && $role->grants(SessionActivity::Attendance)),
                             [self::employeeWithRole($run, DefaultRoles::INSTRUCTOR)->getKey()],
                         );
                     }))

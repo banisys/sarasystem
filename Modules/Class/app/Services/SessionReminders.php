@@ -5,6 +5,7 @@ namespace Modules\Class\Services;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
+use Modules\Class\Enums\SessionActivity;
 use Modules\Class\Enums\SessionStatus;
 use Modules\Class\Models\ClassSession;
 use Modules\Class\Models\ClassSessionReminder;
@@ -89,7 +90,9 @@ class SessionReminders
                 ->where('user_id', $user->getKey())
                 ->current()
                 ->where(fn (Builder $member) => $member->whereNull('joined_on')->orWhereDate('joined_on', '<=', today()))
-                ->whereHas('classRole', fn (Builder $role) => $role->where('is_attendee', false))));
+                // What the role grants in sessions of each one's kind.
+                ->whereHas('classRole', fn (Builder $role) => $role
+                    ->whereRaw('(class_roles.session_activities -> class_sessions.kind) @> ?::jsonb', [json_encode(SessionActivity::Reminders->value)]))));
     }
 
     /** @return Builder<ClassSession> */

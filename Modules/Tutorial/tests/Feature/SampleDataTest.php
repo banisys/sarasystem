@@ -66,7 +66,7 @@ class SampleDataTest extends TestCase
         $roles = ClassRole::definedRoles()->get();
         $this->roles = [
             'learner' => $roles->firstWhere('is_attendee', true),
-            'teacher' => $roles->firstWhere('records_content', true),
+            'teacher' => $roles->firstWhere('title', 'مدرس'),
             'supporter' => $roles->firstWhere('title', 'پشتیبان'),
         ];
     }

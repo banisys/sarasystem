@@ -13,6 +13,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Modules\Class\Database\Factories\ClassMemberFactory;
 use Modules\Class\Enums\AttendanceStatus;
+use Modules\Class\Enums\SessionActivity;
+use Modules\Class\Enums\SessionKind;
 
 /**
  * A person in a class with a class role, from a day to a day (ADR 0022).
@@ -51,6 +53,16 @@ class ClassMember extends Model
     public function scopeAttendees(Builder $query): void
     {
         $query->whereHas('classRole', fn (Builder $role) => $role->where('is_attendee', true));
+    }
+
+    /**
+     * Whose class role grants the activity in sessions of the kind (ADR 0235).
+     *
+     * @param  Builder<ClassMember>  $query
+     */
+    public function scopeGranted(Builder $query, SessionActivity $activity, ?SessionKind $kind = null): void
+    {
+        $query->whereHas('classRole', fn (Builder $role) => $role->granting($activity, $kind));
     }
 
     public function hasLeft(): bool

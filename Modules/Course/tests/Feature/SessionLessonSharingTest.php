@@ -10,6 +10,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 use Modules\Class\Database\Factories\ClassRoleFactory;
+use Modules\Class\Enums\SessionActivity;
 use Modules\Class\Enums\SessionKind;
 use Modules\Class\Enums\SessionStatus;
 use Modules\Class\Models\ClassMember;
@@ -123,7 +124,7 @@ class SessionLessonSharingTest extends TestCase
         $lesson = $this->publishedLesson();
         $session = ClassSession::factory()->for(Classroom::factory()->for($branch))->create(['shared_lesson_ids' => [$lesson->id]]);
         $otherSession = ClassSession::factory()->for($session->classroom)->create(['shared_lesson_ids' => null]);
-        $learnerRole = ClassRole::factory()->attendee()->state(['records_content' => true]);
+        $learnerRole = ClassRole::factory()->attendee()->granting(SessionActivity::Content);
         $this->addMember($session, $learner, $learnerRole);
         $file = $lesson->addMediaFromString('Course handout')->usingFileName('handout.txt')->toMediaCollection('attachments');
         $fileUrl = route('my-classes.lessons.file', [$session, $lesson, $file]);

@@ -1,7 +1,7 @@
 # 0070 — Class staff work on any session, at any time
 
 - **Date:** 2026-11-08
-- **Status:** accepted (changes who and when in [ADR 0024](0024-class-attendance.md), [ADR 0025](0025-teaching-plans-and-session-content.md) and [ADR 0030](0030-homework-submissions.md))
+- **Status:** accepted; what staff may do is now set per class role, [ADR 0235](0235-class-role-session-activities.md) (changes who and when in [ADR 0024](0024-class-attendance.md), [ADR 0025](0025-teaching-plans-and-session-content.md) and [ADR 0030](0030-homework-submissions.md))
 
 ## Context
 Taking attendance and recording content opened 15 minutes before a session and closed for teachers 3 (attendance) or 7 (content) days after. They were open only to the session's teachers and substitutes and to members whose class role had the «حضور و غیاب می‌گیرد» / «مطالب جلسه را ثبت می‌کند» flag. A supporter («پشتیبان») of a class had neither flag, so they couldn't record the content of the class's sessions. A teacher also couldn't prepare a coming session's homework and files ahead of time. The user asked for every user with a teacher, supervisor or supporter class role (of any kind) to have no limits on changing a session, past, present or future.

@@ -41,8 +41,7 @@ Later steps get their own ADRs.
   - `class_members` (`ClassMember`): user + class role + `joined_on` / `left_on`. Leaving sets `left_on`; the row stays for the class's history, and a person coming back reuses it.
 - **Class role flags:**
   - `is_attendee`: attendance is taken for them, and they count toward the capacity.
-  - `takes_attendance`
-  - `records_content`
+  - `session_activities`: what its members do in each kind of session. It replaced `takes_attendance` and `records_content` ([ADR 0235](0235-class-role-session-activities.md)).
   - `allowed_role_ids`: the system roles a member must hold in the class's tenant (empty = any member of the tenant).
 - **Rules** are in [ClassMembers](../../Modules/Class/app/Services/ClassMembers.php), not in the form:
   - A member holds a role in the class's tenant, and one the class role allows.

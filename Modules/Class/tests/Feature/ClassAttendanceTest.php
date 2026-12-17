@@ -9,6 +9,7 @@ use Filament\Actions\Testing\TestAction;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Modules\Class\Enums\AttendanceStatus;
+use Modules\Class\Enums\SessionActivity;
 use Modules\Class\Enums\SessionStatus;
 use Modules\Class\Filament\Resources\Classrooms\Pages\ClassSessions;
 use Modules\Class\Filament\Resources\Classrooms\RelationManagers\MembersRelationManager;
@@ -59,7 +60,7 @@ class ClassAttendanceTest extends TestCase
 
         $learner = ClassRole::factory()->for($primary)->attendee()->create();
         $teacherRole = ClassRole::factory()->for($primary)->teacher()->create();
-        $supervisorRole = ClassRole::factory()->for($primary)->create(['title' => 'ناظر', 'takes_attendance' => true]);
+        $supervisorRole = ClassRole::factory()->for($primary)->create(['title' => 'ناظر']);
         $observer = ClassRole::factory()->for($primary)->create(['title' => 'مشاور']);
 
         $this->classroom = Classroom::factory()->for($this->west)->create();
@@ -129,7 +130,7 @@ class ClassAttendanceTest extends TestCase
         $this->roleWithPermissions('class_editor', ['ViewAny:Classroom', 'View:Classroom', 'Update:Classroom']);
         $this->grantRole($editor, $this->west, 'class_editor');
         $monitor = $this->person();
-        app(ClassMembers::class)->add($this->classroom, ClassRole::factory()->for(Tenant::primary())->attendee()->create(['title' => 'نماینده', 'takes_attendance' => true]), [$monitor->id], CarbonImmutable::parse('2026-10-01'));
+        app(ClassMembers::class)->add($this->classroom, ClassRole::factory()->for(Tenant::primary())->attendee()->granting(SessionActivity::Attendance)->create(['title' => 'نماینده']), [$monitor->id], CarbonImmutable::parse('2026-10-01'));
 
         // A week before: the staff only.
         $this->travelTo(CarbonImmutable::parse('2026-10-25 09:00'));

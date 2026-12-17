@@ -17,6 +17,7 @@ use Illuminate\Support\Collection;
 use Modules\Class\Enums\AttendanceStatus;
 use Modules\Class\Enums\ClassMode;
 use Modules\Class\Enums\Frequency;
+use Modules\Class\Enums\SessionActivity;
 use Modules\Class\Enums\SessionKind;
 use Modules\Class\Enums\SessionStatus;
 use Modules\Class\Enums\Weekday;
@@ -531,7 +532,7 @@ class BranchOperations extends Scenario
         return $attendee
             ? $roles->firstOrFail('is_attendee', true)
             : ($roles->first(fn (ClassRole $role): bool => ! $role->is_attendee && array_intersect($instructor, $role->allowed_role_ids ?? []) !== [])
-                ?? $roles->firstOrFail(fn (ClassRole $role): bool => ! $role->is_attendee && $role->takes_attendance));
+                ?? $roles->firstOrFail(fn (ClassRole $role): bool => ! $role->is_attendee && $role->grants(SessionActivity::Attendance)));
     }
 
     /**

@@ -4,51 +4,48 @@ namespace Modules\Class\Services;
 
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
+use Modules\Class\Enums\SessionActivity;
 use Modules\Class\Enums\SessionParticipantRole;
 use Modules\Class\Enums\SessionStatus;
 use Modules\Class\Models\ClassMember;
 use Modules\Class\Models\ClassSession;
 
 /**
- * Who may work on a session, and when (ADR 0024, ADR 0025, ADR 0070):
- * the class's staff (its teachers and substitutes, and members whose class
- * role is not an attendee role: teacher, supervisor, supporter, …) at any
- * time, past, present or future; whoever may edit the class from a few
- * minutes before it starts; an attendee whose class role has the given flag
- * from then until some days after. Never on a cancelled session. A free
- * session (ADR 0216) has its hosts as staff and is managed with the
- * «جلسات آزاد» permissions.
+ * Who may work on a session, and when (ADR 0024, ADR 0025, ADR 0070,
+ * ADR 0235). The session's own teachers, invigilators and substitutes do
+ * everything in it. Other members do what their class role grants in
+ * sessions of its kind: staff at any time, past, present or future;
+ * attendees from a few minutes before it starts until some days after.
+ * Whoever may edit the class works from a few minutes before it starts.
+ * Nobody works on a cancelled session. A free session (ADR 0216) has its
+ * hosts as staff and is managed with the «جلسات آزاد» permissions.
  */
 class SessionAccess
 {
     /**
-     * Why the user can't, or null.
-     *
-     * @param  'takes_attendance'|'records_content'  $roleFlag
+     * Why the user can't do the activity now, or null.
      */
-    public function refusal(User $user, ClassSession $session, string $roleFlag, int $locksAfterDays, string $notAllowed): ?string
+    public function refusal(User $user, ClassSession $session, SessionActivity $activity, int $locksAfterDays, string $notAllowed): ?string
     {
         if ($session->status === SessionStatus::Cancelled) {
             return 'جلسه لغو شده است.';
         }
 
-        if ($this->isClassStaff($user, $session)) {
+        if ($this->allowsStaff($user, $session, $activity)) {
             return null;
+        }
+
+        $canManage = $this->canManage($user, $session);
+
+        if (! $canManage && ! $this->allows($user, $session, $activity)) {
+            return $notAllowed;
         }
 
         if (now()->lessThan($session->starts_at->copy()->subMinutes((int) config('class.attendance.opens_minutes_before')))) {
             return 'از کمی پیش از شروع جلسه باز می‌شود.';
         }
 
-        if ($this->canManage($user, $session)) {
-            return null;
-        }
-
-        if (! $this->isStaffOf($user, $session, $roleFlag)) {
-            return $notAllowed;
-        }
-
-        if (now()->greaterThan($session->starts_at->copy()->addDays($locksAfterDays)->endOfDay())) {
+        if (! $canManage && now()->greaterThan($session->starts_at->copy()->addDays($locksAfterDays)->endOfDay())) {
             return 'مهلت ثبت برای این جلسه گذشته است؛ مدیر کلاس می‌تواند آن را تغییر دهد.';
         }
 
@@ -68,46 +65,69 @@ class SessionAccess
     /**
      * One of the session's teachers or substitutes, or a current member of its
      * class whose class role is not an attendee role (ADR 0070); a free
-     * session's hosts.
+     * session's hosts. What they may do there is up to allows().
      */
     public function isClassStaff(User $user, ClassSession $session): bool
+    {
+        return $this->runsSession($user, $session) || $this->staffMembership($user, $session)->exists();
+    }
+
+    /**
+     * Runs the session, or is a current member of its class whose role grants
+     * the activity in sessions of its kind.
+     */
+    public function allows(User $user, ClassSession $session, SessionActivity $activity): bool
+    {
+        return $this->runsSession($user, $session) || $this->roleAllows($user, $session, $activity);
+    }
+
+    /**
+     * A current member of its class whose role grants the activity in
+     * sessions of its kind.
+     */
+    public function roleAllows(User $user, ClassSession $session, SessionActivity $activity): bool
+    {
+        return $this->membership($user, $session)->granted($activity, $session->kind)->exists();
+    }
+
+    /**
+     * As allows(), but not through an attendee role.
+     */
+    public function allowsStaff(User $user, ClassSession $session, SessionActivity $activity): bool
+    {
+        return $this->runsSession($user, $session)
+            || $this->staffMembership($user, $session)->granted($activity, $session->kind)->exists();
+    }
+
+    /**
+     * One of its teachers, invigilators or substitutes; a free session's hosts.
+     */
+    private function runsSession(User $user, ClassSession $session): bool
     {
         if ($session->isFree()) {
             return $session->participantRoleOf($user) === SessionParticipantRole::Host;
         }
 
-        return $this->teachesSession($user, $session) || ClassMember::withoutTenantScope()
-            ->where('classroom_id', $session->classroom_id)
-            ->where('user_id', $user->getKey())
-            ->current()
-            ->whereHas('classRole', fn (Builder $role) => $role->where('is_attendee', false))
-            ->exists();
+        return $session->teachers->contains(fn (User $teacher): bool => $teacher->is($user) || $teacher->pivot->substitute_id === $user->getKey());
     }
 
     /**
-     * One of the session's teachers or substitutes, or a current member of its
-     * class whose role has the flag.
+     * @return Builder<ClassMember>
      */
-    public function isStaffOf(User $user, ClassSession $session, string $roleFlag): bool
+    private function membership(User $user, ClassSession $session): Builder
     {
-        if ($session->isFree()) {
-            return $this->isClassStaff($user, $session);
-        }
-
-        if ($this->teachesSession($user, $session)) {
-            return true;
-        }
-
         return ClassMember::withoutTenantScope()
             ->where('classroom_id', $session->classroom_id)
             ->where('user_id', $user->getKey())
-            ->current()
-            ->whereHas('classRole', fn (Builder $role) => $role->where($roleFlag, true))
-            ->exists();
+            ->current();
     }
 
-    private function teachesSession(User $user, ClassSession $session): bool
+    /**
+     * @return Builder<ClassMember>
+     */
+    private function staffMembership(User $user, ClassSession $session): Builder
     {
-        return $session->teachers->contains(fn (User $teacher): bool => $teacher->is($user) || $teacher->pivot->substitute_id === $user->getKey());
+        return $this->membership($user, $session)
+            ->whereHas('classRole', fn (Builder $role) => $role->where('is_attendee', false));
     }
 }

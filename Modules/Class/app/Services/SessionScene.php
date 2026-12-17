@@ -8,6 +8,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Modules\Class\Enums\AttendanceStatus;
 use Modules\Class\Enums\ClassMode;
+use Modules\Class\Enums\SessionActivity;
 use Modules\Class\Enums\SessionKind;
 use Modules\Class\Enums\SessionStatus;
 use Modules\Class\Models\ClassMember;
@@ -65,7 +66,7 @@ class SessionScene
         return (Module::find('Campus')?->isEnabled() ?? false)
             && $session->status !== SessionStatus::Cancelled
             && $session->classroom !== null
-            && ($user->can('view', $session->classroom) || $this->access->isStaffOf($user, $session, 'takes_attendance'));
+            && ($user->can('view', $session->classroom) || $this->access->allows($user, $session, SessionActivity::Attendance));
     }
 
     /**

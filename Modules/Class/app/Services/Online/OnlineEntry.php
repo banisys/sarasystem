@@ -4,16 +4,18 @@ namespace Modules\Class\Services\Online;
 
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
+use Modules\Class\Enums\SessionActivity;
 use Modules\Class\Enums\SessionStatus;
 use Modules\Class\Models\ClassMember;
 use Modules\Class\Models\ClassSession;
 use Modules\Class\Services\SessionAccess;
 
 /**
- * Who enters a session's online room, as what, and when (ADR 0073). The
- * class's staff (ADR 0070) and whoever may edit the class enter as hosts at
- * any time; its attendees as participants, from a few minutes before the
- * session until it ends. Nobody enters a cancelled session.
+ * Who enters a session's online room, as what, and when (ADR 0073). Its
+ * teachers, members whose class role hosts it (ADR 0235) and whoever may
+ * edit the class enter as hosts at any time; its attendees and the rest of
+ * the class's staff as participants, from a few minutes before the session
+ * until it ends. Nobody enters a cancelled session.
  */
 class OnlineEntry
 {
@@ -24,7 +26,7 @@ class OnlineEntry
      */
     public function asHost(User $user, ClassSession $session): ?bool
     {
-        if ($this->access->isClassStaff($user, $session) || ($session->classroom !== null && $user->can('update', $session->classroom))) {
+        if ($this->access->allows($user, $session, SessionActivity::Online) || ($session->classroom !== null && $user->can('update', $session->classroom))) {
             return true;
         }
 
@@ -36,7 +38,7 @@ class OnlineEntry
             ->attendees()
             ->exists();
 
-        return $isAttendee ? false : null;
+        return $isAttendee || $this->access->isClassStaff($user, $session) ? false : null;
     }
 
     /**

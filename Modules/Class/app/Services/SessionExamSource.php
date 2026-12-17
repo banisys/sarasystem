@@ -5,6 +5,7 @@ namespace Modules\Class\Services;
 use App\Models\Tenant;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
+use Modules\Class\Enums\SessionActivity;
 use Modules\Class\Enums\SessionKind;
 use Modules\Class\Filament\Actions\SessionActions;
 use Modules\Class\Filament\Resources\ClassSessions\ClassSessionResource;
@@ -36,7 +37,7 @@ class SessionExamSource implements ExamContextSource
         }
 
         $canEditClass = $user->can('update', $session->classroom);
-        $canManage = $canEditClass || app(SessionAccess::class)->isClassStaff($user, $session);
+        $canManage = $canEditClass || app(SessionAccess::class)->allows($user, $session, SessionActivity::Exams);
         $canParticipate = $this->participantIds($user)->whereKey($id)->exists();
         if (! $canManage && ! $canParticipate) {
             return null;
@@ -72,7 +73,7 @@ class SessionExamSource implements ExamContextSource
     {
         return ClassMember::query()->where('user_id', $user->id)->current()
             ->where(fn (Builder $members) => $members->whereNull('joined_on')->orWhereDate('joined_on', '<=', today()))
-            ->whereHas('classRole', fn (Builder $roles) => $roles->where('is_attendee', false))
+            ->granted(SessionActivity::Exams)
             ->exists()
             || ClassSession::query()->takingPlace()->withTeacher($user)->exists();
     }

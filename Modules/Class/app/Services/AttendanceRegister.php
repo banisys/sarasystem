@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Modules\Class\Enums\AttendanceStatus;
+use Modules\Class\Enums\SessionActivity;
 use Modules\Class\Enums\SessionParticipantRole;
 use Modules\Class\Enums\SessionStatus;
 use Modules\Class\Models\Attendance;
@@ -16,9 +17,7 @@ use Modules\Class\Models\ClassSession;
 /**
  * Taking a session's attendance (ADR 0024). It is taken for the members
  * whose class role is an attendee role and who were in the class on the
- * session's day. It opens a little before the session starts. Its teacher
- * (or substitute) and the class's members whose role takes attendance may
- * take it until a few days after; whoever may edit the class, at any time.
+ * session's day. Who takes it, and when, is in SessionAccess.
  * Taking it marks the session held, and guardians are told about new
  * absences by SMS (ADR 0029). A free session's list is its guests and
  * participants (ADR 0216).
@@ -62,7 +61,7 @@ class AttendanceRegister
      */
     public function refusal(User $user, ClassSession $session): ?string
     {
-        return $this->access->refusal($user, $session, 'takes_attendance', (int) config('class.attendance.locks_after_days'), 'شما حضور و غیاب این کلاس را نمی‌گیرید.');
+        return $this->access->refusal($user, $session, SessionActivity::Attendance, (int) config('class.attendance.locks_after_days'), 'شما حضور و غیاب این کلاس را نمی‌گیرید.');
     }
 
     public function canTake(User $user, ClassSession $session): bool

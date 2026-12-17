@@ -6,6 +6,7 @@ use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Modules\Class\Enums\SessionActivity;
 use Modules\Class\Enums\SessionStatus;
 use Modules\Class\Models\ClassSession;
 
@@ -13,7 +14,7 @@ use Modules\Class\Models\ClassSession;
  * Recording what a session covered (ADR 0025): the plan topics it
  * finished, a summary, homework with a due date and materials. Taken by
  * the session's teacher or substitute, the class's members whose role
- * records content, and whoever may edit the class (SessionAccess).
+ * grants it, and whoever may edit the class (SessionAccess).
  * Recording it marks the session held.
  */
 class SessionContentBook
@@ -26,7 +27,7 @@ class SessionContentBook
             return 'جلسه‌ی آزاد مطالب و تکلیف ندارد.';
         }
 
-        return $this->access->refusal($user, $session, 'records_content', (int) config('class.content.locks_after_days'), 'شما مطالب جلسه‌های این کلاس را ثبت نمی‌کنید.');
+        return $this->access->refusal($user, $session, SessionActivity::Content, (int) config('class.content.locks_after_days'), 'شما مطالب جلسه‌های این کلاس را ثبت نمی‌کنید.');
     }
 
     public function canRecord(User $user, ClassSession $session): bool

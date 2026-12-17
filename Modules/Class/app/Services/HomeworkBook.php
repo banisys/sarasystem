@@ -5,6 +5,7 @@ namespace Modules\Class\Services;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Modules\Class\Enums\SessionActivity;
 use Modules\Class\Enums\SessionStatus;
 use Modules\Class\Models\ClassSession;
 use Modules\Class\Models\HomeworkSubmission;
@@ -13,8 +14,8 @@ use Modules\Class\Models\HomeworkSubmission;
  * Handing in and grading homework (ADR 0030). The session's attendees hand
  * in an answer and/or files from «کلاس‌های من» and may change them until
  * graded; after the due day it is marked late (or refused, by config). The
- * session's teacher or substitute, the class's members whose role records
- * content, and whoever may edit the class give a score and feedback, at
+ * session's teacher or substitute, the class's members whose role grants
+ * it, and whoever may edit the class give a score and feedback, at
  * any time.
  */
 class HomeworkBook
@@ -59,8 +60,7 @@ class HomeworkBook
         }
 
         return ($session->classroom !== null && $user->can('update', $session->classroom))
-            || $this->access->isClassStaff($user, $session)
-            || $this->access->isStaffOf($user, $session, 'records_content');
+            || $this->access->allows($user, $session, SessionActivity::Homework);
     }
 
     public function submissionOf(User $user, ClassSession $session): ?HomeworkSubmission

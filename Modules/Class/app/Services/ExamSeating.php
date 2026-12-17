@@ -5,6 +5,7 @@ namespace Modules\Class\Services;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
+use Modules\Class\Enums\SessionActivity;
 use Modules\Class\Enums\SessionKind;
 use Modules\Class\Enums\SessionStatus;
 use Modules\Class\Models\ClassSession;
@@ -15,7 +16,7 @@ class ExamSeating
 
     public const MAX_COLUMNS = 20;
 
-    public function __construct(private AttendanceRegister $attendance) {}
+    public function __construct(private AttendanceRegister $attendance, private SessionAccess $access) {}
 
     public function canEdit(User $user, ClassSession $session, bool $inUserPanel = false): bool
     {
@@ -34,7 +35,8 @@ class ExamSeating
             && $session->status !== SessionStatus::Cancelled
             && $session->classroom !== null
             && ($user->can('update', $session->classroom)
-                || ($inUserPanel && ClassSession::query()->whereKey($session->getKey())->taughtBy($user)->exists()));
+                || ($inUserPanel && (ClassSession::query()->whereKey($session->getKey())->taughtBy($user)->exists()
+                    || $this->access->roleAllows($user, $session, SessionActivity::Seating))));
     }
 
     /**

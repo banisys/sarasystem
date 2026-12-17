@@ -5,6 +5,7 @@ namespace Modules\Class\Services;
 use App\Models\User;
 use App\Support\SessionLessonLibrary;
 use Illuminate\Validation\ValidationException;
+use Modules\Class\Enums\SessionActivity;
 use Modules\Class\Enums\SessionKind;
 use Modules\Class\Enums\SessionStatus;
 use Modules\Class\Models\ClassSession;
@@ -23,7 +24,7 @@ class SessionLessons
 
         $ids = $session->shared_lesson_ids ?? [];
         $staff = $this->access->isClassStaff($viewer, $session);
-        $canManage = $isOwn && $staff;
+        $canManage = $isOwn && $this->access->allowsStaff($viewer, $session, SessionActivity::Content);
         if (! $canManage && ($ids === [] || (! $staff && ! $this->isOnRoster($session, $viewer)))) {
             return null;
         }
@@ -45,7 +46,7 @@ class SessionLessons
     public function update(ClassSession $session, User $user, array $codes): void
     {
         abort_unless($this->availableIn($session), 404);
-        abort_unless($session->status !== SessionStatus::Cancelled && $this->access->isClassStaff($user, $session), 403);
+        abort_unless($session->status !== SessionStatus::Cancelled && $this->access->allowsStaff($user, $session, SessionActivity::Content), 403);
 
         $idsByCode = $this->library->idsByCode($codes);
         foreach ($codes as $code) {

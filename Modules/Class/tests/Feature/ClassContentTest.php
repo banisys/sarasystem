@@ -129,11 +129,10 @@ class ClassContentTest extends TestCase
         $session = $this->sessionOn('2026-10-31');
         $supervisor = User::factory()->create();
         $this->grantRole($supervisor, $this->west, 'teacher');
-        app(ClassMembers::class)->add($this->classroom, ClassRole::factory()->for($this->primary)->create(['title' => 'ناظر', 'takes_attendance' => true]), [$supervisor->id]);
+        app(ClassMembers::class)->add($this->classroom, ClassRole::factory()->for($this->primary)->create(['title' => 'ناظر']), [$supervisor->id]);
         $book = app(SessionContentBook::class);
 
-        // ADR 0070: every staff member of the class, whatever the role's flags,
-        // and at any time; an attendee never (without the flag).
+        // ADR 0070: staff whose role grants it, at any time.
         $this->assertTrue($book->canRecord($this->teacher, $session));
         $this->assertTrue($book->canRecord($supervisor, $session));
 

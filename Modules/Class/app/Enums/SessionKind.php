@@ -27,4 +27,27 @@ enum SessionKind: string implements HasLabel
             self::Free => 'جلسه‌ی آزاد',
         };
     }
+
+    /**
+     * The kinds a class has, which class roles have activities in (ADR 0235).
+     *
+     * @return list<self>
+     */
+    public static function ofClasses(): array
+    {
+        return [self::Regular, self::NonInstructional, self::Exam];
+    }
+
+    /**
+     * Its name beside the other kinds, where «عادی» alone says too little.
+     */
+    public function classLabel(): string
+    {
+        return match ($this) {
+            self::Regular => 'جلسهٔ درسی',
+            self::NonInstructional => 'جلسهٔ غیردرسی',
+            self::Exam => 'جلسهٔ آزمون',
+            self::Free => 'جلسهٔ آزاد',
+        };
+    }
 }

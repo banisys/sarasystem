@@ -8,7 +8,10 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
+use Modules\Class\Enums\SessionActivity;
+use Modules\Class\Filament\Forms\Components\SessionActivityMatrix;
 
 class ClassRoleForm
 {
@@ -29,19 +32,20 @@ class ClassRoleForm
                     ->default([])
                     ->dehydrateStateUsing(fn (?array $state): array => array_values(array_map('intval', $state ?? []))),
                 Toggle::make('is_attendee')
+                    ->columnSpanFull()
                     ->label('شرکت‌کننده است')
                     ->live()
-                    ->helperText('حضور و غیابش ثبت می‌شود و در ظرفیت کلاس حساب می‌شود. نقشی که شرکت‌کننده نیست (مدرس، ناظر، پشتیبان، …) در هر جلسه‌ی کلاس، گذشته، امروز یا آینده، حضور و غیاب می‌گیرد، مطالب ثبت می‌کند و تکلیف‌ها را نمره می‌دهد.'),
-                Toggle::make('takes_attendance')
-                    ->label('حضور و غیاب می‌گیرد')
-                    ->helperText('برای شرکت‌کننده‌ها (مثلاً نماینده‌ی کلاس): از کمی پیش از شروع جلسه تا چند روز بعد.')
-                    ->visible(fn (Get $get): bool => (bool) $get('is_attendee')),
-                Toggle::make('records_content')
-                    ->label('مطالب جلسه را ثبت می‌کند')
-                    ->helperText('برای شرکت‌کننده‌ها: از کمی پیش از شروع جلسه تا چند روز بعد.')
-                    ->visible(fn (Get $get): bool => (bool) $get('is_attendee')),
+                    ->afterStateUpdated(fn (Set $set, bool $state) => $set('session_activities', SessionActivity::defaults($state)))
+                    ->helperText('حضور و غیابش ثبت می‌شود و در ظرفیت کلاس حساب می‌شود. با تغییر این گزینه، فعالیت‌های زیر به حالت پیش‌فرض برمی‌گردد.'),
+                SessionActivityMatrix::make('session_activities')
+                    ->columnSpanFull()
+                    ->label('فعالیت‌ها در جلسه‌های کلاس')
+                    ->forAttendees(fn (Get $get): bool => (bool) $get('is_attendee'))
+                    ->belowLabel(fn (Get $get): string => $get('is_attendee')
+                        ? 'مثلاً برای نمایندهٔ کلاس. فقط از '.config('class.attendance.opens_minutes_before').' دقیقه پیش از شروع جلسه تا چند روز پس از آن (حضور و غیاب '.config('class.attendance.locks_after_days').' روز، مطالب '.config('class.content.locks_after_days').' روز).'
+                        : 'در همهٔ کلاس‌ها و برای جلسه‌های گذشته، امروز و آینده. مدرس، مراقب یا جایگزینِ تعیین‌شده برای یک جلسه، همهٔ فعالیت‌های همان جلسه را دارد.'),
             ])
-            ->columns(1);
+            ->columns(['default' => 1, 'sm' => 2]);
     }
 
     /**

@@ -16,6 +16,7 @@ use Modules\Class\Enums\AttendanceStatus;
 use Modules\Class\Enums\ClassMode;
 use Modules\Class\Enums\Frequency;
 use Modules\Class\Enums\OnlinePlatform;
+use Modules\Class\Enums\SessionActivity;
 use Modules\Class\Enums\SessionStatus;
 use Modules\Class\Models\Attendance;
 use Modules\Class\Models\ClassRole;
@@ -129,7 +130,7 @@ class ClassSampleGenerator
     public static function defaultMembers(): array
     {
         $roles = ClassRole::definedRoles()->get();
-        $teacher = $roles->first(fn (ClassRole $role): bool => ! $role->is_attendee && $role->records_content);
+        $teacher = $roles->first(fn (ClassRole $role): bool => ! $role->is_attendee && $role->grants(SessionActivity::Content));
 
         return $roles->mapWithKeys(fn (ClassRole $role): array => [
             $role->getKey() => $role->is_attendee && $role->is($roles->firstWhere('is_attendee', true)) ? 10 : ($role->is($teacher) ? 1 : 0),
@@ -304,8 +305,8 @@ class ClassSampleGenerator
         // Who teaches the timetable: those who record content, else those
         // who take attendance, else any staff member.
         $staffRoles = $roles->only(array_keys($people['staff']));
-        $teachingRole = $staffRoles->first(fn (ClassRole $role): bool => $role->records_content)
-            ?? $staffRoles->first(fn (ClassRole $role): bool => $role->takes_attendance)
+        $teachingRole = $staffRoles->first(fn (ClassRole $role): bool => $role->grants(SessionActivity::Content))
+            ?? $staffRoles->first(fn (ClassRole $role): bool => $role->grants(SessionActivity::Attendance))
             ?? $staffRoles->first();
         $people['teachers'] = $teachingRole ? $people['staff'][$teachingRole->getKey()] : [];
 
