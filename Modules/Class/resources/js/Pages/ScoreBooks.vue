@@ -12,7 +12,7 @@ import 'element-plus/es/components/select/style/css';
 import { computed, ref } from 'vue';
 import AppLayout from '@/Layouts/AppLayout.vue';
 
-// «دفتر نمره» (ADR 0032): the subjects the teacher teaches in classes with a grade.
+// «ثبت نمرات» (ADR 0032): the subjects the teacher teaches in classes with a grade.
 const props = defineProps({
     assignments: { type: Array, required: true },
 });
@@ -55,11 +55,11 @@ const classrooms = computed(() => {
 </script>
 
 <template>
-    <Head title="دفتر نمره" />
+    <Head title="ثبت نمرات" />
 
     <AppLayout>
         <div class="@container grid min-w-0 gap-4 sm:gap-5">
-            <UiPageHeader title="دفتر نمره" description="درس و دورهٔ نمره‌دهی را انتخاب کنید." icon="book" />
+            <UiPageHeader title="ثبت نمرات" description="درس و دورهٔ نمره‌دهی را انتخاب کنید." icon="book" />
 
             <div
                 v-if="assignments.length > 1"

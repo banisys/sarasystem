@@ -15,7 +15,9 @@
 
 ## Decision
 
-The row action opens [ClassScoreBook](../../Modules/Class/app/Filament/Resources/Classrooms/Pages/ClassScoreBook.php) at `classes/{id}/score-book` in a new tab, as «ثبت نمرات» does.
+The row action opens [ClassScoreBook](../../Modules/Class/app/Filament/Resources/Classrooms/Pages/ClassScoreBook.php) at `classes/{id}/score-book` in a new tab, as «ثبت نمرات» on a member row does.
+
+The page and its row action are titled «ثبت نمرات کلاس», and the teachers' pages in the user panel «ثبت نمرات». Both replace «دفتر نمره» and match the member action «ثبت نمرات».
 
 - It opens on the first period still open for entry and the first subject. A chosen period and subject are kept in the URL.
 - The subject list shows how many current learners have a score. Class editors see every subject; a subject teacher sees only their own.

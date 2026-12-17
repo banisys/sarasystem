@@ -26,7 +26,7 @@ use Modules\Class\Services\ScoreBook;
 use Modules\Class\Services\ScoreBookException;
 
 /**
- * «دفتر نمره» of a class (ADR 0234): one subject's scores in a score period
+ * «ثبت نمرات کلاس» of a class (ADR 0234): one subject's scores in a score period
  * for the whole roster. The period and subject are kept in the URL.
  */
 class ClassScoreBook extends Page
@@ -35,7 +35,7 @@ class ClassScoreBook extends Page
 
     protected static string $resource = ClassroomResource::class;
 
-    protected static ?string $title = 'دفتر نمره';
+    protected static ?string $title = 'ثبت نمرات کلاس';
 
     protected Width|string|null $maxContentWidth = Width::Full;
 

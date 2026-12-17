@@ -17,7 +17,7 @@ use Modules\Class\Services\ScoreBook;
 use Modules\Class\Services\ScoreBookException;
 
 /**
- * «دفتر نمره» in the user panel (ADR 0032): the subjects a teacher teaches
+ * «ثبت نمرات» in the user panel (ADR 0032): the subjects a teacher teaches
  * in their classes, and for each, the period's score per learner.
  */
 class ScoreBookController extends Controller

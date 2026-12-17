@@ -115,13 +115,13 @@ class ClassServiceProvider extends ModuleServiceProvider
             ];
         });
 
-        // «دفتر نمره» for subject teachers, «کارنامه» for
+        // «ثبت نمرات» for subject teachers, «کارنامه» for
         // learners with a published report card and their guardians (ADR 0032).
         UserPanel::navigationUsing('class-grading', function (User $user, Tenant $tenant): array {
             $cards = app(ReportCards::class);
 
             return [
-                ...(app(ScoreBook::class)->assignmentsOf($user)->isNotEmpty() ? [['title' => 'دفتر نمره', 'url' => route('class.scores.index'), 'icon' => 'pencil']] : []),
+                ...(app(ScoreBook::class)->assignmentsOf($user)->isNotEmpty() ? [['title' => 'ثبت نمرات', 'url' => route('class.scores.index'), 'icon' => 'pencil']] : []),
                 ...($cards->publishedFor($user, $tenant)->isNotEmpty() ? [['title' => 'کارنامه', 'url' => route('class.report-cards.index'), 'icon' => 'academic']] : []),
                 ...app(Guardians::class)->wardsIn($user, $tenant)
                     ->filter(fn (User $ward): bool => $cards->publishedFor($ward, $tenant)->isNotEmpty())

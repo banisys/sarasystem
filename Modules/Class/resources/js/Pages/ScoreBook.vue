@@ -42,11 +42,11 @@ function save() {
 </script>
 
 <template>
-    <Head :title="`دفتر نمره · ${classroom.title}`" />
+    <Head :title="`ثبت نمرات · ${classroom.title}`" />
 
     <AppLayout>
         <div class="@container grid min-w-0 gap-4">
-            <UiPageHeader :title="subject.title" :description="classroom.title" icon="book" :back-href="route('class.scores.index')" back-label="دفتر نمره" />
+            <UiPageHeader :title="subject.title" :description="classroom.title" icon="book" :back-href="route('class.scores.index')" back-label="ثبت نمرات" />
 
             <PanelCard v-if="periods.length">
                 <nav aria-labelledby="score-periods-title" class="grid items-center gap-2.5 p-3 @lg:grid-cols-[auto_minmax(0,1fr)] @lg:gap-4 @lg:p-4">
