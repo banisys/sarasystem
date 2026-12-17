@@ -40,7 +40,7 @@ The legacy LMS:
   - [ScoreBook](../../Modules/Class/app/Services/ScoreBook.php): a class's subjects, scale, learners and periods; `refusal()`, `record()` (a number 0–20 or a level; an empty row removes the score), and a teacher's `assignmentsOf()`.
   - [ReportCards](../../Modules/Class/app/Services/ReportCards.php): `build()`, `publishedFor()`, `html()`, `pdf()`.
 - **Admin:**
-  - «مدرسه → دوره‌های نمره‌دهی» (primary tenant; row action «انتشار کارنامه» / «لغو انتشار»);
+  - «کلاس‌ها → دوره‌های نمره‌دهی» in the primary branch. Use «انتشار کارنامه» in the edit form to publish or unpublish a period's report cards.
   - «دفتر نمره» on classes with a grade;
   - «کارنامه (PDF)» on academic records.
 - **User panel:**

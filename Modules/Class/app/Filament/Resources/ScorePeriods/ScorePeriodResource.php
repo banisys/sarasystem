@@ -4,7 +4,6 @@ namespace Modules\Class\Filament\Resources\ScorePeriods;
 
 use App\Filament\Concerns\OnlyInPrimaryTenant;
 use BackedEnum;
-use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\DatePicker;
@@ -65,7 +64,7 @@ class ScorePeriodResource extends Resource
                 DatePicker::make('starts_on')->label('از')->helperText('غیبت‌ها و تکالیف این بازه در کارنامه می‌آید.')->jalali()->required(),
                 DatePicker::make('ends_on')->label('تا')->jalali()->afterOrEqual('starts_on')->required(),
                 DatePicker::make('entry_closes_on')->label('مهلت ثبت نمره')->helperText('معلم‌ها تا پایان این روز نمره ثبت می‌کنند؛ خالی یعنی تا انتشار.')->jalali(),
-                Toggle::make('is_published')->label('کارنامه منتشر شده است')->helperText(config('madreseyeto.learner_plural_label').' و سرپرستان کارنامه را می‌بینند و ثبت نمره برای مدرس‌ها بسته می‌شود.'),
+                Toggle::make('is_published')->label('انتشار کارنامه')->helperText(config('madreseyeto.learner_plural_label').' و سرپرستان کارنامه را می‌بینند و ثبت نمره برای مدرس‌ها بسته می‌شود.'),
             ])
             ->columns(2);
     }
@@ -88,12 +87,6 @@ class ScorePeriodResource extends Resource
                 SelectFilter::make('term_id')->label('ترم آموزشی')->options(fn (): array => Term::definedTerms()->orderByDesc('starts_on')->pluck('title', 'id')->all()),
             ])
             ->recordActions([
-                Action::make('publish')
-                    ->label(fn (ScorePeriod $record): string => $record->is_published ? 'لغو انتشار کارنامه' : 'انتشار کارنامه')
-                    ->icon(Heroicon::OutlinedMegaphone)
-                    ->requiresConfirmation()
-                    ->authorize('update')
-                    ->action(fn (ScorePeriod $record) => $record->update(['is_published' => ! $record->is_published])),
                 EditAction::make(),
                 DeleteAction::make()
                     ->visible(fn (ScorePeriod $record): bool => $record->scores_count === 0)
