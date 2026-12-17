@@ -688,3 +688,13 @@ html.dark .direct-permissions .fi-fo-checkbox-list-option:not(:has(.role-permiss
         color: var(--danger-600);
     }
 }
+
+/* The Jalali calendar opens in the top layer (ADR 0233): drop the browser's
+   own popover styles, as x-float positions it. */
+.fi-fo-date-time-picker .fi-fo-date-time-picker-panel[popover] {
+    inset: auto;
+    margin: 0;
+    border: 0;
+    overflow: visible;
+    color: inherit;
+}

@@ -70,7 +70,7 @@
                 const top = event.clientY - bounds.top - modalWindow.clientTop;
                 const right = modalWindow.clientWidth - left;
                 const bottom = modalWindow.clientHeight - top;
-                if (event.target.closest('.fi-modal-window') !== modalWindow || Math.min(left, right, top, bottom) < 0) {
+                if (event.target.closest('.fi-modal-window') !== modalWindow || event.target.closest('[popover]') || Math.min(left, right, top, bottom) < 0) {
                     return { horizontal: 0, vertical: 0 };
                 }
 

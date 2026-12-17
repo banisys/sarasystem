@@ -136,7 +136,9 @@
                     x-ref="panel"
                     x-on:mousedown="if (! $event.target.closest('input, select, button')) $event.preventDefault()"
                     x-cloak
-                    x-float.placement.bottom-start.offset.flip.shift="{ offset: 8 }"
+                    popover="manual"
+                    x-sara-top-layer
+                    x-float.placement.bottom-start.offset.flip.shift.teleport="{ offset: 8, flip: { boundary: [] }, shift: { boundary: [] } }"
                     wire:ignore
                     wire:key="{{ $livewireKey }}.panel"
                     @class([

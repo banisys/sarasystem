@@ -25,6 +25,7 @@ Defining scope of the redesign: which LMS features to keep, drop and add.
 - Real SMS provider driver (choose provider: Kavenegar / Ghasedak / …; credentials from the user).
 
 ## Done
+- 2026-12-17 — Fixed the Jalali calendar being cut off in short admin dialogs: it now opens above the dialog, within the browser window. Verified the term dialog in light and dark themes, in short windows and at mobile width, and the exam form ([ADR 0233](decisions/0233-typed-jalali-dates-in-admin.md)).
 - 2026-12-17 — Made every Jalali date field in the admin panel typeable, alongside its calendar. Verified typing, invalid dates, keys and calendar picks in the term dialog, and date with time in the exam form ([ADR 0233](decisions/0233-typed-jalali-dates-in-admin.md)).
 - 2026-12-16 — Added «جلسهٔ مشترک» to the non-instructional session form. Staff can register a session for several classes in the same branch, with teaching staff eligible in every selected class. Verified class selection in the North branch ([ADR 0232](decisions/0232-shared-non-instructional-sessions.md)).
 - 2026-12-16 — Added «جلسه آزمون مشترک» to the class calendar. A submission adds the sitting to the selected classes in the same branch and rolls back if any class has a conflict. Verified the class picker in the North branch ([ADR 0231](decisions/0231-shared-exam-sessions.md)).
@@ -1032,7 +1033,6 @@ Defining scope of the redesign: which LMS features to keep, drop and add.
 - 2026-10-22 — Project docs scaffold created.
 
 ## Known issues / tech debt
-- The calendar popup of a Jalali date field can be cut off at the top of a short admin dialog, hiding its month and year (e.g. «ایجاد ترم آموزشی»). Found 2026-12-17; enlarging the dialog or typing the date avoids it.
 - `SessionLessonSharingTest::test_exam_and_cancelled_sessions_refuse_new_lesson_sharing` expects a 403 for a cancelled session but receives 404. The failure reproduces on the baseline before the shared admin form changes.
 - A new branch starts without role permissions ([ADR 0202](decisions/0202-role-permissions-per-tenant.md)). The tutorial's automatic steps grant the defaults, but a branch created manually during a paused tutorial needs `DefaultRoles::grantIn()` or manual role setup.
 - Parallel tests can hit Blade compilation errors when old `storage/framework/views/test_*` folders belong to another user. The full suite passed with `VIEW_COMPILED_PATH` set to a fresh writable temporary directory inside the container.

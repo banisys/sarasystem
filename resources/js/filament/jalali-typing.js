@@ -137,4 +137,19 @@ function jalaliTyping({ displayFormat }) {
     };
 }
 
-document.addEventListener('alpine:init', () => window.Alpine.data('saraJalaliTyping', jalaliTyping));
+// Shows the calendar in the browser's top layer while x-float has it open, so a
+// short dialog or a glass pane can't cut it off.
+function topLayer(panel, _, { cleanup }) {
+    const observer = new MutationObserver(() => {
+        const isShown = panel.style.display === 'block';
+        if (panel.isConnected && isShown !== panel.matches(':popover-open')) panel.togglePopover(isShown);
+    });
+
+    observer.observe(panel, { attributeFilter: ['style'] });
+    cleanup(() => observer.disconnect());
+}
+
+document.addEventListener('alpine:init', () => {
+    window.Alpine.data('saraJalaliTyping', jalaliTyping);
+    window.Alpine.directive('sara-top-layer', topLayer);
+});

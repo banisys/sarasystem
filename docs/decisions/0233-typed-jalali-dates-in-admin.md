@@ -16,6 +16,7 @@ Override the [package view](../../resources/views/vendor/filament-jalali/compone
 - **Invalid input:** a date that doesn't exist, is outside the field's limits or is outside the years 1200–1599 (probably Gregorian) goes back to the saved one on leaving the field. Emptying the field clears it.
 - **Date and time:** «1405/07/01 08:30». Without a time, the current one is kept. Fields with `->seconds(false)` no longer show seconds.
 - **Keys:** ↑ / ↓ highlight the previous or next day (a week with Shift) and Enter picks it. ← / → and Backspace now edit the text.
+- **Calendar position:** the calendar is a `popover` in the browser's top layer, so a short dialog or a dark glass pane doesn't cut it off. It opens below or above the field depending on the room in the browser window. `x-float` still positions and closes it.
 
 ## Consequences
 - Saved values are unchanged, so forms and validation need no changes.
