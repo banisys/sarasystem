@@ -113,12 +113,17 @@ class ClassMemberReportCards extends Page
                         ->table([
                             TableColumn::make('درس'),
                             ...($numeric ? [TableColumn::make('ضریب')] : []),
+                            ...($card['has_continuous_score'] ? [TableColumn::make('مستمر'), TableColumn::make('پایانی')] : []),
                             TableColumn::make($numeric ? 'نمره' : 'ارزشیابی'),
                             TableColumn::make('توضیح'),
                         ])
                         ->schema([
                             TextEntry::make('subject'),
                             ...($numeric ? [TextEntry::make('coefficient')] : []),
+                            ...($card['has_continuous_score'] ? [
+                                TextEntry::make('continuous')->placeholder('—'),
+                                TextEntry::make('final')->placeholder('—'),
+                            ] : []),
                             TextEntry::make('result')->placeholder('—'),
                             TextEntry::make('note')->placeholder('—'),
                         ]),

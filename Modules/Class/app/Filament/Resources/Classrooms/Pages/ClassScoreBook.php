@@ -47,10 +47,10 @@ class ClassScoreBook extends Page
     #[Url(as: 'subject')]
     public ?int $subjectId = null;
 
-    /** @var array<int, array{score: string, level: string, note: string}> by user id */
+    /** @var array<int, array{continuous_score: string, score: string, level: string, note: string}> by user id */
     public array $rows = [];
 
-    /** @var array<int, array{score: string, level: string, note: string}> as last read from the database */
+    /** @var array<int, array{continuous_score: string, score: string, level: string, note: string}> as last read from the database */
     #[Locked]
     public array $loadedRows = [];
 
@@ -125,6 +125,7 @@ class ClassScoreBook extends Page
                 $score = $scores->get($learner->getKey());
 
                 return [$learner->getKey() => [
+                    'continuous_score' => $score?->continuous_score === null ? '' : (string) (float) $score->continuous_score,
                     'score' => $score?->score === null ? '' : (string) (float) $score->score,
                     'level' => $score?->level?->value ?? '',
                     'note' => $score?->note ?? '',
@@ -140,11 +141,13 @@ class ClassScoreBook extends Page
         abort_if($period === null, 404);
 
         $this->rows = array_map($this->normalizeRow(...), array_intersect_key($this->rows, $this->loadedRows));
+        $scoreRules = ['bail', 'nullable', 'numeric', 'decimal:0,2', 'min:0', 'max:'.ScoreBook::MAX_SCORE];
         $this->validate([
-            'rows.*.score' => ['bail', 'nullable', 'numeric', 'decimal:0,2', 'min:0', 'max:'.ScoreBook::MAX_SCORE],
+            'rows.*.continuous_score' => $scoreRules,
+            'rows.*.score' => $scoreRules,
             'rows.*.level' => ['nullable', Rule::enum(DescriptiveLevel::class)],
             'rows.*.note' => ['nullable', 'string', 'max:255'],
-        ], attributes: ['rows.*.score' => 'نمره', 'rows.*.level' => 'ارزشیابی', 'rows.*.note' => 'توضیح']);
+        ], attributes: ['rows.*.continuous_score' => 'نمرهٔ مستمر', 'rows.*.score' => 'نمره', 'rows.*.level' => 'ارزشیابی', 'rows.*.note' => 'توضیح']);
 
         // Only what changed here, so a colleague's scores saved meanwhile stay.
         $changed = array_filter($this->rows, fn (array $row, int $userId): bool => $row !== $this->loadedRows[$userId], ARRAY_FILTER_USE_BOTH);
@@ -163,39 +166,53 @@ class ClassScoreBook extends Page
 
     public function content(Schema $schema): Schema
     {
+        return $schema->components([
+            // Saving validates first, which builds the schema; the data is read when it is shown.
+            View::make('class::filament.score-book')->viewData(fn (): array => $this->scoreBookData()),
+        ]);
+    }
+
+    /** @return array<string, mixed> */
+    private function scoreBookData(): array
+    {
         $period = $this->period();
         $classroom = $this->classroom();
+        $scale = $this->book()->profileOf($classroom)->scale;
         $learners = $period === null ? collect() : $this->book()->learners($classroom)
             ->filter(fn (User $learner): bool => array_key_exists($learner->getKey(), $this->loadedRows));
 
-        return $schema->components([
-            View::make('class::filament.score-book')->viewData([
-                'periods' => $this->periods(),
-                'period' => $period,
-                'subjects' => $this->subjects(),
-                'subject' => $this->subjects()->firstWhere('id', $this->subjectId),
-                'learners' => $learners,
-                'enteredCounts' => $period === null ? collect() : $this->book()->enteredCounts($classroom, $period, $learners->modelKeys()),
-                'numeric' => $this->book()->profileOf($classroom)->scale === ScoreScale::Numeric,
-                'levels' => DescriptiveLevel::cases(),
-                'maxScore' => ScoreBook::MAX_SCORE,
-                'refusal' => $period === null ? null : $this->book()->refusal($this->user(), $classroom, $period, (int) $this->subjectId),
-            ]),
-        ]);
+        return [
+            'periods' => $this->periods(),
+            'period' => $period,
+            'subjects' => $this->subjects(),
+            'subject' => $this->subjects()->firstWhere('id', $this->subjectId),
+            'learners' => $learners,
+            'enteredCounts' => $period === null ? collect() : $this->book()->enteredCounts($classroom, $period, $learners->modelKeys()),
+            'numeric' => $scale === ScoreScale::Numeric,
+            'continuous' => (bool) $period?->hasContinuousScoreOn($scale),
+            'levels' => DescriptiveLevel::cases(),
+            'maxScore' => ScoreBook::MAX_SCORE,
+            'refusal' => $period === null ? null : $this->book()->refusal($this->user(), $classroom, $period, (int) $this->subjectId),
+        ];
     }
 
     /**
      * Accepts Persian digits and «۱۷٫۵», «17/5» or «17,5» for decimals.
      *
-     * @return array{score: string, level: string, note: string}
+     * @return array{continuous_score: string, score: string, level: string, note: string}
      */
     private function normalizeRow(mixed $row): array
     {
         $text = fn (string $key): string => is_array($row) && is_scalar($row[$key] ?? null) ? trim((string) $row[$key]) : '';
-        $score = strtr(Identifiers::toLatinDigits($text('score')), ['٫' => '.', '/' => '.', ',' => '.', '،' => '.']);
+        $score = function (string $key) use ($text): string {
+            $value = strtr(Identifiers::toLatinDigits($text($key)), ['٫' => '.', '/' => '.', ',' => '.', '،' => '.']);
+
+            return is_numeric($value) && preg_match('/^\d+(\.\d{1,2})?$/', $value) ? (string) (float) $value : $value;
+        };
 
         return [
-            'score' => is_numeric($score) && preg_match('/^\d+(\.\d{1,2})?$/', $score) ? (string) (float) $score : $score,
+            'continuous_score' => $score('continuous_score'),
+            'score' => $score('score'),
             'level' => $text('level'),
             'note' => $text('note'),
         ];

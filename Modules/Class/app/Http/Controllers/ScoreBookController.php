@@ -49,20 +49,25 @@ class ScoreBookController extends Controller
         $period = $periods->firstWhere('id', (int) $request->query('period')) ?? $periods->first(fn (ScorePeriod $period): bool => $period->isOpenForTeachers()) ?? $periods->last();
         abort_unless($user->can('update', $classroom) || $book->teaches($user, $classroom, $subjectId), 404);
 
+        $profile = $book->profileOf($classroom);
         $scores = $period ? $book->scores($classroom, $period, $subjectId) : collect();
 
         return Inertia::render('Class::ScoreBook', [
             'classroom' => ['id' => $classroom->getKey(), 'title' => $classroom->title],
             'subject' => ['id' => $subjectId, 'title' => $subject['title']],
-            'scale' => $book->profileOf($classroom)->scale->value,
+            'scale' => $profile->scale->value,
             'maxScore' => ScoreBook::MAX_SCORE,
             'periods' => $periods->map(fn (ScorePeriod $item): array => ['id' => $item->getKey(), 'title' => $item->title, 'is_open' => $item->isOpenForTeachers()])->values(),
             'period' => $period ? ['id' => $period->getKey(), 'title' => $period->title] : null,
+            'continuous' => $period?->hasContinuousScoreOn($profile->scale)
+                ? ['weight' => (float) $period->continuous_weight, 'final_weight' => (float) $period->final_weight]
+                : null,
             'refusal' => $period ? $book->refusal($user, $classroom, $period, $subjectId) : 'دوره‌ی نمره‌دهی‌ای برای ترم این کلاس تعریف نشده است.',
             'levels' => collect(DescriptiveLevel::cases())->map(fn (DescriptiveLevel $level): array => ['value' => $level->value, 'label' => $level->getLabel()]),
             'rows' => $book->learners($classroom)->map(fn (User $learner): array => [
                 'user_id' => $learner->getKey(),
                 'name' => $learner->name,
+                'continuous_score' => $scores->get($learner->getKey())?->continuous_score,
                 'score' => $scores->get($learner->getKey())?->score,
                 'level' => $scores->get($learner->getKey())?->level?->value ?? '',
                 'note' => $scores->get($learner->getKey())?->note ?? '',
@@ -80,10 +85,11 @@ class ScoreBookController extends Controller
             'period_id' => ['required', 'integer'],
             'rows' => ['required', 'array'],
             'rows.*.user_id' => ['required', 'integer'],
+            'rows.*.continuous_score' => ['nullable', 'numeric', 'min:0', 'max:'.ScoreBook::MAX_SCORE],
             'rows.*.score' => ['nullable', 'numeric', 'min:0', 'max:'.ScoreBook::MAX_SCORE],
             'rows.*.level' => ['nullable', Rule::enum(DescriptiveLevel::class)],
             'rows.*.note' => ['nullable', 'string', 'max:255'],
-        ]);
+        ], attributes: ['rows.*.continuous_score' => 'نمرهٔ مستمر']);
 
         $period = ScorePeriod::definedPeriods()->findOrFail($data['period_id']);
 

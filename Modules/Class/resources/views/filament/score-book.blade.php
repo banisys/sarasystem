@@ -3,7 +3,17 @@
     $total = $learners->count();
     $editable = $refusal === null;
     $isOpen = $period?->isOpenForTeachers();
-    $grid = 'md:grid-cols-[2rem_minmax(0,1fr)_11rem_minmax(0,1.3fr)]';
+    $scoreFields = $continuous
+        ? ['continuous_score' => 'نمرهٔ مستمر', 'score' => 'نمرهٔ پایانی']
+        : ['score' => 'نمرهٔ'];
+    $grid = $continuous
+        ? 'md:grid-cols-[2rem_minmax(0,1fr)_6.5rem_6.5rem_4.5rem_minmax(0,1.1fr)]'
+        : 'md:grid-cols-[2rem_minmax(0,1fr)_11rem_minmax(0,1.3fr)]';
+    $compactGrid = match (true) {
+        $continuous => 'grid-cols-[minmax(0,1fr)_minmax(0,1fr)_4rem]',
+        $numeric => 'grid-cols-[7rem_minmax(0,1fr)]',
+        default => 'grid-cols-[10rem_minmax(0,1fr)]',
+    };
 @endphp
 
 @if ($period === null)
@@ -18,6 +28,8 @@
             numeric: @js($numeric),
             max: @js($maxScore),
             editable: @js($editable),
+            fields: @js($numeric ? array_keys($scoreFields) : []),
+            weights: @js($continuous ? ['continuous_score' => (float) $period->continuous_weight, 'score' => (float) $period->final_weight] : ['score' => 1.0]),
             discardQuestion: 'تغییرات ذخیره‌نشده از بین می‌رود. ادامه می‌دهید؟',
             latin(value) {
                 return String(value ?? '').trim()
@@ -25,25 +37,35 @@
                     .replace(/[٠-٩]/g, (digit) => '٠١٢٣٤٥٦٧٨٩'.indexOf(digit))
                     .replace(/[٫\/,،]/g, '.')
             },
-            invalid(id) {
-                const score = this.latin($wire.rows[id]?.score)
+            invalid(id, field) {
+                const score = this.latin($wire.rows[id]?.[field])
                 return score !== '' && (! /^\d+(\.\d{1,2})?$/.test(score) || Number(score) > this.max)
+            },
+            result(id) {
+                const scores = this.fields.map((field) => this.latin($wire.rows[id]?.[field]))
+                if (scores.includes('') || this.fields.some((field) => this.invalid(id, field))) return null
+                const total = this.fields.reduce((sum, field) => sum + this.weights[field], 0)
+                const sum = this.fields.reduce((sum, field, index) => sum + Number(scores[index]) * this.weights[field], 0)
+                return Number((sum / total + 1e-9).toFixed(2))
             },
             changed(id) {
                 const row = $wire.rows[id], loaded = $wire.loadedRows[id]
                 if (! row || ! loaded) return false
-                const score = this.latin(row.score)
-                return (score === '' || loaded.score === '' ? score !== loaded.score : Number(score) !== Number(loaded.score))
+                const scoreChanged = (field) => {
+                    const score = this.latin(row[field])
+                    return score === '' || loaded[field] === '' ? score !== loaded[field] : Number(score) !== Number(loaded[field])
+                }
+                return this.fields.some(scoreChanged)
                     || (row.level ?? '') !== loaded.level
                     || (row.note ?? '').trim() !== loaded.note
             },
             get changes() { return Object.keys($wire.rows).filter((id) => this.changed(id)).length },
             get entered() {
-                return Object.keys($wire.rows).filter((id) => this.numeric ? this.latin($wire.rows[id].score) !== '' && ! this.invalid(id) : $wire.rows[id].level).length
+                return Object.keys($wire.rows).filter((id) => this.numeric ? this.result(id) !== null : $wire.rows[id].level).length
             },
             get average() {
-                const scores = Object.keys($wire.rows).filter((id) => ! this.invalid(id)).map((id) => this.latin($wire.rows[id].score)).filter((score) => score !== '')
-                return scores.length ? Number((scores.reduce((sum, score) => sum + Number(score), 0) / scores.length).toFixed(2)) : '—'
+                const scores = Object.keys($wire.rows).map((id) => this.result(id)).filter((score) => score !== null)
+                return scores.length ? Number((scores.reduce((sum, score) => sum + score, 0) / scores.length).toFixed(2)) : '—'
             },
             mayLeave() { return this.changes === 0 || confirm(this.discardQuestion) },
             openPage(period, subject) {
@@ -58,8 +80,10 @@
                 next?.select()
             },
             save() {
-                const wrong = Object.keys($wire.rows).find((id) => this.numeric && this.invalid(id))
-                if (wrong) return document.getElementById(`score-${wrong}`)?.focus()
+                for (const id of Object.keys($wire.rows)) {
+                    const wrong = this.fields.find((field) => this.invalid(id, field))
+                    if (wrong) return document.getElementById(`${wrong}-${id}`)?.focus()
+                }
                 if (this.changes) $wire.save()
             },
         }"
@@ -169,13 +193,25 @@
                 </p>
             @endif
 
+            @if ($continuous && $total > 0)
+                <p class="border-t border-gray-200 px-4 py-2 text-xs text-gray-600 dark:border-white/10 dark:text-gray-400">
+                    نمرهٔ درس: میانگین مستمر با ضریب {{ (float) $period->continuous_weight }} و پایانی با ضریب {{ (float) $period->final_weight }}، پس از ثبت هر دو نمره.
+                </p>
+            @endif
+
             @if ($total === 0)
                 <p class="border-t border-gray-200 px-4 py-10 text-center text-gray-600 dark:border-white/10 dark:text-gray-400">این کلاس شرکت‌کنندهٔ فعلی ندارد.</p>
             @else
                 <div aria-hidden="true" class="hidden gap-4 border-y border-gray-200 bg-gray-50 px-4 py-2 text-xs font-semibold text-gray-600 md:grid {{ $grid }} dark:border-white/10 dark:bg-white/5 dark:text-gray-400">
                     <span>#</span>
                     <span>نام</span>
-                    <span>{{ $numeric ? "نمره از {$maxScore}" : 'ارزشیابی' }}</span>
+                    @if ($continuous)
+                        <span class="text-center">مستمر از {{ $maxScore }}</span>
+                        <span class="text-center">پایانی از {{ $maxScore }}</span>
+                        <span class="text-center">نمرهٔ درس</span>
+                    @else
+                        <span>{{ $numeric ? "نمره از {$maxScore}" : 'ارزشیابی' }}</span>
+                    @endif
                     <span>توضیح</span>
                 </div>
 
@@ -183,45 +219,64 @@
                     @foreach ($learners as $learner)
                         @php
                             $id = $learner->id;
-                            $field = $numeric ? 'score' : 'level';
                         @endphp
                         <li
                             wire:key="learner-{{ $id }}"
                             x-bind:class="changed({{ $id }}) && 'bg-primary-50/60 dark:bg-primary-400/5'"
-                            class="grid grid-cols-[7rem_minmax(0,1fr)] items-start gap-x-3 gap-y-2 px-4 py-3 md:gap-4 md:py-1.5 {{ $numeric ? '' : 'max-md:grid-cols-[10rem_minmax(0,1fr)]' }} {{ $grid }}"
+                            class="grid items-start gap-x-3 gap-y-2 px-4 py-3 md:gap-4 md:py-1.5 {{ $compactGrid }} {{ $grid }}"
                         >
                             <span class="hidden py-2 text-xs text-gray-500 tabular-nums md:block dark:text-gray-400">{{ $loop->iteration }}</span>
                             <span class="col-span-full min-w-0 font-semibold wrap-anywhere text-gray-950 md:col-span-1 md:py-2 dark:text-white">{{ $learner->name }}</span>
 
-                            <div class="min-w-0">
-                                <x-filament::input.wrapper
-                                    :disabled="! $editable"
-                                    :valid="! $errors->has('rows.'.$id.'.'.$field)"
-                                    x-bind:class="invalid({{ $id }}) && 'ring-2! ring-danger-600! dark:ring-danger-500!'"
-                                >
-                                    @if ($numeric)
-                                        <x-filament::input
-                                            id="score-{{ $id }}"
-                                            type="text"
-                                            inputmode="decimal"
-                                            autocomplete="off"
-                                            dir="ltr"
-                                            class="text-center tabular-nums"
-                                            data-score-column="score"
-                                            wire:model="rows.{{ $id }}.score"
-                                            x-on:focus="$el.select()"
-                                            x-on:blur="$wire.rows[{{ $id }}].score = latin($el.value)"
-                                            x-on:keydown.enter.prevent="move($event, 1)"
-                                            x-on:keydown.down.prevent="move($event, 1)"
-                                            x-on:keydown.up.prevent="move($event, -1)"
-                                            x-bind:aria-invalid="invalid({{ $id }})"
-                                            aria-label="نمرهٔ {{ $learner->name }} از {{ $maxScore }}"
-                                            placeholder="—"
+                            @if ($numeric)
+                                @foreach ($scoreFields as $field => $label)
+                                    <div class="min-w-0">
+                                        @if ($continuous)
+                                            <label for="{{ $field }}-{{ $id }}" class="mb-1 block text-xs text-gray-600 md:hidden dark:text-gray-400">{{ $label }}</label>
+                                        @endif
+                                        <x-filament::input.wrapper
                                             :disabled="! $editable"
-                                        />
-                                    @else
+                                            :valid="! $errors->has('rows.'.$id.'.'.$field)"
+                                            x-bind:class="invalid({{ $id }}, '{{ $field }}') && 'ring-2! ring-danger-600! dark:ring-danger-500!'"
+                                        >
+                                            <x-filament::input
+                                                id="{{ $field }}-{{ $id }}"
+                                                type="text"
+                                                inputmode="decimal"
+                                                autocomplete="off"
+                                                dir="ltr"
+                                                class="text-center tabular-nums"
+                                                data-score-column="{{ $field }}"
+                                                wire:model="rows.{{ $id }}.{{ $field }}"
+                                                x-on:focus="$el.select()"
+                                                x-on:blur="$wire.rows[{{ $id }}].{{ $field }} = latin($el.value)"
+                                                x-on:keydown.enter.prevent="move($event, 1)"
+                                                x-on:keydown.down.prevent="move($event, 1)"
+                                                x-on:keydown.up.prevent="move($event, -1)"
+                                                x-bind:aria-invalid="invalid({{ $id }}, '{{ $field }}')"
+                                                aria-label="{{ $label }} {{ $learner->name }} از {{ $maxScore }}"
+                                                placeholder="—"
+                                                :disabled="! $editable"
+                                            />
+                                        </x-filament::input.wrapper>
+                                        <p x-cloak x-show="invalid({{ $id }}, '{{ $field }}')" class="mt-1 text-xs text-danger-600 dark:text-danger-400">عددی از ۰ تا {{ $maxScore }}، تا دو رقم اعشار</p>
+                                        @error("rows.{$id}.{$field}")
+                                            <p x-show="! invalid({{ $id }}, '{{ $field }}')" role="alert" class="mt-1 text-xs text-danger-600 dark:text-danger-400">{{ $message }}</p>
+                                        @enderror
+                                    </div>
+                                @endforeach
+                                @if ($continuous)
+                                    <p class="min-w-0 text-center">
+                                        <span class="mb-1 block text-xs text-gray-600 md:hidden dark:text-gray-400">نمرهٔ درس</span>
+                                        <span class="sr-only max-md:hidden">نمرهٔ درس:</span>
+                                        <span x-text="result({{ $id }}) ?? '—'" class="block py-2 font-semibold text-gray-950 tabular-nums dark:text-white"></span>
+                                    </p>
+                                @endif
+                            @else
+                                <div class="min-w-0">
+                                    <x-filament::input.wrapper :disabled="! $editable" :valid="! $errors->has('rows.'.$id.'.level')">
                                         <x-filament::input.select
-                                            id="score-{{ $id }}"
+                                            id="level-{{ $id }}"
                                             wire:model="rows.{{ $id }}.level"
                                             aria-label="ارزشیابی {{ $learner->name }}"
                                             :disabled="! $editable"
@@ -231,17 +286,14 @@
                                                 <option value="{{ $level->value }}">{{ $level->getLabel() }}</option>
                                             @endforeach
                                         </x-filament::input.select>
-                                    @endif
-                                </x-filament::input.wrapper>
-                                @if ($numeric)
-                                    <p x-cloak x-show="invalid({{ $id }})" class="mt-1 text-xs text-danger-600 dark:text-danger-400">عددی از ۰ تا {{ $maxScore }}، تا دو رقم اعشار</p>
-                                @endif
-                                @error("rows.{$id}.{$field}")
-                                    <p @if ($numeric) x-show="! invalid({{ $id }})" @endif role="alert" class="mt-1 text-xs text-danger-600 dark:text-danger-400">{{ $message }}</p>
-                                @enderror
-                            </div>
+                                    </x-filament::input.wrapper>
+                                    @error("rows.{$id}.level")
+                                        <p role="alert" class="mt-1 text-xs text-danger-600 dark:text-danger-400">{{ $message }}</p>
+                                    @enderror
+                                </div>
+                            @endif
 
-                            <div class="min-w-0">
+                            <div @class(['min-w-0', 'max-md:col-span-full' => $continuous])>
                                 <x-filament::input.wrapper :disabled="! $editable" :valid="! $errors->has('rows.'.$id.'.note')">
                                     <x-filament::input
                                         type="text"
@@ -253,7 +305,7 @@
                                         x-on:keydown.down.prevent="move($event, 1)"
                                         x-on:keydown.up.prevent="move($event, -1)"
                                         aria-label="توضیح برای {{ $learner->name }}"
-                                        placeholder="توضیح (اختیاری)"
+                                        placeholder="{{ $continuous ? 'توضیح' : 'توضیح (اختیاری)' }}"
                                         :disabled="! $editable"
                                     />
                                 </x-filament::input.wrapper>

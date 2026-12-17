@@ -19,6 +19,7 @@ use Modules\Class\Filament\Resources\Classrooms\Pages\ClassMemberScores;
 use Modules\Class\Filament\Resources\Classrooms\Pages\ClassScoreBook;
 use Modules\Class\Filament\Resources\Classrooms\Pages\ListClassrooms;
 use Modules\Class\Filament\Resources\Classrooms\RelationManagers\MembersRelationManager;
+use Modules\Class\Filament\Resources\ScorePeriods\Pages\ListScorePeriods;
 use Modules\Class\Filament\Resources\ScorePeriods\ScorePeriodResource;
 use Modules\Class\Models\Attendance;
 use Modules\Class\Models\ClassMember;
@@ -30,6 +31,7 @@ use Modules\Class\Models\Score;
 use Modules\Class\Models\ScorePeriod;
 use Modules\Class\Models\Subject;
 use Modules\Class\Models\Term;
+use Modules\Class\Services\ScoreBook;
 use Tests\Concerns\InteractsWithTenants;
 use Tests\TestCase;
 
@@ -184,6 +186,7 @@ class ClassGradingTest extends TestCase
             ->assertNotified('نمره‌ها ذخیره شد.')
             ->assertSet("rows.{$learner->id}.score", '17.5')
             ->assertSet("rows.{$classmate->id}.score", '13')
+            ->assertSee('2 از 2')
             ->call('open', $otherPeriod->id, $subject->id)
             ->assertSet('periodId', $otherPeriod->id)
             ->assertSet("rows.{$learner->id}.score", '')
@@ -348,6 +351,114 @@ class ClassGradingTest extends TestCase
         $this->post(route('class.scores.store', ['classroom' => $classA, 'subjectId' => $subject->id]), [
             'period_id' => $period->id, 'rows' => [['user_id' => $learner->id, 'score' => 15]],
         ])->assertSessionHasErrors(['form' => 'ثبت نمره‌ی این دوره بسته است.']);
+    }
+
+    public function test_a_period_with_continuous_scores_combines_them_with_the_final_score(): void
+    {
+        [$primary, $branch, $subject, $period] = $this->gradingPeriod();
+        $period->update(['has_continuous_score' => true, 'continuous_weight' => 1, 'final_weight' => 2]);
+        [$teacher, $learner, $classmate] = User::factory()->count(3)->create();
+        foreach ([$teacher, $learner, $classmate] as $user) {
+            $this->grantRole($user, $branch, 'member');
+        }
+        $attendee = ClassRole::factory()->for($primary)->attendee()->create();
+        $classroom = $this->gradedClass($branch, $period, $subject, $teacher, $learner, $attendee);
+        ClassMember::factory()->for($classroom)->for($attendee, 'classRole')->for($classmate, 'user')->create();
+        $route = ['classroom' => $classroom, 'subjectId' => $subject->id];
+        $save = fn (array $rows) => $this->post(route('class.scores.store', $route), ['period_id' => $period->id, 'rows' => $rows]);
+
+        $this->withSession([ResolveCurrentTenant::SESSION_KEY => $branch->id])->actingAs($teacher);
+        $this->get(route('class.scores.show', $route))->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('continuous', ['weight' => 1, 'final_weight' => 2]));
+        $save([['user_id' => $learner->id, 'continuous_score' => 21, 'score' => 14]])->assertSessionHasErrors('rows.0.continuous_score');
+        $save([
+            ['user_id' => $learner->id, 'continuous_score' => 20, 'score' => 14],
+            ['user_id' => $classmate->id, 'continuous_score' => 18, 'score' => ''],
+        ])->assertSessionHasNoErrors();
+        $this->assertSame(1, app(ScoreBook::class)->enteredCounts($classroom, $period, [$learner->id, $classmate->id])[$subject->id]);
+
+        // Both scores are needed for a result.
+        $period->update(['is_published' => true]);
+        $this->actingAs($learner)->get(route('class.report-cards.index'))->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('cards.0.has_continuous_score', true)
+            ->where('cards.0.rows.0.continuous', '20')
+            ->where('cards.0.rows.0.final', '14')
+            ->where('cards.0.rows.0.result', '16')
+            ->where('cards.0.average', '16'));
+        $this->get(route('class.report-cards.pdf', ['periodId' => $period->id, 'classroomId' => $classroom->id]))->assertOk();
+        $this->actingAs($classmate)->get(route('class.report-cards.index'))->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('cards.0.rows.0.continuous', '18')
+            ->where('cards.0.rows.0.result', null)
+            ->where('cards.0.average', null));
+
+        // Without continuous scores the final score counts alone; saving keeps the stored one.
+        $period->update(['is_published' => false, 'has_continuous_score' => false]);
+        $this->actingAs($teacher);
+        $save([['user_id' => $learner->id, 'continuous_score' => 5, 'score' => 15]])->assertSessionHasNoErrors();
+        $score = Score::withoutTenantScope()->where('user_id', $learner->id)->sole();
+        $this->assertSame(['20.00', '15.00'], [$score->continuous_score, $score->score]);
+        $this->assertSame(15.0, $period->resultOf($score));
+    }
+
+    public function test_class_editors_enter_continuous_scores_by_subject_and_by_member(): void
+    {
+        [$primary, $branch, $subject, $period] = $this->gradingPeriod();
+        $singleScorePeriod = ScorePeriod::query()->create([
+            'tenant_id' => $primary->id, 'term_id' => $period->term_id, 'title' => 'آبان',
+            'starts_on' => today(), 'ends_on' => today()->addMonth(),
+        ]);
+        $period->update(['has_continuous_score' => true]);
+        [$admin, $learner] = User::factory()->count(2)->create();
+        $admin->makeSuperAdmin($primary);
+        $attendee = ClassRole::factory()->for($primary)->attendee()->create();
+        $classroom = $this->gradedClass($branch, $period, $subject, $admin, $learner, $attendee);
+        $this->actingInPanel($admin, $branch);
+
+        Livewire::withQueryParams(['period' => $period->id])
+            ->test(ClassScoreBook::class, ['record' => $classroom->id])
+            ->assertSee('نمرهٔ مستمر')
+            ->set("rows.{$learner->id}.continuous_score", '۱۸٫۵')
+            ->call('save')
+            ->assertHasNoErrors()
+            ->assertSet("rows.{$learner->id}.continuous_score", '18.5')
+            ->call('open', $singleScorePeriod->id, $subject->id)
+            ->assertDontSee('نمرهٔ مستمر');
+
+        Livewire::test(ClassMemberScores::class, ['record' => $classroom->id, 'member' => $classroom->members()->sole()->id])
+            ->set('data.period_id', $singleScorePeriod->id)
+            ->assertDontSee('نمرهٔ مستمر')
+            ->set('data.period_id', $period->id)
+            ->assertSee('نمرهٔ مستمر')
+            ->assertSet("data.rows.{$subject->id}.continuous_score", '18.50')
+            ->set("data.rows.{$subject->id}.continuous_score", 17)
+            ->set("data.rows.{$subject->id}.score", 16)
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $score = Score::query()->sole();
+        $this->assertSame(['17.00', '16.00'], [$score->continuous_score, $score->score]);
+
+        $period->update(['is_published' => true]);
+        Livewire::test(ClassMemberReportCards::class, ['record' => $classroom->id, 'member' => $classroom->members()->sole()->id])
+            ->assertSeeInOrder(['مستمر', 'پایانی', '17', '16', '16.5']);
+    }
+
+    public function test_the_head_office_sets_the_weights_of_continuous_and_final_scores(): void
+    {
+        [$primary, , , $period] = $this->gradingPeriod();
+        $admin = User::factory()->create();
+        $admin->makeSuperAdmin($primary);
+        $this->actingInPanel($admin, $primary);
+
+        Livewire::test(ListScorePeriods::class)
+            ->callAction(TestAction::make('edit')->table($period), ['has_continuous_score' => true, 'continuous_weight' => 0, 'final_weight' => 2])
+            ->assertHasFormErrors(['continuous_weight'])
+            ->fillForm(['continuous_weight' => 1])
+            ->callMountedAction()
+            ->assertHasNoFormErrors();
+
+        $period->refresh();
+        $this->assertSame([true, '1.00', '2.00'], [$period->has_continuous_score, $period->continuous_weight, $period->final_weight]);
     }
 
     public function test_the_same_users_cannot_access_a_class_score_book_or_pdf_from_another_branch(): void

@@ -112,7 +112,11 @@ const options = computed(() => props.cards.map((report) => ({
                             <thead class="bg-ui-canvas text-ui-muted">
                                 <tr class="border-b border-ui-line">
                                     <th scope="col" class="px-3 py-2.5 text-start font-semibold">درس</th>
-                                    <th v-if="card.scale === 'numeric'" scope="col" class="w-11 px-1 py-2.5 text-center font-semibold @lg:w-20">ضریب</th>
+                                    <th v-if="card.scale === 'numeric'" scope="col" class="w-12 px-1 py-2.5 text-center font-semibold @lg:w-20">ضریب</th>
+                                    <template v-if="card.has_continuous_score">
+                                        <th scope="col" class="w-12 px-1 py-2.5 text-center font-semibold @lg:w-20">مستمر</th>
+                                        <th scope="col" class="w-12 px-1 py-2.5 text-center font-semibold @lg:w-20">پایانی</th>
+                                    </template>
                                     <th
                                         scope="col"
                                         class="px-2 py-2.5 text-center font-semibold"
@@ -129,6 +133,10 @@ const options = computed(() => props.cards.map((report) => ({
                                         <p v-if="row.note" dir="auto" class="mt-1 text-start text-xs leading-relaxed font-normal whitespace-pre-line text-ui-muted">{{ row.note }}</p>
                                     </th>
                                     <td v-if="card.scale === 'numeric'" class="px-1 py-2.5 text-center align-top text-ui-muted"><bdi>{{ row.coefficient }}</bdi></td>
+                                    <template v-if="card.has_continuous_score">
+                                        <td class="px-1 py-2.5 text-center align-top"><bdi>{{ row.continuous ?? '—' }}</bdi></td>
+                                        <td class="px-1 py-2.5 text-center align-top"><bdi>{{ row.final ?? '—' }}</bdi></td>
+                                    </template>
                                     <td class="px-2 py-2.5 text-center align-top font-semibold"><bdi>{{ row.result ?? '—' }}</bdi></td>
                                 </tr>
                             </tbody>

@@ -9,7 +9,7 @@ Defining scope of the redesign: which LMS features to keep, drop and add.
 
 ## In progress
 - Classes (`Class` module, [ADR 0022](decisions/0022-classes.md)): steps 1–5 done (ADR 0022–0026), plus guardians, absence SMS and homework (ADR 0027–0030).
-- School (`School` module, [ADR 0031](decisions/0031-school-structure.md)): stages, curricula and academic records with promotion are implemented. Admission does not set a grade yet. Possible grading extensions in Class include year-final scores («نوبت» formulas, resits), rankings, and the activity notebook.
+- School (`School` module, [ADR 0031](decisions/0031-school-structure.md)): stages, curricula and academic records with promotion are implemented. Admission does not set a grade yet. Possible grading extensions in Class include year-final scores (combining several periods, resits), rankings, and the activity notebook.
 - Page builder (`Site` module, ADR 0010/0011): pages and the widget framework done; widget types: HTML, Hero Banner, feature cards and FAQ. More widget types next.
 - Online class platforms ([ADR 0073](decisions/0073-online-class-platforms.md)): link, Adobe Connect and Skyroom (ADR 0076) done. A room per class or per session on Adobe Connect (ADR 0074); one reusable room per class on Skyroom. Next: try both API integrations on real servers; recordings and other drivers.
 
@@ -25,6 +25,7 @@ Defining scope of the redesign: which LMS features to keep, drop and add.
 - Real SMS provider driver (choose provider: Kavenegar / Ghasedak / …; credentials from the user).
 
 ## Done
+- 2026-12-17 — Added «نمرهٔ مستمر» beside the final score. «دوره‌های نمره‌دهی» switches it on per period with a weight for each score; both admin score pages and the teachers' «ثبت نمرات» take the two scores, and report cards and PDFs show them with the weighted result ([ADR 0236](decisions/0236-continuous-scores.md)). Verified entry, saving, the period form, report cards and the PDF in the browser, including mobile width. Also fixed the subject progress count in «ثبت نمرات کلاس», which stayed at its old value after saving.
 - 2026-12-17 — «نقش‌های کلاس» now sets what each role does in teaching, non-instructional and exam sessions, as a matrix of eight activities ([ADR 0235](decisions/0235-class-role-session-activities.md)). It replaces two flags that no longer affected staff roles. Existing staff roles keep their access; narrow them in the form. The list follows the roles' own order. Verified creating, editing and saving in light and dark themes and at narrow width. Removed the three session-type summary columns from the list.
 - 2026-12-17 — Removed the «مشخصات کلاس» section from the class create and edit dialogs. The responsive field grid now appears directly in the dialog body ([ADR 0218](decisions/0218-admin-form-and-dialog-pattern.md)).
 - 2026-12-17 — Renamed «دفتر نمره» to «ثبت نمرات کلاس» in the admin panel and «ثبت نمرات» in the user panel ([ADR 0234](decisions/0234-class-score-book-page.md)). The paused tutorial still uses the old name.

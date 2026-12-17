@@ -21,7 +21,7 @@ class ReportCards
     public function __construct(private readonly ScoreBook $book, private readonly ?AcademicGrading $academicGrading = null) {}
 
     /**
-     * @return array{learner: string, national_code: ?string, tenant: string, year: string, period: string, grade: ?string, major: ?string, classroom: ?string, scale: ScoreScale, rows: list<array{subject: string, coefficient: string, result: ?string, note: ?string}>, average: ?string, absences: int, excused: int, lates: int, homework_average: ?string, is_published: bool}
+     * @return array{learner: string, national_code: ?string, tenant: string, year: string, period: string, grade: ?string, major: ?string, classroom: ?string, scale: ScoreScale, has_continuous_score: bool, rows: list<array{subject: string, coefficient: string, continuous: ?string, final: ?string, result: ?string, note: ?string}>, average: ?string, absences: int, excused: int, lates: int, homework_average: ?string, is_published: bool}
      */
     public function build(ReportCardContext $context, ScorePeriod $period): array
     {
@@ -34,15 +34,18 @@ class ReportCards
             ->get()->keyBy('subject_id');
 
         $subjects = $context->profile->subjects;
-        $rows = $subjects->map(function (array $subject) use ($scores, $scale): array {
+        $rows = $subjects->map(function (array $subject) use ($scores, $scale, $period): array {
             /** @var Score|null $score */
             $score = $scores->get($subject['id']);
+            $result = $period->resultOf($score);
 
             return [
                 'subject' => $subject['title'],
                 'coefficient' => self::number($subject['coefficient']),
+                'continuous' => $score?->continuous_score !== null ? self::number($score->continuous_score) : null,
+                'final' => $score?->score !== null ? self::number($score->score) : null,
                 'result' => $scale === ScoreScale::Numeric
-                    ? ($score?->score !== null ? self::number($score->score) : null)
+                    ? ($result !== null ? self::number($result) : null)
                     : $score?->level?->getLabel(),
                 'note' => $score?->note,
             ];
@@ -60,8 +63,9 @@ class ReportCards
             'major' => $context->major,
             'classroom' => $context->classroom,
             'scale' => $scale,
+            'has_continuous_score' => $period->hasContinuousScoreOn($scale),
             'rows' => $rows,
-            'average' => $scale === ScoreScale::Numeric ? $this->average($subjects, $scores) : null,
+            'average' => $scale === ScoreScale::Numeric ? $this->average($subjects, $scores->map($period->resultOf(...))) : null,
             'absences' => $absences,
             'excused' => $excused,
             'lates' => $lates,
@@ -139,8 +143,10 @@ class ReportCards
         ])->filter()->map(fn (string $value, string $label): string => '<td style="'.$cell.'"><b>'.e($label).':</b> '.e($value).'</td>')->chunk(4)
             ->map(fn (Collection $row): string => '<tr>'.$row->join('').'</tr>')->join('');
         $numeric = $card['scale'] === ScoreScale::Numeric;
+        $continuous = $card['has_continuous_score'];
         $rows = collect($card['rows'])->map(fn (array $row): string => '<tr><td style="'.$cell.'">'.e($row['subject']).'</td>'
             .($numeric ? '<td style="'.$cell.'text-align:center">'.e($row['coefficient']).'</td>' : '')
+            .($continuous ? '<td style="'.$cell.'text-align:center">'.e($row['continuous'] ?? '-').'</td><td style="'.$cell.'text-align:center">'.e($row['final'] ?? '-').'</td>' : '')
             .'<td style="'.$cell.'text-align:center">'.e($row['result'] ?? '-').'</td><td style="'.$cell.'">'.e($row['note'] ?? '').'</td></tr>')->join('');
 
         $summary = collect([
@@ -154,7 +160,8 @@ class ReportCards
         return '<h2 style="text-align:center">کارنامه‌ی '.e($card['period']).'</h2>'
             .'<table style="width:100%;border-collapse:collapse;margin-bottom:12px">'.$head.'</table>'
             .'<table style="width:100%;border-collapse:collapse"><tr style="background:#eee"><th style="'.$cell.'">درس</th>'
-            .($numeric ? '<th style="'.$cell.'">ضریب</th>' : '').'<th style="'.$cell.'">'.($numeric ? 'نمره' : 'ارزشیابی').'</th><th style="'.$cell.'">توضیح</th></tr>'
+            .($numeric ? '<th style="'.$cell.'">ضریب</th>' : '')
+            .($continuous ? '<th style="'.$cell.'">مستمر</th><th style="'.$cell.'">پایانی</th>' : '').'<th style="'.$cell.'">'.($numeric ? 'نمره' : 'ارزشیابی').'</th><th style="'.$cell.'">توضیح</th></tr>'
             .$rows.'</table><p style="margin-top:12px">'.$summary.'</p>';
     }
 
@@ -170,18 +177,18 @@ class ReportCards
      * The weighted average of the scored subjects, or null.
      *
      * @param  Collection<int, array{id: int, title: string, coefficient: float}>  $subjects
-     * @param  Collection<int, Score>  $scores
+     * @param  Collection<int, ?float>  $results  by subject id
      */
-    private function average(Collection $subjects, Collection $scores): ?string
+    private function average(Collection $subjects, Collection $results): ?string
     {
-        $scored = $subjects->filter(fn (array $subject): bool => $scores->get($subject['id'])?->score !== null);
+        $scored = $subjects->filter(fn (array $subject): bool => $results->get($subject['id']) !== null);
         $weights = $scored->sum('coefficient');
 
         if ($weights <= 0) {
             return null;
         }
 
-        $sum = $scored->sum(fn (array $subject): float => $subject['coefficient'] * (float) $scores->get($subject['id'])->score);
+        $sum = $scored->sum(fn (array $subject): float => $subject['coefficient'] * $results->get($subject['id']));
 
         return self::number(round($sum / $weights, 2));
     }

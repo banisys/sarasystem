@@ -11,6 +11,7 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
@@ -65,8 +66,30 @@ class ScorePeriodResource extends Resource
                 DatePicker::make('ends_on')->label('تا')->jalali()->afterOrEqual('starts_on')->required(),
                 DatePicker::make('entry_closes_on')->label('مهلت ثبت نمره')->helperText('معلم‌ها تا پایان این روز نمره ثبت می‌کنند؛ خالی یعنی تا انتشار.')->jalali(),
                 Toggle::make('is_published')->label('انتشار کارنامه')->helperText(config('madreseyeto.learner_plural_label').' و سرپرستان کارنامه را می‌بینند و ثبت نمره برای مدرس‌ها بسته می‌شود.'),
+                Toggle::make('has_continuous_score')
+                    ->label('نمرهٔ مستمر')
+                    ->helperText('مدرس‌ها برای هر درس دو نمرهٔ مستمر و پایانی ثبت می‌کنند. برای پایه‌های توصیفی اثری ندارد.')
+                    ->live()
+                    ->columnSpanFull(),
+                self::weightInput('continuous_weight', 'ضریب نمرهٔ مستمر'),
+                self::weightInput('final_weight', 'ضریب نمرهٔ پایانی')
+                    ->helperText('نمرهٔ هر درس، میانگین وزنی این دو نمره است.'),
             ])
             ->columns(2);
+    }
+
+    private static function weightInput(string $name, string $label): TextInput
+    {
+        return TextInput::make($name)
+            ->label($label)
+            ->numeric()
+            ->rule('decimal:0,2')
+            ->minValue(0.25)
+            ->maxValue(100)
+            ->default(1)
+            ->formatStateUsing(fn (mixed $state): mixed => is_numeric($state) ? (float) $state : $state)
+            ->required()
+            ->visible(fn (Get $get): bool => (bool) $get('has_continuous_score'));
     }
 
     public static function table(Table $table): Table
@@ -80,6 +103,7 @@ class ScorePeriodResource extends Resource
                 TextColumn::make('starts_on')->label('از')->jalaliDate(),
                 TextColumn::make('ends_on')->label('تا')->jalaliDate(),
                 TextColumn::make('entry_closes_on')->label('مهلت ثبت نمره')->jalaliDate()->placeholder('تا انتشار'),
+                IconColumn::make('has_continuous_score')->label('نمرهٔ مستمر')->boolean(),
                 IconColumn::make('is_published')->label('منتشر شده')->boolean(),
                 TextColumn::make('scores_count')->label('نمره‌ها'),
             ])

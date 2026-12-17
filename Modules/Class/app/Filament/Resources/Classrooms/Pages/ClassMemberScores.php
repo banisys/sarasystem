@@ -41,7 +41,7 @@ class ClassMemberScores extends Page
     #[Locked]
     public ?int $loadedPeriodId = null;
 
-    /** @var array<int, array{score?: string|null, level?: string|null, note: string|null}> */
+    /** @var array<int, array{continuous_score?: string|null, score?: string|null, level?: string|null, note: string|null}> */
     #[Locked]
     public array $loadedRows = [];
 
@@ -124,15 +124,21 @@ class ClassMemberScores extends Page
                 ->key('subject-'.$subject['id'])
                 ->statePath('rows.'.$subject['id'])
                 ->compact()
-                ->columns(3)
+                ->columns(fn (): int => $this->takesContinuousScores() ? 4 : 3)
                 ->visible(fn (): bool => $this->loadedPeriodId !== null)
                 ->schema([
-                    $profile->scale === ScoreScale::Numeric
-                        ? TextInput::make('score')->label('نمره از ۲۰')->numeric()->minValue(0)->maxValue(ScoreBook::MAX_SCORE)->step(0.25)
-                        : Select::make('level')->label('ارزشیابی')->options(DescriptiveLevel::class),
+                    ...($profile->scale === ScoreScale::Numeric ? [
+                        $this->scoreInput('continuous_score')->label('نمرهٔ مستمر از ۲۰')->visible(fn (): bool => $this->takesContinuousScores()),
+                        $this->scoreInput('score')->label(fn (): string => $this->takesContinuousScores() ? 'نمرهٔ پایانی از ۲۰' : 'نمره از ۲۰'),
+                    ] : [Select::make('level')->label('ارزشیابی')->options(DescriptiveLevel::class)]),
                     TextInput::make('note')->label('توضیح')->rule('string')->trim()->maxLength(255)->columnSpan(2),
                 ]))->all(),
         ]);
+    }
+
+    private function scoreInput(string $name): TextInput
+    {
+        return TextInput::make($name)->numeric()->minValue(0)->maxValue(ScoreBook::MAX_SCORE)->step(0.25);
     }
 
     public function save(ScoreBook $book): void
@@ -188,7 +194,7 @@ class ClassMemberScores extends Page
             $this->loadedRows = $profile->subjects->mapWithKeys(function (array $subject) use ($profile, $scores): array {
                 $score = $scores->get($subject['id']);
                 $grade = $profile->scale === ScoreScale::Numeric
-                    ? ['score' => $score?->score]
+                    ? [...($this->takesContinuousScores() ? ['continuous_score' => $score?->continuous_score] : []), 'score' => $score?->score]
                     : ['level' => $score?->level?->value];
 
                 return [$subject['id'] => [...$grade, 'note' => $score?->note]];
@@ -196,6 +202,13 @@ class ClassMemberScores extends Page
         }
 
         $this->data['rows'] = $this->loadedRows;
+    }
+
+    private function takesContinuousScores(): bool
+    {
+        $periodId = $this->loadedPeriodId;
+
+        return (bool) once(fn (): ?ScorePeriod => $this->findPeriod($periodId))?->hasContinuousScoreOn($this->profile()->scale);
     }
 
     private function findPeriod(mixed $value): ?ScorePeriod

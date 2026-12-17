@@ -172,7 +172,8 @@ class ScoreBook
     }
 
     /**
-     * How many of the learners have a score or level in each subject.
+     * How many of the learners have a score or level in each subject. Where the
+     * period takes a continuous score too, both are needed.
      *
      * @param  list<int>  $userIds
      * @return Collection<int, int> by subject id
@@ -181,7 +182,10 @@ class ScoreBook
     {
         return $this->periodScores($classroom, $period)
             ->whereIn('user_id', $userIds)
-            ->where(fn (Builder $query) => $query->whereNotNull('score')->orWhereNotNull('level'))
+            ->where(fn (Builder $query) => $query
+                ->where(fn (Builder $query) => $query->whereNotNull('score')
+                    ->when($period->has_continuous_score, fn (Builder $query) => $query->whereNotNull('continuous_score')))
+                ->orWhereNotNull('level'))
             ->groupBy('subject_id')
             ->selectRaw('subject_id, count(*) as entered')
             ->pluck('entered', 'subject_id');
@@ -196,8 +200,10 @@ class ScoreBook
 
     /**
      * Saves a subject's scores; a row with no score, level or note removes it.
+     * A saved continuous score stays when the row leaves it out or the period
+     * doesn't take one.
      *
-     * @param  array<int, array{score?: int|float|string|null, level?: DescriptiveLevel|string|null, note?: string|null}>  $rows  user id => row
+     * @param  array<int, array{continuous_score?: int|float|string|null, score?: int|float|string|null, level?: DescriptiveLevel|string|null, note?: string|null}>  $rows  user id => row
      *
      * @throws ScoreBookException
      */
@@ -228,10 +234,6 @@ class ScoreBook
                     : null;
                 $note = filled($row['note'] ?? null) ? trim($row['note']) : null;
 
-                if ($score !== null && ($score < 0 || $score > self::MAX_SCORE)) {
-                    throw new ScoreBookException('نمره باید بین ۰ و '.self::MAX_SCORE.' باشد.');
-                }
-
                 $key = [
                     'tenant_id' => $classroom->tenant_id,
                     'period_id' => $period->getKey(),
@@ -243,20 +245,34 @@ class ScoreBook
                     $key['classroom_id'] = $classroom->getKey();
                 }
 
-                if ($score === null && $level === null && $note === null) {
-                    Score::withoutTenantScope()->where($key)->delete();
+                $existing = Score::withoutTenantScope()->where($key)->first();
+                $existingContinuous = $existing?->continuous_score === null ? null : (float) $existing->continuous_score;
+                $continuous = match (true) {
+                    ! $period->hasContinuousScoreOn($profile->scale), ! array_key_exists('continuous_score', $row) => $existingContinuous,
+                    filled($row['continuous_score']) => (float) $row['continuous_score'],
+                    default => null,
+                };
+
+                foreach ([$continuous, $score] as $value) {
+                    if ($value !== null && ($value < 0 || $value > self::MAX_SCORE)) {
+                        throw new ScoreBookException('نمره باید بین ۰ و '.self::MAX_SCORE.' باشد.');
+                    }
+                }
+
+                if ($continuous === null && $score === null && $level === null && $note === null) {
+                    $existing?->delete();
 
                     continue;
                 }
 
-                $existing = Score::withoutTenantScope()->where($key)->first();
-                if ($existing !== null && $existing->level === $level && $existing->note === $note
+                if ($existing !== null && $existing->level === $level && $existing->note === $note && $existingContinuous === $continuous
                     && ($existing->score === null ? $score === null : (float) $existing->score === $score)) {
                     continue;
                 }
 
                 Score::withoutTenantScope()->updateOrCreate($key, [
                     'classroom_id' => $classroom->getKey(),
+                    'continuous_score' => $continuous,
                     'score' => $score,
                     'level' => $level,
                     'note' => $note,
