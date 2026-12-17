@@ -12,6 +12,7 @@ use Modules\Class\Filament\Resources\Classrooms\Pages\ClassMemberReportCards;
 use Modules\Class\Filament\Resources\Classrooms\Pages\ClassMembers;
 use Modules\Class\Filament\Resources\Classrooms\Pages\ClassMemberScores;
 use Modules\Class\Filament\Resources\Classrooms\Pages\ClassSchedules;
+use Modules\Class\Filament\Resources\Classrooms\Pages\ClassScoreBook;
 use Modules\Class\Filament\Resources\Classrooms\Pages\ClassSessions;
 use Modules\Class\Filament\Resources\Classrooms\Pages\ListClassrooms;
 use Modules\Class\Filament\Resources\Classrooms\Schemas\ClassroomForm;
@@ -68,6 +69,7 @@ class ClassroomResource extends Resource
             'members' => ClassMembers::route('/{record}/members'),
             'member-report-cards' => ClassMemberReportCards::route('/{record}/members/{member}/report-cards'),
             'member-scores' => ClassMemberScores::route('/{record}/members/{member}/scores'),
+            'score-book' => ClassScoreBook::route('/{record}/score-book'),
             'schedules' => ClassSchedules::route('/{record}/schedules'),
             'exam-schedules' => ClassExamSchedules::route('/{record}/exam-schedules'),
             'sessions' => ClassSessions::route('/{record}/sessions'),

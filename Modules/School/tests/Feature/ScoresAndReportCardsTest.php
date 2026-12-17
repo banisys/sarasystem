@@ -17,7 +17,7 @@ use Modules\Class\Enums\Frequency;
 use Modules\Class\Enums\ScoreScale;
 use Modules\Class\Enums\Weekday;
 use Modules\Class\Filament\Resources\Classrooms\Pages\ClassMemberScores;
-use Modules\Class\Filament\Resources\Classrooms\Pages\ListClassrooms;
+use Modules\Class\Filament\Resources\Classrooms\Pages\ClassScoreBook;
 use Modules\Class\Models\Attendance;
 use Modules\Class\Models\ClassRole;
 use Modules\Class\Models\Classroom;
@@ -150,15 +150,13 @@ class ScoresAndReportCardsTest extends TestCase
         $admin->makeSuperAdmin($this->primary);
 
         $this->actingInPanel($admin, $this->west);
-        $page = Livewire::test(ListClassrooms::class)
-            ->mountTableAction('scoreBook', $this->classroom)
-            ->setTableActionData(['period_id' => $this->aban->id, 'subject_id' => $this->persian->id]);
-
-        $rows = $page->instance()->mountedActions[0]['data']['rows'];
-        $this->assertSame(['امیر محمدی', 'سارا جعفری'], array_column($rows, 'name'));
-        $page->setTableActionData(['rows' => array_map(fn (array $row): array => [...$row, 'level' => DescriptiveLevel::VeryGood->value], $rows)])
-            ->callMountedTableAction()
-            ->assertHasNoTableActionErrors();
+        $page = Livewire::withQueryParams(['period' => $this->aban->id, 'subject' => $this->persian->id])
+            ->test(ClassScoreBook::class, ['record' => $this->classroom->id])
+            ->assertSeeInOrder(['امیر محمدی', 'سارا جعفری']);
+        foreach ([$this->amir, $this->sara] as $learner) {
+            $page->set("rows.{$learner->id}.level", DescriptiveLevel::VeryGood->value);
+        }
+        $page->call('save')->assertHasNoErrors();
 
         $this->assertSame([DescriptiveLevel::VeryGood, DescriptiveLevel::VeryGood], Score::query()->orderBy('id')->get()->pluck('level')->all());
         $this->assertNull(Score::query()->first()->score);

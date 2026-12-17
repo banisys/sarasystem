@@ -87,6 +87,21 @@ class ScoreBook
     }
 
     /**
+     * The class's subjects whose scores the user may see: all for its editors,
+     * their own for its teachers.
+     *
+     * @return Collection<int, array{id: int, title: string, coefficient: float}>
+     */
+    public function subjectsFor(User $user, Classroom $classroom): Collection
+    {
+        $subjects = $this->profileOf($classroom)->subjects;
+
+        return $user->can('update', $classroom)
+            ? $subjects
+            : $subjects->filter(fn (array $subject): bool => $this->teaches($user, $classroom, $subject['id']))->values();
+    }
+
+    /**
      * Why the user can't enter the subject's scores for the period in the
      * class now, or null.
      */
@@ -154,6 +169,22 @@ class ScoreBook
     public function scoresForLearner(Classroom $classroom, ScorePeriod $period, int $userId): Collection
     {
         return $this->periodScores($classroom, $period)->where('user_id', $userId)->get()->keyBy('subject_id');
+    }
+
+    /**
+     * How many of the learners have a score or level in each subject.
+     *
+     * @param  list<int>  $userIds
+     * @return Collection<int, int> by subject id
+     */
+    public function enteredCounts(Classroom $classroom, ScorePeriod $period, array $userIds): Collection
+    {
+        return $this->periodScores($classroom, $period)
+            ->whereIn('user_id', $userIds)
+            ->where(fn (Builder $query) => $query->whereNotNull('score')->orWhereNotNull('level'))
+            ->groupBy('subject_id')
+            ->selectRaw('subject_id, count(*) as entered')
+            ->pluck('entered', 'subject_id');
     }
 
     /** @return Builder<Score> */

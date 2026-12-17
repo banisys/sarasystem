@@ -16,6 +16,8 @@ use Modules\Class\Filament\Resources\Classrooms\ClassroomResource;
 use Modules\Class\Filament\Resources\Classrooms\Pages\ClassMemberReportCards;
 use Modules\Class\Filament\Resources\Classrooms\Pages\ClassMembers;
 use Modules\Class\Filament\Resources\Classrooms\Pages\ClassMemberScores;
+use Modules\Class\Filament\Resources\Classrooms\Pages\ClassScoreBook;
+use Modules\Class\Filament\Resources\Classrooms\Pages\ListClassrooms;
 use Modules\Class\Filament\Resources\Classrooms\RelationManagers\MembersRelationManager;
 use Modules\Class\Filament\Resources\ScorePeriods\ScorePeriodResource;
 use Modules\Class\Models\Attendance;
@@ -140,6 +142,90 @@ class ClassGradingTest extends TestCase
 
         $this->actingAs($editor)->get($url($classroom, $otherMember))->assertNotFound();
         $this->get($url($otherClassroom, $otherMember))->assertNotFound();
+    }
+
+    public function test_the_score_book_page_saves_changed_rows_of_one_subject_and_period(): void
+    {
+        [$primary, $branch, $subject, $period] = $this->gradingPeriod();
+        $otherPeriod = ScorePeriod::query()->create([
+            'tenant_id' => $primary->id, 'term_id' => $period->term_id, 'title' => 'دورهٔ دوم',
+            'starts_on' => today(), 'ends_on' => today()->addMonth(),
+        ]);
+        [$admin, $learner, $classmate] = User::factory()->count(3)->create();
+        $admin->makeSuperAdmin($primary);
+        $attendee = ClassRole::factory()->for($primary)->attendee()->create();
+        $classroom = $this->gradedClass($branch, $period, $subject, $admin, $learner, $attendee);
+        ClassMember::factory()->for($classroom)->for($attendee, 'classRole')->for($classmate, 'user')->create();
+        $this->actingInPanel($admin, $branch);
+        $url = ClassroomResource::getUrl('score-book', ['record' => $classroom], tenant: $branch);
+
+        $action = TestAction::make('scoreBook')->table($classroom);
+        Livewire::test(ListClassrooms::class)
+            ->assertActionHasUrl($action, $url)
+            ->assertActionShouldOpenUrlInNewTab($action);
+        $this->get($url)->assertOk()->assertSee($subject->title)->assertSee($learner->name);
+
+        $page = Livewire::test(ClassScoreBook::class, ['record' => $classroom->id])
+            ->assertSet('periodId', $period->id)
+            ->assertSet('subjectId', $subject->id)
+            ->set("rows.{$learner->id}.score", '21')
+            ->call('save')
+            ->assertHasErrors("rows.{$learner->id}.score");
+        $this->assertDatabaseCount('class_scores', 0);
+
+        // A colleague's score saved after this page was opened is kept.
+        Score::query()->create([
+            'period_id' => $period->id, 'classroom_id' => $classroom->id, 'user_id' => $classmate->id,
+            'subject_id' => $subject->id, 'score' => 13, 'is_classroom_scoped' => true, 'entered_at' => now(),
+        ]);
+        $page->set("rows.{$learner->id}.score", '۱۷٫۵')
+            ->call('save')
+            ->assertHasNoErrors()
+            ->assertNotified('نمره‌ها ذخیره شد.')
+            ->assertSet("rows.{$learner->id}.score", '17.5')
+            ->assertSet("rows.{$classmate->id}.score", '13')
+            ->call('open', $otherPeriod->id, $subject->id)
+            ->assertSet('periodId', $otherPeriod->id)
+            ->assertSet("rows.{$learner->id}.score", '')
+            ->call('open', $period->id, $subject->id)
+            ->set("rows.{$learner->id}.score", '')
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $this->assertSame([$classmate->id], Score::query()->pluck('user_id')->all());
+    }
+
+    public function test_the_score_book_page_limits_teachers_to_their_subjects_and_open_periods(): void
+    {
+        [$primary, $branch, $subject, $period] = $this->gradingPeriod();
+        [$teacher, $viewer, $learner] = User::factory()->count(3)->create();
+        $this->roleWithPermissions('class_viewer', ['ViewAny:Classroom', 'View:Classroom']);
+        foreach ([$teacher, $viewer] as $user) {
+            $this->makeStaff($user, $branch);
+            $this->grantRole($user, $branch, 'class_viewer');
+        }
+        $attendee = ClassRole::factory()->for($primary)->attendee()->create();
+        $classroom = $this->gradedClass($branch, $period, $subject, $teacher, $learner, $attendee);
+        $otherSubject = Subject::factory()->for($primary)->create();
+        ClassSchedule::factory()->for($classroom)->for($otherSubject, 'subject')->create();
+        $foreignClass = $this->gradedClass(Tenant::factory()->create(), $period, $subject, $teacher, $learner, $attendee);
+        $url = fn (Classroom $classroom): string => ClassroomResource::getUrl('score-book', ['record' => $classroom], tenant: $branch);
+
+        $this->actingInPanel($viewer, $branch);
+        Livewire::test(ListClassrooms::class)->assertActionHidden(TestAction::make('scoreBook')->table($classroom));
+        $this->get($url($classroom))->assertForbidden();
+
+        $this->actingInPanel($teacher, $branch);
+        $this->get($url($foreignClass))->assertNotFound();
+        $page = Livewire::withQueryParams(['subject' => $otherSubject->id])
+            ->test(ClassScoreBook::class, ['record' => $classroom->id])
+            ->assertSet('subjectId', $subject->id)
+            ->assertDontSee($otherSubject->title)
+            ->set("rows.{$learner->id}.score", '15');
+
+        $period->update(['is_published' => true]);
+        $page->call('save')->assertNotified('ثبت نمره‌ی این دوره بسته است.');
+        $this->assertDatabaseCount('class_scores', 0);
     }
 
     public function test_class_editors_can_view_and_switch_between_a_members_published_report_cards(): void

@@ -15,6 +15,7 @@ Training programs and language institutes need grading and report cards for thei
 ## Decision
 
 - Class owns grading periods, the score book, report-card computation and publication, and PDF delivery. Staff manage periods per term in «کلاس‌ها → دوره‌های نمره‌دهی» from the primary branch. Subject teachers can enter scores until the period closes or is published. Class editors can make corrections afterward.
+- «دفتر نمره» on a class row opens a page for one subject and period at a time ([ADR 0234](0234-class-score-book-page.md)).
 - Class editors can open «ثبت نمرات» from a current attendee's row on the class members page to edit that learner's grades across all subjects in the selected period ([ADR 0173](0173-class-member-scores.md)).
 - Class editors can inspect the learner’s published cards for the current branch in «مشاهدهٔ کارنامه‌ها» from the class roster ([ADR 0174](0174-admin-class-member-report-cards.md)).
 - The grading-period list's «نمودار بازه‌ها» action plots periods alongside educational terms on the same Jalali axis ([ADR 0170](0170-term-timeline-chart.md)).

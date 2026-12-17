@@ -25,6 +25,7 @@ Defining scope of the redesign: which LMS features to keep, drop and add.
 - Real SMS provider driver (choose provider: Kavenegar / Ghasedak / …; credentials from the user).
 
 ## Done
+- 2026-12-17 — Moved the class «دفتر نمره» from a dialog to its own page, opened in a new tab: subjects with their progress beside the roster, keyboard entry, live count and average, and a warning for unsaved changes ([ADR 0234](decisions/0234-class-score-book-page.md)). Verified entry, saving and switching subjects in the North branch, in light and dark themes and at mobile width.
 - 2026-12-17 — Made «حذف» available on every term in «ترم‌های آموزشی». It was hidden for terms with classes; now its dialog says why such a term can't be deleted and suggests deactivating it. A term used by score periods or academic records is also refused with a message ([ADR 0022](decisions/0022-classes.md)).
 - 2026-12-17 — Fixed the Jalali calendar being cut off in short admin dialogs: it now opens above the dialog, within the browser window. Verified the term dialog in light and dark themes, in short windows and at mobile width, and the exam form ([ADR 0233](decisions/0233-typed-jalali-dates-in-admin.md)).
 - 2026-12-17 — Made every Jalali date field in the admin panel typeable, alongside its calendar. Verified typing, invalid dates, keys and calendar picks in the term dialog, and date with time in the exam form ([ADR 0233](decisions/0233-typed-jalali-dates-in-admin.md)).
