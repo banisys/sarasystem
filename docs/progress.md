@@ -25,6 +25,8 @@ Defining scope of the redesign: which LMS features to keep, drop and add.
 - Real SMS provider driver (choose provider: Kavenegar / Ghasedak / …; credentials from the user).
 
 ## Done
+- 2026-12-18 — Added «ورود به پنل مدیریت» to the roles list to show which roles grant entry on their own.
+- 2026-12-18 — Removed the selection checkboxes, bulk delete action, and «نام گارد» column from the roles list. Renamed the role editor action to «دسترسی‌ها».
 - 2026-12-17 — Added «نمرهٔ مستمر» beside the final score. «دوره‌های نمره‌دهی» switches it on per period with a weight for each score; both admin score pages and the teachers' «ثبت نمرات» take the two scores, and report cards and PDFs show them with the weighted result ([ADR 0236](decisions/0236-continuous-scores.md)). Verified entry, saving, the period form, report cards and the PDF in the browser, including mobile width. Also fixed the subject progress count in «ثبت نمرات کلاس», which stayed at its old value after saving.
 - 2026-12-17 — «نقش‌های کلاس» now sets what each role does in teaching, non-instructional and exam sessions, as a matrix of eight activities ([ADR 0235](decisions/0235-class-role-session-activities.md)). It replaces two flags that no longer affected staff roles. Existing staff roles keep their access; narrow them in the form. The list follows the roles' own order. Verified creating, editing and saving in light and dark themes and at narrow width. Removed the three session-type summary columns from the list.
 - 2026-12-17 — Removed the «مشخصات کلاس» section from the class create and edit dialogs. The responsive field grid now appears directly in the dialog body ([ADR 0218](decisions/0218-admin-form-and-dialog-pattern.md)).

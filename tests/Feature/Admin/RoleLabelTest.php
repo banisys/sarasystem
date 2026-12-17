@@ -4,10 +4,12 @@ namespace Tests\Feature\Admin;
 
 use App\Filament\Resources\Roles\Pages\CreateRole;
 use App\Filament\Resources\Roles\Pages\EditRole;
+use App\Filament\Resources\Roles\Pages\ListRoles;
 use App\Filament\Resources\Users\Pages\ListUsers;
 use App\Models\Role;
 use App\Models\Tenant;
 use App\Models\User;
+use BezhanSalleh\FilamentShield\Support\Utils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Spatie\Permission\Models\Permission;
@@ -67,6 +69,22 @@ class RoleLabelTest extends TestCase
         Livewire::test(ListUsers::class)->assertSee('معلم');
     }
 
+    public function test_the_roles_list_offers_permissions_and_individual_deletion(): void
+    {
+        $tenant = Tenant::factory()->create(['is_primary' => true]);
+        $role = Role::create(['name' => 'teacher', 'label' => 'معلم']);
+        $this->actingInPanel(User::factory()->superAdmin()->create(), $tenant);
+
+        $list = Livewire::test(ListRoles::class)
+            ->assertCanSeeTableRecords([$role])
+            ->assertTableActionHasLabel('edit', 'دسترسی‌ها', $role)
+            ->assertTableActionVisible('delete', $role)
+            ->assertTableColumnDoesNotExist('guard_name')
+            ->assertDontSeeHtml('fi-ta-record-checkbox');
+
+        $this->assertSame([], $list->instance()->getTable()->getBulkActions());
+    }
+
     public function test_the_edit_page_title_uses_the_role_label(): void
     {
         $tenant = Tenant::factory()->create(['is_primary' => true]);
@@ -76,5 +94,20 @@ class RoleLabelTest extends TestCase
         Livewire::test(EditRole::class, ['record' => $role->getRouteKey()])
             ->assertSee('ویرایش معلم')
             ->assertDontSee('ویرایش teacher');
+    }
+
+    public function test_the_roles_list_shows_which_roles_grant_admin_panel_entry(): void
+    {
+        $tenant = Tenant::factory()->create(['is_primary' => true]);
+        $staffRole = Role::findOrCreate(Utils::getPanelUserRoleName(), 'web');
+        $clerkRole = $this->roleWithPermissions('clerk', ['ViewAny:User']);
+        $this->actingInPanel(User::factory()->superAdmin()->create(), $tenant);
+        $superAdminRole = Role::findByName(Role::SUPER_ADMIN, 'web');
+
+        Livewire::test(ListRoles::class)
+            ->assertTableColumnFormattedStateSet('grants_admin_panel_entry', 'دارد', $superAdminRole)
+            ->assertTableColumnFormattedStateSet('grants_admin_panel_entry', 'دارد', $staffRole)
+            ->assertTableColumnFormattedStateSet('grants_admin_panel_entry', 'ندارد', $clerkRole)
+            ->assertSee('ورود به پنل مدیریت');
     }
 }

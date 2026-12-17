@@ -19,7 +19,6 @@ use BezhanSalleh\PluginEssentials\Concerns\Resource as Essentials;
 use Closure;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
-use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\Hidden;
@@ -276,10 +275,14 @@ class RoleResource extends Resource
                     ->label(__('filament-shield::filament-shield.column.name'))
                     ->fontFamily(FontFamily::Mono)
                     ->toggleable(isToggledHiddenByDefault: true),
-                TextColumn::make('guard_name')
+                TextColumn::make('grants_admin_panel_entry')
+                    ->label('ورود به پنل مدیریت')
+                    ->headerTooltip('مجوز ورود با این نقش به‌تنهایی. نقش‌های دیگر و دسترسی مستقیم کاربر هم می‌توانند مجوز ورود بدهند.')
+                    ->state(fn (Role $record): bool => $record->name === Utils::getPanelUserRoleName()
+                        || ($record->name === Role::SUPER_ADMIN && $record->tenant_id === null))
+                    ->formatStateUsing(fn (bool $state): string => $state ? 'دارد' : 'ندارد')
                     ->badge()
-                    ->color('warning')
-                    ->label(__('filament-shield::filament-shield.column.guard_name')),
+                    ->color(fn (bool $state): string => $state ? 'success' : 'gray'),
                 TextColumn::make('permissions_count')
                     ->badge()
                     ->label(__('filament-shield::filament-shield.column.permissions'))
@@ -293,13 +296,9 @@ class RoleResource extends Resource
                 TextFilter::make('label')->label('عنوان')->attributes(['label', 'name']),
             ])
             ->recordActions([
-                EditAction::make(),
+                EditAction::make()->label('دسترسی‌ها'),
                 DeleteAction::make()
                     ->hidden(fn (Role $record): bool => $record->isSystemRole()),
-            ])
-            ->checkIfRecordIsSelectableUsing(fn (Role $record): bool => ! $record->isSystemRole())
-            ->toolbarActions([
-                DeleteBulkAction::make(),
             ]);
     }
 
