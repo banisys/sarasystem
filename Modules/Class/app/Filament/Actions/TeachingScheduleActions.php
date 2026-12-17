@@ -219,13 +219,13 @@ class TeachingScheduleActions
                     ->options(fn (Get $get, ?ClassSchedule $record): array => TeachingPlan::options(filled($get('subject_id')) ? (int) $get('subject_id') : null, $record?->teaching_plan_id))
                     ->searchable(),
                 Select::make('teacher_ids')
-                    ->label('مدرس‌ها')
+                    ->label('کادر آموزش')
                     ->helperText(fn (Get $get, ?ClassSchedule $record): string => $get('is_shared') || $record?->shared_group_id !== null
                         ? 'مدرس باید در همهٔ کلاس‌های برنامه عضو غیرشرکت‌کننده باشد.'
                         : 'مدرس‌های انتخاب‌شده همهٔ جلسه‌های برنامه را با هم برگزار می‌کنند.')
                     ->multiple()
                     ->searchable()
-                    ->placeholder('مدرس‌ها را انتخاب کنید')
+                    ->placeholder('اعضای کادر آموزش را انتخاب کنید')
                     ->options(fn (Get $get, SessionPlanner $planner, ?ClassSchedule $record): array => self::commonOptions(
                         $classroom, $get, $record, $planner->teacherOptions(...),
                     ))

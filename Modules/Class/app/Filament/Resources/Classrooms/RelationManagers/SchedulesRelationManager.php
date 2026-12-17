@@ -59,7 +59,7 @@ class SchedulesRelationManager extends RelationManager
                     ->label('درس')
                     ->placeholder('—'),
                 TextColumn::make('teachers.name')
-                    ->label('مدرس‌ها')
+                    ->label('کادر آموزش')
                     ->listWithLineBreaks()
                     ->placeholder('—'),
                 TextColumn::make('teachingPlan.title')

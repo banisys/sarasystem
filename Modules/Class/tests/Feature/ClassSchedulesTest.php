@@ -324,14 +324,18 @@ class ClassSchedulesTest extends TestCase
             ->assertFormFieldDoesNotExist('kind', 'mountedActionSchema0')
             ->assertFormFieldDoesNotExist('subject_id', 'mountedActionSchema0')
             ->fillForm([
+                'title' => 'جلسهٔ هماهنگی',
                 'mode' => ClassMode::InPerson->value, 'date' => '2026-11-05', 'start_time' => '10:00', 'end_time' => '11:00',
             ])
             ->callMountedAction()
-            ->assertHasNoActionErrors();
+            ->assertHasNoActionErrors()
+            ->call('showSessions', 'day', '2026-11-05')
+            ->assertSee('جلسهٔ هماهنگی');
 
         $this->assertSame(SessionStatus::Cancelled, $first->fresh()->status);
         $session = $this->classroom->sessions()->whereDate('starts_at', '2026-11-05')->sole();
         $this->assertSame(SessionKind::NonInstructional, $session->kind);
+        $this->assertSame('جلسهٔ هماهنگی', $session->title);
         $this->assertNull($session->subject_id);
         $this->assertSame(ClassMode::InPerson, $session->mode);
         $this->assertSame('کلاس ۱۰۱', $session->location);

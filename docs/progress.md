@@ -28,13 +28,16 @@ Defining scope of the redesign: which LMS features to keep, drop and add.
 - 2026-12-16 — Added «جلسهٔ مشترک» to the non-instructional session form. Staff can register a session for several classes in the same branch, with teaching staff eligible in every selected class. Verified class selection in the North branch ([ADR 0232](decisions/0232-shared-non-instructional-sessions.md)).
 - 2026-12-16 — Added «جلسه آزمون مشترک» to the class calendar. A submission adds the sitting to the selected classes in the same branch and rolls back if any class has a conflict. Verified the class picker in the North branch ([ADR 0231](decisions/0231-shared-exam-sessions.md)).
 - 2026-12-16 — Fixed the start and end time dropdowns in the teaching schedule dialog so they appear above the next section and scroll within short windows. Verified both fields in the North branch, passed all three clock field tests, and built the frontend.
+- 2026-12-16 — Renamed the teacher column in the class calendar’s «برنامه‌های درسی» table to «کادر آموزش».
 - 2026-12-16 — Changed the confirmation after saving exam session edits to «جلسه آزمون به‌روز شد.».
 - 2026-12-16 — Changed the exam editing dialog heading to «ویرایش جلسه آزمون».
 - 2026-12-16 — Renamed the exam creation option in the class calendar’s «افزودن» menu to «جلسه آزمون».
 - 2026-12-16 — Changed the exam creation dialog heading to «افزودن جلسه آزمون».
 - 2026-12-16 — Simplified «افزودن برنامهٔ آزمون» to one session per submission ([ADR 0230](decisions/0230-single-exam-session-form.md)).
-- 2026-12-16 — Added optional «عنوان جلسه» to each sitting in «برنامهٔ آزمون» and verified that distinct titles appear on the class calendar ([ADR 0109](decisions/0109-exam-scheduling-from-class-calendar.md)).
 - 2026-12-16 — Standardized Persian exam terminology to «آزمون» across the project.
+- 2026-12-16 — Added optional «عنوان جلسه» to each sitting in «برنامهٔ آزمون» and verified that distinct titles appear on the class calendar ([ADR 0109](decisions/0109-exam-scheduling-from-class-calendar.md)).
+- 2026-12-16 — Added optional «عنوان جلسه» to non-instructional session creation and verified that the saved title appears on the class calendar ([ADR 0141](decisions/0141-non-instructional-class-sessions.md)).
+- 2026-12-16 — Renamed the staff picker to «کادر آموزش» in the class calendar’s teaching schedule and non-instructional session forms.
 - 2026-12-16 — Enabled «بستر کلاس آنلاین» in the individual teaching session editor, including when switching to «آنلاین». Verified the selector in session 20 in the North branch and passed all 290 Class tests ([ADR 0227](decisions/0227-online-platform-per-schedule-or-session.md)).
 - 2026-12-16 — Applied «بازهٔ اختصاصی کلاس» to class editing. Saved dates that differ from the term open with the option on and the stored dates visible. Passed 309 Class and targeted School tests ([ADR 0229](decisions/0229-default-class-date-range.md)).
 - 2026-12-16 — Made new classes use the selected term's dates by default. «بازهٔ اختصاصی کلاس» reveals date pickers when a class needs its own range. Passed 306 Class and targeted School tests ([ADR 0229](decisions/0229-default-class-date-range.md)).

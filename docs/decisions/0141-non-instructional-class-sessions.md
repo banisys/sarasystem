@@ -16,7 +16,7 @@ The class calendar offered two categories for an additional session and let staf
 
 The «افزودن» menu offers «جلسه‌ی غیر درسی». [SessionPlanner](../../Modules/Class/app/Services/SessionPlanner.php) assigns the category on creation, and PostgreSQL requires an empty subject on every non-instructional session. Its edit form omits the subject field as well. Teaching and exam sessions still use subjects.
 
-The add dialog keeps the date and time together, places the delivery method next to the location when space allows, and keeps «ثبت جلسه» visible when the form scrolls. Staff can search the class's available teachers in the picker.
+The add dialog offers an optional «عنوان جلسه» field. When entered, the title appears on the calendar. The dialog keeps the date and time together, places the delivery method next to the location when space allows, and keeps «ثبت جلسه» visible when the form scrolls. Staff can search the class's available teachers in the picker.
 
 ## Consequences
 

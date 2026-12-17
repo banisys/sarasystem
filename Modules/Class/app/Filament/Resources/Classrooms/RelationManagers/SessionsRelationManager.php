@@ -9,6 +9,7 @@ use Filament\Actions\ActionGroup;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\TimePicker;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Components\Actions;
@@ -121,6 +122,7 @@ class SessionsRelationManager extends RelationManager
                     ->columns(['default' => 2, '@md' => 4])
                     ->schema([
                         ...SessionActions::sharedClassroomFields($this->classroom(), 'جلسهٔ مشترک'),
+                        TextInput::make('title')->label('عنوان جلسه')->maxLength(255)->columnSpanFull(),
                         DatePicker::make('date')
                             ->label('تاریخ')
                             ->jalali()
@@ -133,9 +135,9 @@ class SessionsRelationManager extends RelationManager
                         SessionActions::locationField()->columnSpan(2),
                         SessionActions::onlineRoomFields(),
                         Select::make('teacher_ids')
-                            ->label('مدرس‌ها')
+                            ->label('کادر آموزش')
                             ->helperText(fn (Get $get): ?string => $get('is_shared') ? 'اعضایی را انتخاب کنید که در همهٔ کلاس‌های جلسه عضو کادر آموزش هستند.' : null)
-                            ->placeholder('مدرس‌ها را انتخاب کنید')
+                            ->placeholder('اعضای کادر آموزش را انتخاب کنید')
                             ->multiple()
                             ->searchable()
                             ->options(fn (Get $get, SessionPlanner $planner): array => $planner->sharedTeacherOptions(
