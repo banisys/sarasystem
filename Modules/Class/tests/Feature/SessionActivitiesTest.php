@@ -164,18 +164,14 @@ class SessionActivitiesTest extends TestCase
         $this->assertEquals(['regular' => ['attendance'], 'non_instructional' => [], 'exam' => []], $role->fresh()->session_activities);
     }
 
-    public function test_the_list_sums_up_each_roles_activities(): void
+    public function test_the_class_roles_list_omits_session_activity_columns(): void
     {
-        $default = ClassRole::factory()->for($this->primary)->create();
-        $limited = ClassRole::factory()->for($this->primary)->granting(SessionActivity::Attendance)->create();
-        $learner = ClassRole::factory()->for($this->primary)->attendee()->create();
         $this->actingInPanel(User::factory()->superAdmin()->create(), $this->primary);
 
         Livewire::test(ListClassRoles::class)
-            ->assertTableColumnStateSet('activities_regular', ['همهٔ فعالیت‌ها'], $default)
-            ->assertTableColumnStateSet('activities_exam', ['همه به‌جز چیدمان صندلی'], $default)
-            ->assertTableColumnStateSet('activities_regular', ['حضور و غیاب'], $limited)
-            ->assertTableColumnStateSet('activities_regular', null, $learner);
+            ->assertTableColumnDoesNotExist('activities_regular')
+            ->assertTableColumnDoesNotExist('activities_non_instructional')
+            ->assertTableColumnDoesNotExist('activities_exam');
     }
 
     /**

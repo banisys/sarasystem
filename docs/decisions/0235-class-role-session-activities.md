@@ -29,7 +29,7 @@ A class role had two flags, «حضور و غیاب می‌گیرد» and «مط�
 - **When** is unchanged from ADR 0070: staff at any time, attendee roles from a few minutes before the session until some days after. Cancelled sessions stay closed.
 - Staff without «میزبانی آنلاین» enter the online room as participants, in the participants' time window.
 - The question library opens for staff whose role grants «آزمون‌ها» in any kind of session, as well as for teachers.
-- The form shows the activities as a matrix with a «همهٔ فعالیت‌ها» row. New staff roles start with everything except seating, and attendee roles with nothing. Switching «شرکت‌کننده است» resets the matrix. The list sums up each role per kind of session.
+- The form shows the activities as a matrix with a «همهٔ فعالیت‌ها» row. New staff roles start with everything except seating, and attendee roles with nothing. Switching «شرکت‌کننده است» resets the matrix. Staff can review each role’s activities in its edit dialog.
 - Free sessions ([ADR 0216](0216-free-sessions.md)) belong to no class and aren't in the matrix.
 - **Existing roles keep their access:** the migration gives staff roles every activity except seating, which only the exam's invigilators had, and attendee roles what their flags gave.
 

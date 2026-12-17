@@ -8,7 +8,6 @@ use Filament\Actions\EditAction;
 use Filament\Support\Enums\Width;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
-use Modules\Class\Enums\SessionKind;
 use Modules\Class\Models\ClassRole;
 
 class ClassRolesTable
@@ -30,14 +29,6 @@ class ClassRolesTable
                     ->badge()
                     ->formatStateUsing(fn (bool $state): string => $state ? 'شرکت‌کننده' : 'کادر کلاس')
                     ->color(fn (bool $state): string => $state ? 'gray' : 'info'),
-                ...array_map(fn (SessionKind $kind): TextColumn => TextColumn::make('activities_'.$kind->value)
-                    ->label($kind->classLabel())
-                    ->state(fn (ClassRole $record): array => $record->activitySummary($kind))
-                    ->badge()
-                    ->color('gray')
-                    ->limitList(3)
-                    ->expandableLimitedList()
-                    ->placeholder('—'), SessionKind::ofClasses()),
                 TextColumn::make('allowed_role_ids')
                     ->label('فقط دارندگان')
                     ->badge()

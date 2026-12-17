@@ -80,27 +80,6 @@ class ClassRole extends Model
     }
 
     /**
-     * What it grants in sessions of the kind, in a few words.
-     *
-     * @return list<string>
-     */
-    public function activitySummary(SessionKind $kind): array
-    {
-        $available = array_filter(SessionActivity::grantable($kind, $this->is_attendee), fn (SessionActivity $activity): bool => $activity->isAvailable());
-        $labels = fn (bool $granted): array => array_values(array_map(
-            fn (SessionActivity $activity): string => $activity->getLabel(),
-            array_filter($available, fn (SessionActivity $activity): bool => $this->grants($activity, $kind) === $granted),
-        ));
-        [$granted, $missing] = [$labels(true), $labels(false)];
-
-        return match (true) {
-            $this->is_attendee, $granted === [], count($missing) > 2 => $granted,
-            $missing === [] => ['همهٔ فعالیت‌ها'],
-            default => ['همه به‌جز '.implode('، ', $missing)],
-        };
-    }
-
-    /**
      * Whether the user may hold this role in a class of the tenant.
      */
     public function allows(User $user, Tenant $tenant): bool
