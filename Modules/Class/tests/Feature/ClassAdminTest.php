@@ -4,6 +4,7 @@ namespace Modules\Class\Tests\Feature;
 
 use App\Models\Tenant;
 use App\Models\User;
+use Filament\Actions\Testing\TestAction;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Modules\Class\Enums\ClassMode;
@@ -11,6 +12,7 @@ use Modules\Class\Filament\Resources\ClassRoles\ClassRoleResource;
 use Modules\Class\Filament\Resources\Classrooms\ClassroomResource;
 use Modules\Class\Filament\Resources\Classrooms\Pages\ListClassrooms;
 use Modules\Class\Filament\Resources\Holidays\Pages\ListHolidays;
+use Modules\Class\Filament\Resources\Terms\Pages\ListTerms;
 use Modules\Class\Filament\Resources\Terms\TermResource;
 use Modules\Class\Models\ClassRole;
 use Modules\Class\Models\Classroom;
@@ -60,6 +62,39 @@ class ClassAdminTest extends TestCase
         $this->get(ClassRoleResource::getUrl('index', tenant: $this->primary))->assertOk();
         $this->get(TermResource::getUrl('index', tenant: $this->west))->assertForbidden();
         $this->get(ClassRoleResource::getUrl('index', tenant: $this->west))->assertForbidden();
+    }
+
+    public function test_an_unused_term_is_deleted_from_the_list(): void
+    {
+        $term = Term::factory()->for($this->primary)->create();
+
+        $this->actingInPanel(User::factory()->superAdmin()->create(), $this->primary);
+        Livewire::test(ListTerms::class)->callAction(TestAction::make('delete')->table($term))->assertNotified();
+
+        $this->assertModelMissing($term);
+    }
+
+    public function test_a_term_with_classes_in_any_branch_is_not_deleted(): void
+    {
+        $term = Term::factory()->for($this->primary)->create();
+        Classroom::factory()->for($this->west)->create(['term_id' => $term->id]);
+
+        $this->actingInPanel(User::factory()->superAdmin()->create(), $this->primary);
+        Livewire::test(ListTerms::class)
+            ->mountAction(TestAction::make('delete')->table($term))
+            ->assertMountedActionModalSee('این ترم 1 کلاس دارد')
+            ->callMountedAction()
+            ->assertNotified('این ترم در اطلاعات دیگری استفاده شده و حذف نمی‌شود؛ آن را غیرفعال کنید.');
+
+        $this->assertModelExists($term);
+    }
+
+    public function test_deleting_a_term_needs_its_permission(): void
+    {
+        $term = Term::factory()->for($this->primary)->create();
+
+        $this->actingInPanel($this->manager, $this->primary);
+        Livewire::test(ListTerms::class)->assertActionHidden(TestAction::make('delete')->table($term));
     }
 
     public function test_a_class_is_created_in_the_current_tenant_with_the_terms_dates(): void

@@ -75,6 +75,16 @@ class Term extends Model
         return $this->hasMany(Classroom::class)->withoutGlobalScope(TenantScope::class);
     }
 
+    /**
+     * Score periods of every tenant set in it.
+     *
+     * @return HasMany<ScorePeriod, $this>
+     */
+    public function scorePeriods(): HasMany
+    {
+        return $this->hasMany(ScorePeriod::class)->withoutGlobalScope(TenantScope::class);
+    }
+
     protected function casts(): array
     {
         return [

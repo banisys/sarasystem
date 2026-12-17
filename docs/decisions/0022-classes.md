@@ -35,7 +35,7 @@ Later steps get their own ADRs.
 ## Decision
 - New module `Modules/Class` (PHP 8 accepts `Class` in a namespace; the class model is `Classroom`, because `Class` is not a valid class name).
 - **Tables:**
-  - `class_terms` (`Term`) and `class_roles` (`ClassRole`): defined in the primary tenant; read from anywhere with `definedTerms()` / `definedRoles()`.
+  - `class_terms` (`Term`) and `class_roles` (`ClassRole`): defined in the primary tenant; read from anywhere with `definedTerms()` / `definedRoles()`. A term that is in use (classes, score periods, academic records) can't be deleted, only deactivated; the delete dialog says so.
   - `class_holidays` (`Holiday`): per tenant, plus the primary tenant's (`Holiday::applyingIn($tenant)`); a single day or a date range.
   - `classrooms` (`Classroom`): per tenant. It has an optional term, a parent class (one level), title and code (unique per tenant), default location, capacity and dates. [ADR 0073](0073-online-class-platforms.md) moved the meeting link to dated online rooms. [ADR 0115](0115-session-delivery-mode.md) moved the delivery mode to schedules and sessions.
   - `class_members` (`ClassMember`): user + class role + `joined_on` / `left_on`. Leaving sets `left_on`; the row stays for the class's history, and a person coming back reuses it.
