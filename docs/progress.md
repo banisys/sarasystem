@@ -27,6 +27,7 @@ Defining scope of the redesign: which LMS features to keep, drop and add.
 ## Done
 - 2026-12-16 — Added «جلسهٔ مشترک» to the non-instructional session form. Staff can register a session for several classes in the same branch, with teaching staff eligible in every selected class. Verified class selection in the North branch ([ADR 0232](decisions/0232-shared-non-instructional-sessions.md)).
 - 2026-12-16 — Added «جلسه آزمون مشترک» to the class calendar. A submission adds the sitting to the selected classes in the same branch and rolls back if any class has a conflict. Verified the class picker in the North branch ([ADR 0231](decisions/0231-shared-exam-sessions.md)).
+- 2026-12-16 — Fixed the start and end time dropdowns in the teaching schedule dialog so they appear above the next section and scroll within short windows. Verified both fields in the North branch, passed all three clock field tests, and built the frontend.
 - 2026-12-16 — Changed the confirmation after saving exam session edits to «جلسه آزمون به‌روز شد.».
 - 2026-12-16 — Changed the exam editing dialog heading to «ویرایش جلسه آزمون».
 - 2026-12-16 — Renamed the exam creation option in the class calendar’s «افزودن» menu to «جلسه آزمون».

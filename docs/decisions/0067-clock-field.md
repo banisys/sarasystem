@@ -14,7 +14,7 @@ Times are entered in several admin forms: a class's schedule, a session's move a
 ## Decision
 Our own field, [ClockPicker](../../app/Filament/Forms/ClockPicker.php). It extends `TimePicker` and is bound in its place in `AdminPanelProvider`, so every `TimePicker::make()` gives one. Its Alpine side is in [clock-picker-script.blade.php](../../resources/views/filament/admin/clock-picker-script.blade.php) and its styles in `resources/css/filament/admin/clock-picker.css`.
 - **Typing:** an LTR text field. You type «930», «9:30», «9.30», «17» or Persian digits, and the colon is added as you type. A complete time is saved as soon as it is typed. On leaving the field, something that isn't a time goes back to the saved one.
-- **Panel:** opens on focus, below the field or above it when there's no room below. It has 24 hours and the minutes in steps of `minutesStep` (default 5), and marks the current hour. Picking an hour keeps the minute; picking a minute closes the panel. It also has «اکنون» and «پاک کردن».
+- **Panel:** opens on focus and uses the space within the dialog body or viewport. It opens above the field if it does not fit below and there is more space above. Its options scroll when space is limited. It has 24 hours and the minutes in steps of `minutesStep` (default 5), and marks the current hour. Picking an hour keeps the minute; picking a minute closes the panel. It also has «اکنون» and «پاک کردن».
 - **Keys:** ↑ / ↓ move by the minute step, snapping to it. Shift (or Page Up / Down) moves by an hour. Enter saves and Escape closes.
 - **State:** «HH:MM», as a native input would give it. A field has no seconds by default; one that asks for seconds (`->seconds()`) gets Filament's own panel.
 - `DateTimePicker` (date and time, e.g. an exam's window) keeps Filament's non-native panel.
@@ -23,4 +23,4 @@ Our own field, [ClockPicker](../../app/Filament/Forms/ClockPicker.php). It exten
 - Times are quicker to enter. Any minute can still be typed; the panel offers only the steps.
 - `toEmbeddedHtml()` uses Filament's internal `wrapEmbeddedHtml()` / `wrapInputHtml()`, so check the field after a Filament upgrade.
 - `minDate` / `maxDate` aren't shown in the panel; the server still checks them, and so does `->after()`.
-- The panel is positioned inside the form. In a container that clips its content it can be cut off; none of the current forms does that.
+- Dark glass sections raise the section containing the open picker above adjacent sections, using the same stacking rule as the calendar popup.

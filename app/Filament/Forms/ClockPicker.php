@@ -112,6 +112,7 @@ class ClockPicker extends TimePicker
                         x-cloak
                         x-show="isOpen"
                         x-bind:class="{ 'fi-clock-picker-panel-up': opensUp }"
+                        x-bind:style="{ maxHeight: panelMaxHeight + 'px' }"
                         x-on:mousedown.prevent
                         id="<?= e($id) ?>-panel"
                         role="dialog"

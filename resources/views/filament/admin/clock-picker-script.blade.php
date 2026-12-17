@@ -49,6 +49,7 @@
             minute: null,
             isOpen: false,
             opensUp: false,
+            panelMaxHeight: null,
             nowHour: new Date().getHours(),
             hours: Array.from({ length: 24 }, (_, index) => index),
             minutes: Array.from({ length: Math.ceil(60 / minutesStep) }, (_, index) => index * minutesStep),
@@ -86,10 +87,15 @@
                 if (isEditable) {
                     this.nowHour = new Date().getHours()
 
-                    // Upwards when the panel (about 21rem) doesn't fit below the field but does above it.
-                    const field = this.$refs.input.getBoundingClientRect()
-                    const panelHeight = 21 * parseFloat(getComputedStyle(document.documentElement).fontSize)
-                    this.opensUp = (window.innerHeight - field.bottom < panelHeight) && (field.top > panelHeight)
+                    const input = this.$refs.input
+                    const field = input.getBoundingClientRect()
+                    const scrollport = input.closest('.fi-modal-content')?.getBoundingClientRect()
+                    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize)
+                    const spaceAbove = field.top - Math.max(scrollport?.top ?? 0, 0) - 0.5 * rem
+                    const spaceBelow = Math.min(scrollport?.bottom ?? window.innerHeight, window.innerHeight) - field.bottom - 0.5 * rem
+
+                    this.opensUp = spaceBelow < 22 * rem && spaceAbove > spaceBelow
+                    this.panelMaxHeight = Math.max(0, Math.floor(this.opensUp ? spaceAbove : spaceBelow))
                     this.isOpen = true
                 }
             },

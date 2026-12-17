@@ -111,8 +111,8 @@ html.dark .fi-section:not(.fi-section-not-contained) > .fi-section-header {
 }
 
 /* Glass panes create stacking contexts. Raise the containing panes while
-   a date picker is open so its calendar clears later sections and actions. */
-html.dark :is(.fi-section, .fi-section-content-ctn, .fi-sc-tabs.fi-contained, .fi-sc-wizard.fi-contained):has(.fi-fo-date-time-picker-trigger[aria-expanded='true']) {
+   a date or time picker is open so it clears later sections and actions. */
+html.dark :is(.fi-section, .fi-section-content-ctn, .fi-sc-tabs.fi-contained, .fi-sc-wizard.fi-contained):has(:is(.fi-fo-date-time-picker-trigger, .fi-clock-picker-input)[aria-expanded='true']) {
     position: relative;
     z-index: 21;
 }
