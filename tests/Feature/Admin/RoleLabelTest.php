@@ -105,9 +105,11 @@ class RoleLabelTest extends TestCase
         $superAdminRole = Role::findByName(Role::SUPER_ADMIN, 'web');
 
         Livewire::test(ListRoles::class)
-            ->assertTableColumnFormattedStateSet('grants_admin_panel_entry', 'دارد', $superAdminRole)
-            ->assertTableColumnFormattedStateSet('grants_admin_panel_entry', 'دارد', $staffRole)
-            ->assertTableColumnFormattedStateSet('grants_admin_panel_entry', 'ندارد', $clerkRole)
+            ->assertTableColumnStateSet('grants_admin_panel_entry', true, $superAdminRole)
+            ->assertTableColumnStateSet('grants_admin_panel_entry', true, $staffRole)
+            ->assertTableColumnStateSet('grants_admin_panel_entry', false, $clerkRole)
+            ->assertSeeHtml('<span class="fi-sr-only">دارد</span>')
+            ->assertSeeHtml('<span class="fi-sr-only">ندارد</span>')
             ->assertSee('ورود به پنل مدیریت');
     }
 }

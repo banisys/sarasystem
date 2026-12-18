@@ -38,6 +38,7 @@ use Filament\Schemas\Schema;
 use Filament\Support\Enums\FontFamily;
 use Filament\Support\Enums\FontWeight;
 use Filament\Support\Icons\Heroicon;
+use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
@@ -275,14 +276,13 @@ class RoleResource extends Resource
                     ->label(__('filament-shield::filament-shield.column.name'))
                     ->fontFamily(FontFamily::Mono)
                     ->toggleable(isToggledHiddenByDefault: true),
-                TextColumn::make('grants_admin_panel_entry')
+                IconColumn::make('grants_admin_panel_entry')
                     ->label('ورود به پنل مدیریت')
                     ->headerTooltip('مجوز ورود با این نقش به‌تنهایی. نقش‌های دیگر و دسترسی مستقیم کاربر هم می‌توانند مجوز ورود بدهند.')
                     ->state(fn (Role $record): bool => $record->name === Utils::getPanelUserRoleName()
                         || ($record->name === Role::SUPER_ADMIN && $record->tenant_id === null))
-                    ->formatStateUsing(fn (bool $state): string => $state ? 'دارد' : 'ندارد')
-                    ->badge()
-                    ->color(fn (bool $state): string => $state ? 'success' : 'gray'),
+                    ->boolean()
+                    ->tooltip(fn (bool $state): string => $state ? 'دارد' : 'ندارد'),
                 TextColumn::make('permissions_count')
                     ->badge()
                     ->label(__('filament-shield::filament-shield.column.permissions'))
