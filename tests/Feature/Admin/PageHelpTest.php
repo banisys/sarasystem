@@ -149,7 +149,9 @@ class PageHelpTest extends TestCase
 
     public function test_the_text_is_one_for_every_tenant_but_the_permission_counts_per_tenant(): void
     {
-        $user = $this->staff($this->primary, mayEdit: true);
+        // Not in the head office, whose permissions would apply everywhere (ADR 0238).
+        $editorsBranch = Tenant::factory()->create();
+        $user = $this->staff($editorsBranch, mayEdit: true);
         $this->makeStaff($user, $this->branch);
         PageHelp::saveText('tests.helped-page', 'متن همه‌ی سازمان', HelpedPage::DEFAULT_HELP, null);
 

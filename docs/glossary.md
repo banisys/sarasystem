@@ -14,7 +14,7 @@ Domain terms used in this project. Include the Persian term when the UI or users
 |---|---|---|
 | Saraye Danesh | سرای دانش | The school chain that uses the system; "sarayedanesh" is also the name of the original Laravel 6 system. |
 | Head office | ستاد | Central office over all schools (roles `main_office_*`). |
-| Head-office member | عضو ستاد | A user who holds any role in the primary tenant. Only head-office members may get direct grants in branches where they hold no role, and only for permissions they have in the head office ([ADR 0238](decisions/0238-organization-wide-role-permissions.md)). |
+| Head-office member | عضو ستاد | A user who holds any role in the primary tenant. They automatically have their head-office permissions in every branch, unless one is taken away there ([ADR 0238](decisions/0238-organization-wide-role-permissions.md)). |
 | Tenant | مدرسه / شعبه / واحد | One organizational unit of the installation: a school, a branch or a department ([ADR 0002](decisions/0002-tenancy-model.md)). The UI label is configurable per installation. Head office is a tenant too. Replaces LMS's instance + school. |
 | Default role | نقش پیش‌فرض | One of the nine global roles every installation starts with, whatever the organization is (`org_admin`, `tenant_manager`, `education_officer`, `registrar`, `finance_officer`, `instructor`, `learner`, guardian, `staff`). Fixed key, changeable label and permissions; can't be deleted ([ADR 0039](decisions/0039-default-roles.md)). |
 | Direct permission | دسترسی مستقیم | A permission granted to one account in a specific branch, in addition to the permissions from its roles ([ADR 0196](decisions/0196-direct-user-permissions.md)). |

@@ -86,6 +86,9 @@ class UserResourceTest extends TestCase
         $this->grantRole($member, $primary, 'teacher');
         $outsider = User::factory()->create(['name' => 'آتنا رضوی']);
         $this->grantRole($outsider, $this->otherTenant, 'teacher');
+        // The head office's permissions apply in every branch unless taken away there (ADR 0238).
+        $managerPermissions = Role::findByName('manager')->permissions->modelKeys();
+        $this->otherTenant->execute(fn () => $this->manager->syncDeniedPermissions($managerPermissions));
         $this->actingInPanel($this->manager, $primary);
 
         $list = Livewire::test(ListUsers::class)
@@ -108,7 +111,9 @@ class UserResourceTest extends TestCase
 
         $this->makeStaff($this->manager, $this->otherTenant);
         $this->grantRole($this->manager, $this->otherTenant, 'manager');
+        $this->otherTenant->execute(fn () => $this->manager->syncDeniedPermissions([]));
         $restrictedBranch = Tenant::factory()->create();
+        $restrictedBranch->execute(fn () => $this->manager->syncDeniedPermissions($managerPermissions));
         $this->grantRole($outsider, $restrictedBranch, 'teacher');
 
         Livewire::test(ListUsers::class)

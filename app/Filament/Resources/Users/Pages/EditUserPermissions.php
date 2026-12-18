@@ -93,7 +93,8 @@ class EditUserPermissions extends EditRecord
     /**
      * Names of the permissions that may be ticked in the open tab: null when
      * all may, because the account holds a role in that branch. Elsewhere,
-     * those the account has in the head office (ADR 0238).
+     * those the account has in the head office, which it has there
+     * automatically unless taken away (ADR 0238).
      *
      * @return list<string>|null
      */
@@ -242,7 +243,7 @@ class EditUserPermissions extends EditRecord
     #[Override]
     public function getSubheading(): string
     {
-        return 'مجوزهای هر شعبه فقط در همان شعبه و در کنار دسترسی‌های نقش‌های کاربر اعمال می‌شوند. در شعبه‌ای که کاربر در آن نقشی ندارد، فقط عضو ستاد دسترسی می‌گیرد و فقط آنچه در ستاد دارد.';
+        return 'مجوزهای هر شعبه فقط در همان شعبه و در کنار دسترسی‌های نقش‌های کاربر اعمال می‌شوند. عضو ستاد هر دسترسی‌ای را که در ستاد دارد، در همه‌ی شعبه‌ها هم خودکار دارد و می‌توان آن را در یک شعبه از او گرفت.';
     }
 
     #[Override]
@@ -254,9 +255,9 @@ class EditUserPermissions extends EditRecord
                 ->extraAttributes(['class' => 'direct-permissions'])
                 ->description(fn (): HtmlString => new HtmlString(
                     '<span style="display:inline-flex;align-items:center;gap:.4rem;margin-inline-end:1rem"><span style="width:.9rem;height:.9rem;border-radius:.25rem;background:var(--danger-600)"></span>دسترسی مستقیم</span>'
-                    .'<span style="display:inline-flex;align-items:center;gap:.4rem;margin-inline-end:1rem"><span style="width:.9rem;height:.9rem;border-radius:.25rem;background:var(--gray-500)"></span>از نقش‌های کاربر در این شعبه</span>'
+                    .'<span style="display:inline-flex;align-items:center;gap:.4rem;margin-inline-end:1rem"><span style="width:.9rem;height:.9rem;border-radius:.25rem;background:var(--gray-500)"></span>از نقش‌های کاربر در این شعبه یا از ستاد</span>'
                     .'<span style="display:inline-flex;align-items:center;gap:.4rem"><s>نمایش</s> دسترسی نقش که از این کاربر گرفته شده</span>'
-                    .($this->grantablePermissionNames === null ? '' : '<br><span style="display:inline-block;margin-top:.5rem">کاربر در این شعبه نقشی ندارد؛ فقط دسترسی‌هایی را می‌توان داد که در ستاد دارد.</span>')
+                    .($this->grantablePermissionNames === null ? '' : '<br><span style="display:inline-block;margin-top:.5rem">کاربر در این شعبه نقشی ندارد؛ دسترسی‌های ستاد را خودکار دارد و فقط همان‌ها را می‌توان در این شعبه از او گرفت یا پس داد.</span>')
                 ))
                 ->schema([
                     Tabs::make('permissionBranches')
@@ -311,7 +312,7 @@ class EditUserPermissions extends EditRecord
             ->options(fn (mixed $livewire): array => collect($available)
                 ->map(fn (string $label, string $value): HtmlString => new HtmlString(
                     $livewire instanceof self && in_array($value, $livewire->rolePermissionNames, true)
-                        ? '<span class="role-permission" title="از نقش‌های کاربر">'.e($label).'</span>'
+                        ? '<span class="role-permission" title="از نقش‌های کاربر یا از ستاد">'.e($label).'</span>'
                         : e($label)
                 ))
                 ->all());

@@ -73,7 +73,7 @@ class UserPermissionsTest extends TestCase
         $this->assertSame(['ViewAny:User'], $role->fresh()->permissions->pluck('name')->all());
     }
 
-    public function test_super_admin_can_grant_a_head_office_member_permissions_in_another_branch_without_adding_membership(): void
+    public function test_a_head_office_member_has_their_head_office_permissions_in_another_branch_without_membership(): void
     {
         $source = Tenant::factory()->create();
         $source->makePrimary();
@@ -82,27 +82,29 @@ class UserPermissionsTest extends TestCase
         $this->makeStaff($user, $source);
         $this->roleWithPermissions('clerk', ['Update:User']);
         $this->grantRole($user, $source, 'clerk');
-        $sourcePermission = Permission::findOrCreate('ViewAny:User', 'web');
-        $targetPermission = Permission::findOrCreate('Update:User', 'web');
-        $source->execute(fn () => $user->givePermissionTo($sourcePermission));
+        $view = Permission::findOrCreate('ViewAny:User', 'web');
+        $update = Permission::findOrCreate('Update:User', 'web');
+        $source->execute(fn () => $user->givePermissionTo($view));
         $this->actingInPanel(User::factory()->superAdmin()->create(), $source);
-        $url = "/cpadmin/{$source->slug}/users/{$user->id}/permissions?permission_branch={$target->slug}";
 
-        $this->get($url)->assertOk()->assertSee('شعبه مقصد');
+        $this->get("/cpadmin/{$source->slug}/users/{$user->id}/permissions?permission_branch={$target->slug}")->assertOk()->assertSee('شعبه مقصد');
 
+        // Shown as given; unticking one takes it away in this branch only.
         Livewire::withQueryParams(['permission_branch' => $target->slug])
             ->test(EditUserPermissions::class, ['record' => $user->id])
-            ->assertSchemaStateSet([UserResource::class => []])
-            ->fillForm([UserResource::class => [$targetPermission->name]])
+            ->assertSet('rolePermissionNames', [$update->name, $view->name])
+            ->fillForm([UserResource::class => [$view->name]])
             ->call('save')
             ->assertHasNoFormErrors()
             ->assertNotified();
 
-        $this->assertSame([$targetPermission->name], $this->directPermissionsIn($user, $target));
-        $this->assertSame([$sourcePermission->name], $this->directPermissionsIn($user, $source));
-        $this->assertTrue($target->execute(fn (): bool => $user->fresh()->hasPermissionTo($targetPermission)));
+        $can = fn (Tenant $tenant, Permission $permission): bool => $tenant->execute(fn (): bool => $user->fresh()->hasPermissionTo($permission));
+        $this->assertTrue($can($target, $view));
+        $this->assertFalse($can($target, $update));
+        $this->assertTrue($can($source, $update));
+        $this->assertSame([], $this->directPermissionsIn($user, $target));
         $this->assertFalse($user->belongsToTenant($target));
-        $this->assertTrue($user->canAccessTenant($target));
+        $this->assertTrue($user->fresh()->canAccessTenant($target));
     }
 
     public function test_permission_branch_must_be_active(): void
@@ -179,24 +181,22 @@ class UserPermissionsTest extends TestCase
     public function test_branch_tabs_keep_each_branchs_changes_until_saved(): void
     {
         $source = Tenant::factory()->create();
-        $source->makePrimary();
         $target = Tenant::factory()->create();
         $user = User::factory()->create();
         $this->makeStaff($user, $source);
-        $this->roleWithPermissions('clerk', ['Update:User']);
-        $this->grantRole($user, $source, 'clerk');
+        $this->makeStaff($user, $target);
         $sourcePermission = Permission::findOrCreate('ViewAny:User', 'web');
         $targetPermission = Permission::findOrCreate('Update:User', 'web');
         $this->actingInPanel(User::factory()->superAdmin()->create(), $source);
 
         Livewire::test(EditUserPermissions::class, ['record' => $user->id])
             ->assertSet('permissionBranchSlug', $source->slug)
-            ->fillForm([UserResource::class => [$sourcePermission->name, $targetPermission->name]])
+            ->fillForm([UserResource::class => [$sourcePermission->name]])
             ->set('permissionBranchSlug', $target->slug)
             ->assertSchemaStateSet([UserResource::class => []])
             ->fillForm([UserResource::class => [$targetPermission->name]])
             ->set('permissionBranchSlug', $source->slug)
-            ->assertSchemaStateSet([UserResource::class => [$sourcePermission->name, $targetPermission->name]])
+            ->assertSchemaStateSet([UserResource::class => [$sourcePermission->name]])
             ->call('save')
             ->assertHasNoFormErrors();
 
@@ -277,21 +277,24 @@ class UserPermissionsTest extends TestCase
         $this->assertFalse($user->fresh()->canAccessTenant($other));
     }
 
-    public function test_a_head_office_member_gets_in_another_branch_only_what_they_have_in_the_head_office(): void
+    public function test_a_head_office_member_has_in_every_branch_what_they_have_in_the_head_office_and_nothing_more(): void
     {
         $headOffice = Tenant::factory()->create();
         $headOffice->makePrimary();
         $branch = Tenant::factory()->create();
         $user = User::factory()->create();
+        $this->makeStaff($user, $headOffice);
         $this->roleWithPermissions('supervisor', ['ViewAny:SchoolClass', 'Update:SchoolClass']);
         $this->grantRole($user, $headOffice, 'supervisor');
         $view = Permission::findOrCreate('ViewAny:SchoolClass', 'web');
         $update = Permission::findOrCreate('Update:SchoolClass', 'web');
         $delete = Permission::findOrCreate('Delete:SchoolClass', 'web');
-        $branch->execute(fn () => $user->givePermissionTo([$view, $update, $delete]));
+        // A grant beyond the head office's permissions doesn't count where they hold no role.
+        $branch->execute(fn () => $user->givePermissionTo($delete));
 
         $can = fn (Permission $permission): bool => $branch->execute(fn (): bool => $user->fresh()->hasPermissionTo($permission));
         $this->assertTrue($can($view));
+        $this->assertTrue($can($update));
         $this->assertFalse($can($delete));
         $this->assertTrue($user->fresh()->canAccessTenant($branch));
 
@@ -301,7 +304,7 @@ class UserPermissionsTest extends TestCase
         $this->assertTrue($can($view));
     }
 
-    public function test_the_editor_gives_a_head_office_member_elsewhere_only_what_they_have_in_the_head_office(): void
+    public function test_the_editor_offers_a_head_office_member_elsewhere_only_what_they_have_in_the_head_office(): void
     {
         $headOffice = Tenant::factory()->create();
         $headOffice->makePrimary();
@@ -316,17 +319,20 @@ class UserPermissionsTest extends TestCase
         Livewire::withQueryParams(['permission_branch' => $branch->slug])
             ->test(EditUserPermissions::class, ['record' => $user->id])
             ->assertSet('grantablePermissionNames', ['ViewAny:User'])
-            ->assertSee('فقط دسترسی‌هایی را می‌توان داد که در ستاد دارد')
+            ->assertSchemaStateSet([UserResource::class => ['ViewAny:User']])
+            ->assertSee('دسترسی‌های ستاد را خودکار دارد')
             ->fillForm(['select_all' => true])
             ->assertSchemaStateSet([UserResource::class => ['ViewAny:User']])
             ->fillForm([UserResource::class => ['ViewAny:User', 'Delete:User']])
             ->call('save')
             ->assertHasFormErrors()
-            ->fillForm([UserResource::class => ['ViewAny:User']])
+            ->fillForm([UserResource::class => []])
             ->call('save')
             ->assertHasNoFormErrors();
 
-        $this->assertSame(['ViewAny:User'], $this->directPermissionsIn($user, $branch));
+        $this->assertSame([], $this->directPermissionsIn($user, $branch));
+        $this->assertFalse($branch->execute(fn (): bool => $user->fresh()->can('ViewAny:User')));
+        $this->assertTrue($headOffice->execute(fn (): bool => $user->fresh()->can('ViewAny:User')));
     }
 
     private function directPermissionsIn(User $user, Tenant $tenant): array

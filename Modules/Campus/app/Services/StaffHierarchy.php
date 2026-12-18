@@ -39,7 +39,10 @@ class StaffHierarchy
         // Role permissions taken away from an account here (ADR 0203).
         $denied = DB::table('user_permission_denials')->where('tenant_id', $tenant->getKey())->whereIn('user_id', $userIds)
             ->get(['user_id', 'permission_id'])->groupBy('user_id')->map(fn ($rows): array => $rows->pluck('permission_id')->map(fn (mixed $id): int => (int) $id)->all())->all();
-        $roles = Role::query()->with('permissions:id,name')->whereIn('id', $assignments->flatten()->unique())->get()->keyBy(fn (Role $role): int => $role->getKey());
+        // Head-office members have what they have in the head office here too (ADR 0238).
+        $primary = Tenant::primary();
+        $headOfficeAssignments = $primary === null || $primary->is($tenant) ? collect() : $this->assignments($userIds, $primary);
+        $roles = Role::query()->with('permissions:id,name')->whereIn('id', $assignments->flatten()->merge($headOfficeAssignments->flatten())->unique())->get()->keyBy(fn (Role $role): int => $role->getKey());
         $supers = $this->superAdmins($userIds);
 
         $groups = [];
@@ -51,10 +54,15 @@ class StaffHierarchy
                 || $held->contains(fn (Role $role): bool => $role->allowsAdminPanel())
                 || isset($direct[$id]);
 
+            $headOfficeRoles = collect($headOfficeAssignments[$id] ?? [])->map(fn (int $roleId): Role => $roles[$roleId]);
+            $headOfficeMember = ! $isSuper && $headOfficeRoles->isNotEmpty() ? User::query()->find($id) : null;
+            $canEnter = $canEnter || (bool) $headOfficeMember?->canAccessTenant($tenant);
+
             $permissions = match (true) {
                 $isSuper => $allPermissions->all(),
                 // Permissions are of no use to someone the admin panel doesn't let in.
                 ! $canEnter => [],
+                $headOfficeMember !== null => $headOfficeMember->getAllPermissions()->pluck('name', 'id')->all(),
                 default => array_diff_key($held->flatMap(fn (Role $role): array => $role->permissions->pluck('name', 'id')->all())->all(), array_flip($denied[$id] ?? [])) + ($direct[$id] ?? []),
             };
             ksort($permissions);
@@ -78,6 +86,13 @@ class StaffHierarchy
             foreach ($held as $role) {
                 if ($isSuper ? $role->name === Role::SUPER_ADMIN : $role->permissions->isNotEmpty()) {
                     $groups[$key]['roles'][$role->display_name] = true;
+                }
+            }
+            if ($headOfficeMember !== null) {
+                foreach ($headOfficeRoles as $role) {
+                    if ($role->permissions->isNotEmpty()) {
+                        $groups[$key]['roles'][$role->display_name.' (ستاد)'] = true;
+                    }
                 }
             }
         }

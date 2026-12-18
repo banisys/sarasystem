@@ -3,6 +3,7 @@
 namespace Modules\Course\Tests\Feature;
 
 use App\Authorization\DefaultRoles;
+use App\Models\Role;
 use App\Models\Tenant;
 use App\Models\User;
 use Filament\Actions\Testing\TestAction;
@@ -90,6 +91,9 @@ class EnrollCourseFromClassTest extends TestCase
         $otherBranch = Tenant::factory()->create();
         $strangerBranch = Tenant::factory()->create();
         $this->actAsCourseEditor($primary, $branch);
+        // The head office's permissions apply in every branch unless taken away there (ADR 0238).
+        $officerPermissions = Role::findByName(DefaultRoles::EDUCATION_OFFICER)->permissions->modelKeys();
+        $strangerBranch->execute(fn () => auth()->user()->syncDeniedPermissions($officerPermissions));
         $this->makeStaff(auth()->user(), $otherBranch);
         $this->grantRole(auth()->user(), $otherBranch, DefaultRoles::EDUCATION_OFFICER);
         $foreignClass = Classroom::factory()->for($otherBranch)->create();

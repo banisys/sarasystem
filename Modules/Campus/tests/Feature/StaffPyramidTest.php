@@ -106,19 +106,20 @@ class StaffPyramidTest extends TestCase
         $this->assertSame(['دسترسی مستقیم'], array_column($group['people'], 'name'));
     }
 
-    public function test_a_grant_where_someone_holds_no_role_counts_only_within_their_head_office_permissions(): void
+    public function test_a_head_office_member_has_their_head_office_permissions_here(): void
     {
         $headOffice = Tenant::factory()->create();
         $headOffice->makePrimary();
         $this->roleWithPermissions('reviewer', ['ViewAny:Employee']);
         $person = User::factory()->create(['name' => 'از ستاد']);
+        $this->makeStaff($person, $headOffice);
         $this->grantRole($person, $headOffice, 'reviewer');
         Employee::factory()->create(['tenant_id' => $this->west->getKey(), 'user_id' => $person->getKey()]);
-        $this->west->execute(fn () => $person->givePermissionTo([Permission::findOrCreate('ViewAny:Employee', 'web'), Permission::findOrCreate('Delete:Employee', 'web')]));
+        // Beyond the head office's permissions, a grant here doesn't count.
+        $this->west->execute(fn () => $person->givePermissionTo(Permission::findOrCreate('Delete:Employee', 'web')));
 
-        $group = $this->powerGroups()['مجوزهای مستقیم'];
+        $group = collect($this->powerGroups())->first(fn (array $group): bool => in_array('از ستاد', array_column($group['people'], 'name'), true));
         $this->assertSame(1, $group['permissions']);
-        $this->assertSame(['از ستاد'], array_column($group['people'], 'name'));
     }
 
     public function test_a_super_admin_is_at_the_top_and_those_who_left_are_gone(): void
