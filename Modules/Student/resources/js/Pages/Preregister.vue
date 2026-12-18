@@ -152,7 +152,7 @@ const headingClass = 'mb-5 border-b border-ui-line pb-3 text-lg font-bold text-u
                 در حال حاضر پیش‌ثبت‌نام انجام نمی‌شود.
             </UiNotice>
 
-            <form v-else class="space-y-5" novalidate @submit.prevent="submit">
+            <form v-else class="public-application-form space-y-5" novalidate @submit.prevent="submit">
                 <!-- Left empty by people; see PreregistrationController::HONEYPOT. -->
                 <div class="sr-only" aria-hidden="true">
                     <label :for="honeypot">وب‌سایت</label>

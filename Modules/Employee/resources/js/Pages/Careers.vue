@@ -167,7 +167,7 @@ const addClass = 'mt-4 inline-flex min-h-11 w-full items-center justify-center g
 
             <UiNotice v-if="!positions.length">در حال حاضر موقعیت شغلی خالی نداریم.</UiNotice>
 
-            <form v-else class="space-y-5 [counter-reset:step]" novalidate @submit.prevent="submit">
+            <form v-else class="public-application-form space-y-5 [counter-reset:step]" novalidate @submit.prevent="submit">
                 <!-- Left empty by people; see CareersController::HONEYPOT. -->
                 <div class="sr-only" aria-hidden="true">
                     <label :for="honeypot">وب‌سایت</label>
@@ -509,7 +509,7 @@ const addClass = 'mt-4 inline-flex min-h-11 w-full items-center justify-center g
                             <span :class="labelClass">فایل رزومه{{ optional('resume') }}</span>
                             <label
                                 for="resume"
-                                class="mt-1.5 flex cursor-pointer flex-col items-center justify-center gap-1 rounded-ui border border-dashed px-4 py-6 text-center transition-colors hover:bg-brand-50 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ui-field"
+                                class="mt-1.5 flex cursor-pointer flex-col items-center justify-center gap-1 rounded-md border border-dashed px-4 py-6 text-center transition-colors hover:bg-brand-50 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ui-field"
                                 :class="form.errors.resume ? 'border-rose-600' : 'border-brand-300'"
                             >
                                 <input id="resume" type="file" accept="application/pdf,.pdf" class="sr-only" v-bind="invalid('resume')" @change="onResumePicked" />

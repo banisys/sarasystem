@@ -102,8 +102,27 @@
         @apply focus:outline-2 focus:outline-offset-1 focus:outline-ui-field disabled:bg-ui-canvas;
     }
 
+    .public-application-form .ui-field {
+        @apply rounded-md;
+        border-color: color-mix(in oklab, var(--color-ui-field) 49%, var(--color-ui-surface));
+    }
+
     .ui-field[aria-invalid="true"] {
         @apply border-rose-600;
+    }
+
+    @media (forced-colors: none) {
+        .public-application-form select.ui-field:not([multiple]) {
+            @apply appearance-none pe-9;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none'%3E%3Cpath d='m4 6 4 4 4-4' stroke='%23475569' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+            background-position: right 0.75rem center;
+            background-repeat: no-repeat;
+            background-size: 1rem;
+        }
+
+        .public-application-form select.ui-field:not([multiple]):dir(rtl) {
+            background-position: left 0.5rem center;
+        }
     }
 
     .ui-label {
