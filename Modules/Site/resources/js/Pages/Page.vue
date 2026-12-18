@@ -25,7 +25,7 @@ const components = Object.fromEntries(
 
     <PublicLayout full-width>
         <article>
-            <h1 :class="startsWithHero ? 'sr-only' : 'text-3xl font-extrabold wrap-break-word text-ui-ink sm:text-4xl'">{{ page.title }}</h1>
+            <h1 :class="startsWithHero ? 'sr-only' : 'px-[5%] pt-8 text-3xl font-extrabold wrap-break-word text-ui-ink sm:px-[15%] sm:text-4xl'">{{ page.title }}</h1>
 
             <section
                 v-for="(widget, index) in widgets"
