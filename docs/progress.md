@@ -25,6 +25,7 @@ Defining scope of the redesign: which LMS features to keep, drop and add.
 - Real SMS provider driver (choose provider: Kavenegar / Ghasedak / …; credentials from the user).
 
 ## Done
+- 2026-12-18 — Removed the `north`, `west`, `east`, and `vanak` branches from the local database, along with their test records and uploads. Also removed two workflows and 26 open test applications and cases that relied on those branches. Kept accounts referenced by retained records. Verified that `head-office` is the sole branch and its home page loads. Saved a local database and file backup before deletion.
 - 2026-12-18 — «حذف حساب» now shows a Persian message when linked records prevent deletion. A blocked deletion preserves the user's roles and direct permissions across branches ([ADR 0131](decisions/0131-cross-branch-user-actions.md)).
 - 2026-12-18 — Replaced the text badges in «ورود به پنل مدیریت» with check and cross icons. The icons retain Persian labels.
 - 2026-12-18 — Added «ورود به پنل مدیریت» to the roles list to show which roles grant entry on their own.
