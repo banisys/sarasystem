@@ -123,6 +123,31 @@ class CartableTest extends TestCase
         $this->assertSame(1, $this->manager->notifications()->count());
     }
 
+    public function test_the_approval_dialog_asks_the_tenant_of_a_chosen_tenant_step(): void
+    {
+        $interviewer = User::factory()->create();
+        $this->makeStaff($interviewer, $this->head);
+        $this->grantRole($interviewer, $this->head, 'interviewer');
+        $case = $this->startCase('اول', $this->makeWorkflow($this->head, $this->subject->type(), [
+            $this->roleStep('بررسی شعبه', $this->west, 'reviewer'),
+            $this->chosenTenantStep('مصاحبه', 'interviewer'),
+        ]));
+        $this->actingInPanel($this->reviewer, $this->west);
+
+        Livewire::test(ViewWorkflowCase::class, ['record' => $case->getRouteKey()])
+            ->callAction('approve', data: ['next_tenant_id' => $this->west->id])
+            ->assertHasActionErrors(['next_tenant_id']);
+
+        Livewire::test(ViewWorkflowCase::class, ['record' => $case->getRouteKey()])
+            ->callAction('approve', data: ['next_tenant_id' => $this->head->id])
+            ->assertHasNoActionErrors();
+
+        $case->refresh();
+        $this->assertSame(1, $case->current_step);
+        $this->assertSame($this->head->id, $case->assignee_tenant_id);
+        $this->assertSame(1, $interviewer->notifications()->count());
+    }
+
     public function test_the_last_approval_asks_the_subjects_completion_fields(): void
     {
         $case = $this->startCase('اول');

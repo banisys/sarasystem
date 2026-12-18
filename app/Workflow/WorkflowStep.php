@@ -9,6 +9,10 @@ use App\Models\User;
 /**
  * One step of a workflow, as stored in `workflows.steps` and copied into
  * `workflow_cases.steps` (ADR 0016).
+ *
+ * A step whose tenant is chosen at run time (ADR 0239) has no tenant in the
+ * definition (`tenantId` 0); the previous step's assignee picks it when
+ * approving, and the case's copy of the step keeps that choice.
  */
 final readonly class WorkflowStep
 {
@@ -25,14 +29,16 @@ final readonly class WorkflowStep
         public array $actions,
         public array $extensions = [],
         public ?WorkflowStepDeadline $deadline = null,
+        public bool $tenantChosenByPreviousStep = false,
     ) {}
 
     /**
-     * @param  array{name?: string, tenant_id?: int|string, assignee_type?: string, role_id?: int|string|null, user_id?: int|string|null, actions?: list<string>, extensions?: array<string, array<string, mixed>>|null, deadline?: array<string, mixed>|null}  $data
+     * @param  array{name?: string, tenant_id?: int|string|null, tenant_chosen_by_previous_step?: bool|null, assignee_type?: string, role_id?: int|string|null, user_id?: int|string|null, actions?: list<string>, extensions?: array<string, array<string, mixed>>|null, deadline?: array<string, mixed>|null}  $data
      */
     public static function fromArray(array $data): self
     {
         $assigneeType = AssigneeType::from($data['assignee_type'] ?? AssigneeType::Role->value);
+        $tenantChosen = (bool) ($data['tenant_chosen_by_previous_step'] ?? false) && $assigneeType === AssigneeType::Role;
 
         return new self(
             name: (string) ($data['name'] ?? ''),
@@ -43,17 +49,19 @@ final readonly class WorkflowStep
             actions: array_values(array_filter(array_map(fn (string $action): ?StepAction => StepAction::tryFrom($action), $data['actions'] ?? []))),
             extensions: array_filter((array) ($data['extensions'] ?? []), 'is_array'),
             deadline: WorkflowStepDeadline::fromArray($data['deadline'] ?? []),
+            tenantChosenByPreviousStep: $tenantChosen,
         );
     }
 
     /**
-     * @return array{name: string, tenant_id: int, assignee_type: string, role_id: int|null, user_id: int|null, actions: list<string>, extensions: array<string, array<string, mixed>>, deadline?: array<string, mixed>}
+     * @return array{name: string, tenant_id: int|null, tenant_chosen_by_previous_step?: true, assignee_type: string, role_id: int|null, user_id: int|null, actions: list<string>, extensions: array<string, array<string, mixed>>, deadline?: array<string, mixed>}
      */
     public function toArray(): array
     {
         return [
             'name' => $this->name,
-            'tenant_id' => $this->tenantId,
+            'tenant_id' => $this->hasTenant() ? $this->tenantId : null,
+            ...$this->tenantChosenByPreviousStep ? ['tenant_chosen_by_previous_step' => true] : [],
             'assignee_type' => $this->assigneeType->value,
             'role_id' => $this->roleId,
             'user_id' => $this->userId,
@@ -73,13 +81,39 @@ final readonly class WorkflowStep
         return $this->extensions[$key] ?? [];
     }
 
+    /**
+     * Whether the step has its tenant: a fixed one, or one already chosen.
+     */
+    public function hasTenant(): bool
+    {
+        return $this->tenantId > 0;
+    }
+
+    /**
+     * Where a step goes before its tenant is chosen, e.g. «شعبه انتخابی مرحله‌ی قبل».
+     */
+    public static function chosenTenantLabel(): string
+    {
+        return config('madreseyeto.tenant_label').' انتخابی مرحله‌ی قبل';
+    }
+
+    public function tenantName(): string
+    {
+        if (! $this->hasTenant()) {
+            return $this->tenantChosenByPreviousStep ? self::chosenTenantLabel() : '؟';
+        }
+
+        return Tenant::query()->find($this->tenantId)?->name ?? '؟';
+    }
+
     public function allows(StepAction $action): bool
     {
         return in_array($action, $this->actions, true);
     }
 
     /**
-     * e.g. «مدیر شعبه در شعبه‌ی غرب» or «علی رضایی در ستاد».
+     * e.g. «مدیر شعبه در شعبه‌ی غرب», «علی رضایی در ستاد» or, before the
+     * tenant is chosen, «مدیر شعبه در شعبه انتخابی مرحله‌ی قبل».
      */
     public function assigneeLabel(): string
     {
@@ -88,8 +122,6 @@ final readonly class WorkflowStep
             AssigneeType::User => User::query()->find($this->userId)?->name ?? 'کاربر حذف‌شده',
         };
 
-        $tenant = Tenant::query()->find($this->tenantId)?->name ?? '؟';
-
-        return "{$assignee} در {$tenant}";
+        return "{$assignee} در {$this->tenantName()}";
     }
 }

@@ -173,6 +173,61 @@ class WorkflowResourceTest extends TestCase
         $this->assertDatabaseCount('workflows', 0);
     }
 
+    public function test_a_step_can_leave_its_tenant_to_the_previous_steps_assignee(): void
+    {
+        $reviewer = $this->globalRole('reviewer');
+        $interviewer = $this->globalRole('interviewer');
+        $undoRepeaterFake = Repeater::fake();
+        $this->actingInPanel($this->designer, $this->head);
+
+        Livewire::test(CreateWorkflow::class)
+            ->fillForm([
+                'name' => 'استخدام',
+                'subject_type' => $this->subject->type(),
+                'steps' => [
+                    ['name' => 'بررسی مدارک', 'tenant_id' => $this->head->id, 'assignee_type' => AssigneeType::Role->value, 'role_id' => $reviewer->id],
+                    ['name' => 'مصاحبه', 'tenant_chosen_by_previous_step' => true, 'assignee_type' => AssigneeType::Role->value, 'role_id' => $interviewer->id, 'deadline' => [
+                        'enabled' => true, 'duration' => 2, 'unit' => 1440, 'recipient_type' => 'role', 'role_id' => $reviewer->id,
+                    ]],
+                ],
+            ])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        [$first, $second] = Workflow::query()->sole()->stepList();
+        $this->assertFalse($first->tenantChosenByPreviousStep);
+        $this->assertTrue($second->tenantChosenByPreviousStep);
+        $this->assertFalse($second->hasTenant());
+        $this->assertSame($interviewer->id, $second->roleId);
+        $this->assertSame($reviewer->id, $second->deadline->recipientId);
+        $this->assertSame("{$interviewer->display_name} در شعبه انتخابی مرحله‌ی قبل", $second->assigneeLabel());
+
+        $undoRepeaterFake();
+    }
+
+    public function test_a_chosen_tenant_step_needs_a_previous_step_and_a_role(): void
+    {
+        $person = User::factory()->create();
+        $this->grantRole($person, $this->west, 'teacher');
+        $undoRepeaterFake = Repeater::fake();
+        $this->actingInPanel($this->designer, $this->head);
+
+        Livewire::test(CreateWorkflow::class)
+            ->fillForm([
+                'name' => 'استخدام',
+                'subject_type' => $this->subject->type(),
+                'steps' => [
+                    $this->chosenTenantStep('مصاحبه', 'interviewer'),
+                    ['name' => 'تأیید', 'tenant_chosen_by_previous_step' => true, 'assignee_type' => AssigneeType::User->value, 'user_id' => $person->id],
+                ],
+            ])
+            ->call('create')
+            ->assertHasFormErrors(['steps', 'steps.1.assignee_type']);
+
+        $undoRepeaterFake();
+        $this->assertDatabaseCount('workflows', 0);
+    }
+
     public function test_only_the_primary_tenant_lists_and_opens_shared_workflow_definitions(): void
     {
         $own = $this->makeWorkflow($this->head, $this->subject->type(), [$this->roleStep('بررسی', $this->head, 'reviewer')]);

@@ -244,4 +244,50 @@ class WorkflowEngineTest extends TestCase
         $this->assertSame('تأیید ستاد', $case->currentStep()->name);
         $this->assertSame(1, $case->current_step);
     }
+
+    public function test_the_previous_steps_assignee_chooses_the_tenant_of_a_chosen_tenant_step(): void
+    {
+        $east = Tenant::factory()->create(['name' => 'شرق']);
+        $emptyBranch = Tenant::factory()->create(['name' => 'بی‌مصاحبه‌گر']);
+        [$westInterviewer, $eastInterviewer] = User::factory()->count(2)->create()->all();
+        $this->grantRole($westInterviewer, $this->west, 'interviewer');
+        $this->grantRole($eastInterviewer, $east, 'interviewer');
+
+        $workflow = $this->makeWorkflow($this->head, $this->subject->type(), [
+            $this->roleStep('بررسی مدارک', $this->west, 'reviewer'),
+            $this->chosenTenantStep('مصاحبه', 'interviewer'),
+            $this->userStep('تأیید ستاد', $this->head, $this->manager),
+        ]);
+        $case = $this->engine->start($workflow, $this->note);
+
+        $this->assertSame([$this->west->id, $east->id], $this->engine->tenantChoices($case->step(1))->pluck('id')->sort()->values()->all());
+
+        foreach ([null, $emptyBranch->id] as $choice) {
+            try {
+                $this->engine->approve($case, $this->reviewer, nextTenantId: $choice);
+                $this->fail('A missing or empty tenant must be refused.');
+            } catch (WorkflowActionDenied) {
+                $this->assertSame(0, $case->refresh()->current_step);
+            }
+        }
+
+        $this->engine->approve($case, $this->reviewer, nextTenantId: $east->id);
+
+        $case->refresh();
+        $this->assertSame(1, $case->current_step);
+        $this->assertSame($east->id, $case->assignee_tenant_id);
+        $this->assertSame($east->id, $case->currentStep()->tenantId);
+        $this->assertSame(0, $workflow->refresh()->stepList()[1]->tenantId);
+        $this->assertSame(1, $eastInterviewer->notifications()->count());
+        $this->assertSame(0, $westInterviewer->notifications()->count());
+        $this->assertTrue(WorkflowCase::assignedTo($eastInterviewer, $east)->whereKey($case->id)->exists());
+        $this->assertEquals(
+            ['tenant' => ['label' => 'شعبه مرحله‌ی «مصاحبه»', 'old' => null, 'new' => 'شرق']],
+            $case->actions()->where('type', CaseActionType::Approved)->sole()->changes,
+        );
+
+        // The step after a chosen tenant step keeps its own tenant.
+        $this->engine->approve($case, $eastInterviewer);
+        $this->assertSame($this->head->id, $case->refresh()->assignee_tenant_id);
+    }
 }

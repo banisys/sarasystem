@@ -37,6 +37,10 @@ class WorkflowEngine
             throw new WorkflowActionDenied('این فرایند هیچ مرحله‌ای ندارد.');
         }
 
+        if (! $steps[0]->hasTenant()) {
+            throw new WorkflowActionDenied('مرحله‌ی اول فرایند باید '.config('madreseyeto.tenant_label').' ثابت داشته باشد.');
+        }
+
         $handler = WorkflowSubjects::for($workflow->subject_type);
 
         return DB::transaction(function () use ($workflow, $subject, $actor, $steps, $handler): WorkflowCase {
@@ -60,13 +64,15 @@ class WorkflowEngine
 
     /**
      * Approve the current step: on to the next one, or, at the last step,
-     * finish the case (the subject's completed() gets $data).
+     * finish the case (the subject's completed() gets $data). When the next
+     * step's tenant is chosen at run time, $nextTenantId is the actor's
+     * choice (ADR 0239).
      *
      * @param  array<string, mixed>  $data
      */
-    public function approve(WorkflowCase $case, User $actor, ?string $comment = null, array $data = []): void
+    public function approve(WorkflowCase $case, User $actor, ?string $comment = null, array $data = [], ?int $nextTenantId = null): void
     {
-        $this->act($case, $actor, function (WorkflowCase $case, WorkflowSubject $handler) use ($actor, $comment, $data): void {
+        $this->act($case, $actor, function (WorkflowCase $case, WorkflowSubject $handler) use ($actor, $comment, $data, $nextTenantId): void {
             $from = $case->current_step;
 
             // e.g. the step's documents are not uploaded or checked yet (ADR 0019).
@@ -75,7 +81,8 @@ class WorkflowEngine
             }
 
             if (! $case->isLastStep()) {
-                $this->log($case, $actor, CaseActionType::Approved, $from, $from + 1, $comment);
+                $choice = $this->chooseTenant($case, $from + 1, $nextTenantId);
+                $this->log($case, $actor, CaseActionType::Approved, $from, $from + 1, $comment, $choice);
                 $this->enter($case, $from + 1, $handler);
 
                 return;
@@ -203,6 +210,28 @@ class WorkflowEngine
         return User::query()->whereIn('id', $this->usersWithRole($step->roleId, $step->tenantId))->get();
     }
 
+    /**
+     * Tenants the previous step's assignee may send a step to, when its
+     * tenant is chosen at run time: active tenants where someone holds the
+     * step's role, so the case never waits in an empty cartable (ADR 0239).
+     *
+     * @return Collection<int, Tenant>
+     */
+    public function tenantChoices(WorkflowStep $step): Collection
+    {
+        if (! $step->tenantChosenByPreviousStep || $step->roleId === null) {
+            return new Collection;
+        }
+
+        return Tenant::query()->active()
+            ->whereIn('id', DB::table(config('permission.table_names.model_has_roles'))
+                ->select('tenant_id')
+                ->where('model_type', (new User)->getMorphClass())
+                ->where('role_id', $step->roleId))
+            ->orderBy('name')
+            ->get();
+    }
+
     public function notifyOverdueSteps(): void
     {
         // The scheduler covers every owner tenant. Delivery runs in the step's tenant.
@@ -293,6 +322,44 @@ class WorkflowEngine
         });
     }
 
+    /**
+     * Put the actor's choice of tenant into the case's copy of the next
+     * step, when that step's tenant is chosen at run time. Returns the
+     * history line of the choice.
+     *
+     * @return array<string, array{label: string, old: mixed, new: mixed}>|null
+     */
+    private function chooseTenant(WorkflowCase $case, int $index, ?int $tenantId): ?array
+    {
+        $step = $case->step($index);
+
+        if ($step === null || ! $step->tenantChosenByPreviousStep) {
+            return null;
+        }
+
+        $tenantLabel = config('madreseyeto.tenant_label');
+
+        if ($tenantId === null) {
+            throw new WorkflowActionDenied("{$tenantLabel} مرحله‌ی «{$step->name}» را انتخاب کنید.");
+        }
+
+        $tenant = $this->tenantChoices($step)->firstWhere('id', $tenantId);
+
+        if (! $tenant instanceof Tenant) {
+            throw new WorkflowActionDenied("در این {$tenantLabel} کسی مسئول مرحله‌ی «{$step->name}» نیست.");
+        }
+
+        $steps = $case->steps;
+        $steps[$index]['tenant_id'] = $tenant->getKey();
+        $case->steps = $steps;
+
+        return ['tenant' => [
+            'label' => "{$tenantLabel} مرحله‌ی «{$step->name}»",
+            'old' => $step->hasTenant() ? $step->tenantName() : null,
+            'new' => $tenant->name,
+        ]];
+    }
+
     private function ensureAllowed(WorkflowCase $case, StepAction $action): void
     {
         if (! $case->currentStep()?->allows($action)) {
@@ -306,6 +373,11 @@ class WorkflowEngine
     private function enter(WorkflowCase $case, int $index, WorkflowSubject $handler): void
     {
         $step = $case->step($index) ?? throw new WorkflowActionDenied('مرحله پیدا نشد.');
+
+        if (! $step->hasTenant()) {
+            throw new WorkflowActionDenied(config('madreseyeto.tenant_label')." مرحله‌ی «{$step->name}» تعیین نشده است.");
+        }
+
         $startedAt = now();
         $deadline = $step->deadline;
         $followUpRole = $deadline?->recipientType === AssigneeType::Role

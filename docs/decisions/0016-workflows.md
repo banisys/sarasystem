@@ -13,7 +13,7 @@ LMS had a generic cartable in `Core`: records such as leaves and contracts went 
 The user decided:
 - A step goes to a role in a tenant, or to one person.
 - When several people hold the role, one approval is enough.
-- No forwarding to a tenant chosen at run time; every step has a fixed tenant.
+- No forwarding to a tenant chosen at run time; every step has a fixed tenant. (Changed by [ADR 0239](0239-workflow-step-tenant-chosen-at-run-time.md): a step can leave its tenant to the previous step's assignee.)
 - Every job position can have its own workflow.
 - In-panel notifications only (no SMS for now).
 - What an "employee" contains is left to us.

@@ -28,7 +28,8 @@ class WorkflowScene
     {
         $chart = WorkflowFlowchart::ofWorkflow($workflow);
         $stepList = $workflow->stepList();
-        $tenantNames = Tenant::query()->whereKey(array_map(fn (WorkflowStep $step): int => $step->tenantId, $stepList))->pluck('name', 'id');
+        // A step whose tenant is chosen at run time has tenant 0 and its own lane (ADR 0239).
+        $tenantNames = Tenant::query()->whereKey(array_map(fn (WorkflowStep $step): int => $step->tenantId, $stepList))->pluck('name', 'id')->put(0, WorkflowStep::chosenTenantLabel());
         $finish = $chart['completionSummary'] ?? 'تأیید نهایی';
         $laneOf = [];
 
@@ -90,6 +91,8 @@ class WorkflowScene
     {
         if ($next === null) {
             $approved = "با تأیید، فرایند تمام می‌شود: {$finish}";
+        } elseif ($next->tenantChosenByPreviousStep) {
+            $approved = 'با تأیید، '.config('madreseyeto.tenant_label')." مرحله‌ی «{$next->name}» را انتخاب می‌کند و پرونده به آن می‌رود";
         } elseif ($next->tenantId !== $step->tenantId) {
             $approved = "با تأیید، پرونده به «{$next->name}» در {$this->tenantName($tenantNames, $next->tenantId)} می‌رود";
         } else {

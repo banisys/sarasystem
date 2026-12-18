@@ -35,6 +35,24 @@ trait BuildsWorkflows
         ];
     }
 
+    /**
+     * A role step whose tenant the previous step's assignee chooses (ADR 0239).
+     *
+     * @param  list<StepAction>  $actions
+     * @return array<string, mixed>
+     */
+    protected function chosenTenantStep(string $name, string $role, array $actions = [StepAction::Reject, StepAction::Return]): array
+    {
+        return [
+            'name' => $name,
+            'tenant_chosen_by_previous_step' => true,
+            'assignee_type' => AssigneeType::Role->value,
+            'role_id' => $this->globalRole($role)->id,
+            'user_id' => null,
+            'actions' => array_map(fn (StepAction $action): string => $action->value, $actions),
+        ];
+    }
+
     protected function globalRole(string $name): Role
     {
         $previousTeam = getPermissionsTeamId();

@@ -31,8 +31,9 @@ use Illuminate\Database\Eloquent\Builder;
 
 /**
  * A workflow and its steps (ADR 0016). Each step goes to a role or a
- * person in a tenant; approving is always possible, the other actions are
- * chosen per step.
+ * person in a tenant, or to a role in a tenant the previous step's
+ * assignee chooses (ADR 0239); approving is always possible, the other
+ * actions are chosen per step.
  */
 class WorkflowForm
 {
@@ -73,6 +74,13 @@ class WorkflowForm
                             ->collapsed(fn (string $operation): bool => $operation === 'edit')
                             ->itemLabel(fn (array $state): string => filled($state['name'] ?? null) ? $state['name'] : 'مرحلهٔ جدید')
                             ->columns(['default' => 1, 'md' => 2])
+                            ->rule(fn () => function (string $attribute, mixed $value, \Closure $fail): void {
+                                $first = is_array($value) ? (array_values($value)[0] ?? []) : [];
+
+                                if ((bool) ($first['tenant_chosen_by_previous_step'] ?? false)) {
+                                    $fail(config('madreseyeto.tenant_label').' مرحله‌ی اول را باید همین‌جا تعیین کنید؛ مرحله‌ی قبلی ندارد که آن را انتخاب کند.');
+                                }
+                            })
                             ->schema(self::stepFields()),
                     ]),
             ])
@@ -104,26 +112,52 @@ class WorkflowForm
                 ->helperText('کارتابل این '.config('madreseyeto.tenant_label').' پرونده را می‌گیرد.')
                 ->options(fn (): array => Tenant::query()->active()->orderBy('name')->pluck('name', 'id')->all())
                 ->default(fn (): ?int => Filament::getTenant()?->getKey())
+                ->visible(fn (Get $get): bool => ! self::tenantChosen($get))
                 ->required()
                 ->live()
                 ->afterStateUpdated(function (Set $set): void {
                     $set('deadline.role_id', null);
                     $set('deadline.user_id', null);
                 }),
+            Toggle::make('tenant_chosen_by_previous_step')
+                ->label(config('madreseyeto.tenant_label').' را مسئول مرحله‌ی قبل انتخاب کند')
+                ->helperText('هنگام تأیید مرحله‌ی قبل، مسئول آن '.config('madreseyeto.tenant_label').' این مرحله را انتخاب می‌کند. نقش، کارهای مجاز و مهلت همین‌جا تعیین می‌شود.')
+                ->default(false)
+                ->live()
+                ->afterStateUpdated(function (Get $get, Set $set): void {
+                    $roles = self::stepRoleOptions($get);
+
+                    foreach (['role_id', 'deadline.role_id'] as $field) {
+                        if (! array_key_exists((int) $get($field), $roles)) {
+                            $set($field, null);
+                        }
+                    }
+
+                    if (self::tenantChosen($get)) {
+                        $set('assignee_type', AssigneeType::Role->value);
+                        $set('user_id', null);
+                        $set('deadline.recipient_type', AssigneeType::Role->value);
+                        $set('deadline.user_id', null);
+                    }
+                })
+                ->columnSpanFull(),
             ToggleButtons::make('assignee_type')
                 ->label('مسئول')
                 ->options(AssigneeType::class)
                 ->default(AssigneeType::Role->value)
+                ->disableOptionWhen(fn (Get $get, string $value): bool => self::tenantChosen($get) && $value === AssigneeType::User->value)
+                ->helperText(fn (Get $get): ?string => self::tenantChosen($get) ? 'وقتی '.config('madreseyeto.tenant_label').' در مرحله‌ی قبل انتخاب می‌شود، مسئول دارندگان یک نقش در آن است.' : null)
                 ->inline()
                 ->required()
+                ->in(fn (Get $get): array => self::tenantChosen($get) ? [AssigneeType::Role->value] : array_column(AssigneeType::cases(), 'value'))
                 ->live(),
             Select::make('role_id')
                 ->label('نقش')
                 ->helperText('هر کدام از دارندگان این نقش تأیید کند کافی است.')
-                ->options(fn (Get $get): array => self::roleOptions($get('tenant_id')))
+                ->options(fn (Get $get): array => self::stepRoleOptions($get))
                 ->visible(fn (Get $get): bool => self::assigneeType($get) === AssigneeType::Role)
                 ->required(fn (Get $get): bool => self::assigneeType($get) === AssigneeType::Role)
-                ->in(fn (Get $get): array => array_keys(self::roleOptions($get('tenant_id')))),
+                ->in(fn (Get $get): array => array_keys(self::stepRoleOptions($get))),
             Select::make('user_id')
                 ->label('شخص')
                 ->helperText('از کاربران این '.config('madreseyeto.tenant_label').'؛ با نام، موبایل یا کد ملی جست‌وجو کنید.')
@@ -184,13 +218,15 @@ class WorkflowForm
                         ->label('مسئول پیگیری پس از پایان مهلت')
                         ->options(AssigneeType::class)
                         ->default(AssigneeType::Role->value)
+                        ->disableOptionWhen(fn (Get $get, string $value): bool => self::tenantChosen($get, '../tenant_chosen_by_previous_step') && $value === AssigneeType::User->value)
+                        ->in(fn (Get $get): array => self::tenantChosen($get, '../tenant_chosen_by_previous_step') ? [AssigneeType::Role->value] : array_column(AssigneeType::cases(), 'value'))
                         ->inline()
                         ->live()
                         ->visible(fn (Get $get): bool => (bool) $get('enabled'))
                         ->required(),
                     Select::make('role_id')
                         ->label('نقش پیگیر در همین '.config('madreseyeto.tenant_label'))
-                        ->options(fn (Get $get): array => self::roleOptions($get('../tenant_id')))
+                        ->options(fn (Get $get): array => self::stepRoleOptions($get, '../'))
                         ->visible(fn (Get $get): bool => (bool) $get('enabled') && self::assigneeType($get, 'recipient_type') === AssigneeType::Role)
                         ->required(),
                     Select::make('user_id')
@@ -234,6 +270,34 @@ class WorkflowForm
             ->filter(fn ($subject): bool => $tenant instanceof Tenant && $subject->availableIn($tenant))
             ->map->designerLabel()
             ->all();
+    }
+
+    /**
+     * Roles for a step's assignee or follow-up recipient: those of the
+     * step's tenant, or, when the tenant is chosen at run time, the roles
+     * that can be held in every tenant.
+     *
+     * @param  string  $step  path from the field to the step's fields
+     * @return array<int, string>
+     */
+    private static function stepRoleOptions(Get $get, string $step = ''): array
+    {
+        if (! self::tenantChosen($get, $step.'tenant_chosen_by_previous_step')) {
+            return self::roleOptions($get($step.'tenant_id'));
+        }
+
+        return Role::query()
+            ->whereNull('tenant_id')
+            ->where('name', '!=', Role::SUPER_ADMIN)
+            ->orderBy('name')
+            ->get()
+            ->mapWithKeys(fn (Role $role): array => [$role->getKey() => $role->display_name])
+            ->all();
+    }
+
+    private static function tenantChosen(Get $get, string $field = 'tenant_chosen_by_previous_step'): bool
+    {
+        return (bool) $get($field);
     }
 
     /**

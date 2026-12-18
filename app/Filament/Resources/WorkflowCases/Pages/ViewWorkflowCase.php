@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\WorkflowCases\Pages;
 
 use App\Filament\Resources\WorkflowCases\WorkflowCaseResource;
+use App\Models\Role;
 use App\Models\User;
 use App\Models\WorkflowCase;
 use App\Workflow\AssigneeType;
@@ -77,14 +78,48 @@ class ViewWorkflowCase extends ViewRecord
             ->modalSubmitActionLabel('تأیید')
             ->schema(fn (): array => [
                 ...$this->case()->isLastStep() ? $this->handler()?->completionForm($this->subject()) ?? [] : [],
+                ...$this->nextTenantField(),
                 Textarea::make('comment')->label('توضیح (اختیاری)')->rows(2),
             ])
             ->action(function (array $data): void {
                 $comment = $data['comment'] ?? null;
-                unset($data['comment']);
+                $nextTenantId = filled($data['next_tenant_id'] ?? null) ? (int) $data['next_tenant_id'] : null;
+                unset($data['comment'], $data['next_tenant_id']);
 
-                $this->run(fn (WorkflowEngine $engine, User $user) => $engine->approve($this->case(), $user, $comment, $data), 'تأیید شد', leave: true);
+                $this->run(fn (WorkflowEngine $engine, User $user) => $engine->approve($this->case(), $user, $comment, $data, $nextTenantId), 'تأیید شد', leave: true);
             });
+    }
+
+    /**
+     * The tenant of the next step, when the workflow lets this step's
+     * assignee choose it (ADR 0239). After a return, the earlier choice is
+     * offered again.
+     *
+     * @return list<Select>
+     */
+    private function nextTenantField(): array
+    {
+        $next = $this->case()->isLastStep() ? null : $this->case()->step($this->case()->current_step + 1);
+
+        if ($next === null || ! $next->tenantChosenByPreviousStep) {
+            return [];
+        }
+
+        $choices = app(WorkflowEngine::class)->tenantChoices($next)->pluck('name', 'id')->all();
+        $tenantLabel = config('madreseyeto.tenant_label');
+
+        return [
+            Select::make('next_tenant_id')
+                ->label("{$tenantLabel} مرحله‌ی «{$next->name}»")
+                ->helperText($choices === []
+                    ? "در هیچ {$tenantLabel}ی کسی مسئول این مرحله نیست؛ با مدیر سامانه هماهنگ کنید."
+                    : 'پرونده به کارتابل دارندگان نقش «'.(Role::query()->find($next->roleId)?->display_name ?? '؟')."» در این {$tenantLabel} می‌رود.")
+                ->options($choices)
+                ->default(array_key_exists($next->tenantId, $choices) ? $next->tenantId : null)
+                ->searchable()
+                ->required()
+                ->in(array_keys($choices)),
+        ];
     }
 
     private function returnAction(): Action
