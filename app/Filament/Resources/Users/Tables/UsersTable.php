@@ -22,6 +22,7 @@ use Filament\Tables\Filters\Filter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Collection;
 use Livewire\Component;
 
@@ -104,7 +105,9 @@ class UsersTable
                 DeleteAction::make()
                     ->label('حذف حساب')
                     ->modalDescription('حساب کاربری از سامانه و از همه‌ی '.config('madreseyeto.tenant_plural_label').' حذف می‌شود. برای برداشتن فقط از این '.config('madreseyeto.tenant_label').' «حذف از '.config('madreseyeto.tenant_label').'» را بزنید.')
-                    ->authorize(static::canDeleteAccount(...)),
+                    ->authorize(static::canDeleteAccount(...))
+                    ->using(static::deleteAccount(...))
+                    ->failureNotificationTitle('این حساب به سوابق دیگری در سامانه متصل است و حذف نمی‌شود.'),
             ]);
     }
 
@@ -176,6 +179,19 @@ class UsersTable
 
         return $record->isNot($actor)
             && ($actor->isSuperAdmin() || static::manageableTenants($record, forDeletion: true)->isNotEmpty());
+    }
+
+    private static function deleteAccount(User $record): ?bool
+    {
+        try {
+            return $record->deleteOrFail();
+        } catch (QueryException $exception) {
+            if ($exception->getCode() !== '23503') {
+                throw $exception;
+            }
+
+            return false;
+        }
     }
 
     /**

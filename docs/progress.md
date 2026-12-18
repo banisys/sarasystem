@@ -25,6 +25,7 @@ Defining scope of the redesign: which LMS features to keep, drop and add.
 - Real SMS provider driver (choose provider: Kavenegar / Ghasedak / …; credentials from the user).
 
 ## Done
+- 2026-12-18 — «حذف حساب» now shows a Persian message when linked records prevent deletion. A blocked deletion preserves the user's roles and direct permissions across branches ([ADR 0131](decisions/0131-cross-branch-user-actions.md)).
 - 2026-12-18 — Replaced the text badges in «ورود به پنل مدیریت» with check and cross icons. The icons retain Persian labels.
 - 2026-12-18 — Added «ورود به پنل مدیریت» to the roles list to show which roles grant entry on their own.
 - 2026-12-18 — Removed the selection checkboxes, bulk delete action, and «نام گارد» column from the roles list. Renamed the role editor action to «دسترسی‌ها».

@@ -14,6 +14,7 @@ use App\Models\User;
 use Filament\Actions\Testing\TestAction;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
+use Modules\Employee\Models\Employee;
 use Tests\Concerns\InteractsWithTenants;
 use Tests\TestCase;
 
@@ -366,6 +367,27 @@ class UserResourceTest extends TestCase
             ->callAction(TestAction::make('delete')->table($user));
 
         $this->assertModelMissing($user);
+    }
+
+    public function test_account_deletion_preserves_access_when_another_branch_has_an_employee_record(): void
+    {
+        $this->roleWithPermissions('manager', ['ViewAny:User', 'View:User', 'Update:User', 'Delete:User']);
+        $user = User::factory()->create();
+        $this->grantRole($user, $this->tenant, 'teacher');
+        $this->grantRole($user, $this->otherTenant, 'teacher');
+        $employee = Employee::factory()->for($user)->for($this->otherTenant)->create();
+        $this->otherTenant->execute(fn () => $user->givePermissionTo('View:User'));
+        $this->actingInPanel($this->manager, $this->tenant);
+
+        Livewire::test(ListUsers::class)
+            ->callAction(TestAction::make('delete')->table($user))
+            ->assertNotified('این حساب به سوابق دیگری در سامانه متصل است و حذف نمی‌شود.');
+
+        $this->assertModelExists($user);
+        $this->assertModelExists($employee);
+        $this->assertSame(['teacher'], $this->roleNamesIn($user, $this->tenant));
+        $this->assertSame(['teacher'], $this->roleNamesIn($user, $this->otherTenant));
+        $this->assertTrue($this->otherTenant->execute(fn () => $user->fresh()->hasDirectPermission('View:User')));
     }
 
     public function test_an_existing_user_is_added_to_the_tenant_without_a_new_account(): void

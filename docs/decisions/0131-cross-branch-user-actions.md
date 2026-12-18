@@ -18,6 +18,8 @@ Keep direct edit routes scoped to members of the branch in the URL. For a result
 
 To change roles for an account outside the current branch, switch to an authorized branch where the account is a member and open «نقش‌ها» from its row ([ADR 0195](0195-user-roles-row-action.md)).
 
+«حذف حساب» shows a Persian message when a linked record, such as an employment record in any branch, blocks deletion. The delete runs in a transaction so that a refusal also rolls back role and direct permission cleanup.
+
 Impersonation follows [ADR 0008](0008-impersonation.md). Leaving impersonation returns the operator to the filtered list.
 
 ## Consequences
