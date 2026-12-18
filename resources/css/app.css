@@ -104,7 +104,7 @@
 
     .public-application-form .ui-field {
         @apply rounded-md;
-        border-color: color-mix(in oklab, var(--color-ui-field) 49%, var(--color-ui-surface));
+        border-color: color-mix(in oklab, var(--color-ui-field) 39%, var(--color-ui-surface));
     }
 
     .ui-field[aria-invalid="true"] {
