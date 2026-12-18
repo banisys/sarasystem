@@ -43,6 +43,9 @@ class User extends Authenticatable implements FilamentUser, HasTenants
     /** @var array<int, list<int>> tenant id => ids of the role permissions denied there (ADR 0203) */
     private array $deniedPermissionIdsByTenant = [];
 
+    /** @var array<int, list<int>|null> tenant id => ids of the direct grants that count there, null when all do (ADR 0238) */
+    private array $directGrantLimitByTenant = [];
+
     /**
      * The users this user is a parent or guardian of (ADR 0027).
      *
@@ -64,13 +67,111 @@ class User extends Authenticatable implements FilamentUser, HasTenants
     }
 
     /**
-     * Spatie checks the roles cached with the permission, which ignore the
-     * tenant of a role's permissions. Roles grant only the permissions they
-     * have in the current tenant (ADR 0202).
+     * Spatie checks the roles cached with the permission; this also leaves
+     * out the role permissions taken away from the account (ADR 0203).
      */
     protected function hasPermissionViaRole(Permission $permission): bool
     {
         return $this->getPermissionsViaRoles()->contains(fn (Model $granted): bool => $granted->getKey() === $permission->getKey());
+    }
+
+    /**
+     * The account's direct grants that count in the current tenant. In a
+     * tenant where the user holds no role, only a head-office member's
+     * grants count, and only those the user also has in the head office
+     * (ADR 0238).
+     */
+    public function getDirectPermissions(): SupportCollection
+    {
+        $limit = $this->directGrantLimit();
+        $permissions = $this->permissions;
+
+        return $limit === null ? $permissions : $permissions->filter(fn (Model $permission): bool => in_array($permission->getKey(), $limit, true))->values();
+    }
+
+    public function hasDirectPermission($permission): bool
+    {
+        $permission = $this->filterPermission($permission);
+
+        return $this->getDirectPermissions()->contains($permission->getKeyName(), $permission->getKey());
+    }
+
+    public function getAllPermissions(): SupportCollection
+    {
+        return $this->getDirectPermissions()->merge($this->getPermissionsViaRoles())->sort()->values();
+    }
+
+    /**
+     * Ids of the direct grants that may count in the tenant (the current one
+     * by default): null when all do, because the user holds a role there.
+     * Elsewhere, what a head-office member has in the head office; for anyone
+     * else, nothing (ADR 0238).
+     *
+     * @return list<int>|null
+     */
+    public function directGrantLimit(?int $tenantId = null): ?array
+    {
+        $tenantId ??= getPermissionsTeamId();
+
+        if ($tenantId === null) {
+            return null;
+        }
+
+        if (! array_key_exists((int) $tenantId, $this->directGrantLimitByTenant)) {
+            $this->directGrantLimitByTenant[(int) $tenantId] = $this->roleIdsInTenant((int) $tenantId) !== []
+                ? null
+                : ($this->headOfficePermissionIds() ?? []);
+        }
+
+        return $this->directGrantLimitByTenant[(int) $tenantId];
+    }
+
+    /**
+     * Whether the user holds a role in the primary tenant (the head office).
+     * Only head-office members may be given access in tenants where they
+     * hold no role (ADR 0238).
+     */
+    public function isHeadOfficeMember(): bool
+    {
+        $primaryId = Tenant::primary()?->getKey();
+
+        return $primaryId !== null && $this->roleIdsInTenant($primaryId) !== [];
+    }
+
+    /**
+     * Ids of the permissions the user has in the head office: those of their
+     * roles there, without the ones taken away, and their direct grants
+     * there. Null when the user holds no role in the head office.
+     *
+     * @return list<int>|null
+     */
+    public function headOfficePermissionIds(): ?array
+    {
+        $primaryId = Tenant::primary()?->getKey();
+        $roleIds = $primaryId === null ? [] : $this->roleIdsInTenant($primaryId);
+
+        if ($roleIds === []) {
+            return null;
+        }
+
+        $permissionKey = config('permission.column_names.permission_pivot_key') ?? 'permission_id';
+        $fromRoles = DB::table(config('permission.table_names.role_has_permissions'))->whereIn('role_id', $roleIds)->pluck($permissionKey);
+        $denied = DB::table('user_permission_denials')->where('user_id', $this->getKey())->where('tenant_id', $primaryId)->pluck('permission_id');
+        $direct = DB::table(config('permission.table_names.model_has_permissions'))
+            ->where(config('permission.column_names.model_morph_key'), $this->getKey())
+            ->where('model_type', $this->getMorphClass())
+            ->where(config('permission.column_names.team_foreign_key'), $primaryId)
+            ->pluck($permissionKey);
+
+        return $fromRoles->diff($denied)->merge($direct)->map(fn (mixed $id): int => (int) $id)->unique()->values()->all();
+    }
+
+    /**
+     * Forgets what was read about the account's grants, after changing them.
+     */
+    public function forgetDirectGrantLimits(): void
+    {
+        $this->directGrantLimitByTenant = [];
     }
 
     /**
@@ -129,6 +230,7 @@ class User extends Authenticatable implements FilamentUser, HasTenants
         ])->values()->all());
 
         $this->deniedPermissionIdsByTenant = [];
+        $this->directGrantLimitByTenant = [];
     }
 
     /**
@@ -277,10 +379,18 @@ class User extends Authenticatable implements FilamentUser, HasTenants
      */
     public function roleIdsIn(Tenant $tenant): array
     {
+        return $this->roleIdsInTenant($tenant->getKey());
+    }
+
+    /**
+     * @return list<int>
+     */
+    private function roleIdsInTenant(int $tenantId): array
+    {
         return DB::table(config('permission.table_names.model_has_roles'))
             ->where(config('permission.column_names.model_morph_key'), $this->getKey())
             ->where('model_type', $this->getMorphClass())
-            ->where('tenant_id', $tenant->getKey())
+            ->where('tenant_id', $tenantId)
             ->pluck('role_id')
             ->map(fn (mixed $id): int => (int) $id)
             ->all();
@@ -356,12 +466,19 @@ class User extends Authenticatable implements FilamentUser, HasTenants
     private function adminPanelTenants(): Builder
     {
         $permissionKey = config('permission.column_names.permission_pivot_key') ?? 'permission_id';
+        $teamKey = config('permission.column_names.team_foreign_key');
+        $headOfficePermissionIds = $this->headOfficePermissionIds() ?? [];
+        // A grant admits where the user holds a role, or else only a
+        // head-office member, with a permission they have there (ADR 0238).
         $directGrantTenants = DB::table(config('permission.table_names.model_has_permissions'), 'grants')
             ->join(config('permission.table_names.permissions').' as permission', 'permission.id', '=', "grants.{$permissionKey}")
             ->where('grants.'.config('permission.column_names.model_morph_key'), $this->getKey())
             ->where('grants.model_type', $this->getMorphClass())
             ->where('permission.guard_name', 'web')
-            ->select('grants.'.config('permission.column_names.team_foreign_key'));
+            ->where(fn (QueryBuilder $grants): QueryBuilder => $grants
+                ->whereIn("grants.{$teamKey}", $this->tenants()->select('tenants.id')->getQuery())
+                ->orWhereIn("grants.{$permissionKey}", $headOfficePermissionIds))
+            ->select("grants.{$teamKey}");
 
         return Tenant::query()->active()->where(fn (Builder $query): Builder => $query
             ->whereIn('tenants.id', $this->staffTenants()->select('tenants.id')->getQuery())

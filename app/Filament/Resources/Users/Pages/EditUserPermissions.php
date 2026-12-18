@@ -13,6 +13,7 @@ use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
@@ -20,6 +21,7 @@ use Illuminate\Support\HtmlString;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Url;
+use Livewire\Component as Livewire;
 use Override;
 use Spatie\Permission\Models\Permission;
 
@@ -59,23 +61,50 @@ class EditUserPermissions extends EditRecord
     {
         abort_unless(auth()->user()?->isSuperAdmin(), 403);
 
+        // The tabs depend on the account, and the form fills from the open tab.
+        $this->record = $this->resolveRecord($record);
+
         if ($this->permissionBranchSlug === null) {
-            $this->permissionBranchSlug = Tenant::current()->slug;
+            $current = Tenant::current()?->slug;
+            $this->permissionBranchSlug = $this->permissionBranches()->has($current) ? $current : $this->permissionBranches()->keys()->first();
         } else {
-            abort_unless(static::permissionBranches()->has($this->permissionBranchSlug), 404);
+            abort_unless($this->permissionBranches()->has($this->permissionBranchSlug), 404);
         }
 
         parent::mount($record);
     }
 
     /**
-     * Branches that get tabs: the active ones, the primary first.
+     * Branches that get tabs, the primary first: those where the account
+     * holds a role, and for a head-office member every active branch
+     * (ADR 0238).
      *
      * @return Collection<string, string> slug => name
      */
-    public static function permissionBranches(): Collection
+    public function permissionBranches(): Collection
     {
-        return once(fn (): Collection => Tenant::query()->active()->orderByDesc('is_primary')->orderBy('name')->pluck('name', 'slug'));
+        $user = $this->getRecord();
+
+        return once(fn (): Collection => Tenant::query()->active()
+            ->when(! $user->isHeadOfficeMember(), fn ($query) => $query->whereIn('tenants.id', $user->tenants()->select('tenants.id')->getQuery()))
+            ->orderByDesc('is_primary')->orderBy('name')->pluck('name', 'slug'));
+    }
+
+    /**
+     * Names of the permissions that may be ticked in the open tab: null when
+     * all may, because the account holds a role in that branch. Elsewhere,
+     * those the account has in the head office (ADR 0238).
+     *
+     * @return list<string>|null
+     */
+    #[Computed]
+    public function grantablePermissionNames(): ?array
+    {
+        $user = $this->getRecord();
+        $user->forgetDirectGrantLimits();
+        $limit = $user->directGrantLimit($this->permissionBranch->getKey());
+
+        return $limit === null ? null : Permission::query()->whereKey($limit)->pluck('name')->all();
     }
 
     #[Computed]
@@ -147,7 +176,7 @@ class EditUserPermissions extends EditRecord
 
     public function updatingPermissionBranchSlug(?string $slug): void
     {
-        abort_unless($slug !== null && static::permissionBranches()->has($slug), 404);
+        abort_unless($slug !== null && $this->permissionBranches()->has($slug), 404);
 
         $this->rememberShownPermissions();
     }
@@ -179,7 +208,7 @@ class EditUserPermissions extends EditRecord
 
     private function forgetBranchState(): void
     {
-        unset($this->permissionBranch, $this->shownPermissionNames, $this->savedDirectPermissionNames, $this->allRolePermissionNames, $this->rolePermissionNames, $this->deniedPermissionNames);
+        unset($this->permissionBranch, $this->shownPermissionNames, $this->savedDirectPermissionNames, $this->allRolePermissionNames, $this->rolePermissionNames, $this->deniedPermissionNames, $this->grantablePermissionNames);
     }
 
     /**
@@ -213,7 +242,7 @@ class EditUserPermissions extends EditRecord
     #[Override]
     public function getSubheading(): string
     {
-        return 'مجوزهای هر شعبه فقط در همان شعبه و در کنار دسترسی‌های نقش‌های کاربر اعمال می‌شوند.';
+        return 'مجوزهای هر شعبه فقط در همان شعبه و در کنار دسترسی‌های نقش‌های کاربر اعمال می‌شوند. در شعبه‌ای که کاربر در آن نقشی ندارد، فقط عضو ستاد دسترسی می‌گیرد و فقط آنچه در ستاد دارد.';
     }
 
     #[Override]
@@ -223,10 +252,11 @@ class EditUserPermissions extends EditRecord
             Section::make('دسترسی‌ها')
                 // Direct grants are ticked in red (theme.css), role permissions in gray.
                 ->extraAttributes(['class' => 'direct-permissions'])
-                ->description(new HtmlString(
+                ->description(fn (): HtmlString => new HtmlString(
                     '<span style="display:inline-flex;align-items:center;gap:.4rem;margin-inline-end:1rem"><span style="width:.9rem;height:.9rem;border-radius:.25rem;background:var(--danger-600)"></span>دسترسی مستقیم</span>'
                     .'<span style="display:inline-flex;align-items:center;gap:.4rem;margin-inline-end:1rem"><span style="width:.9rem;height:.9rem;border-radius:.25rem;background:var(--gray-500)"></span>از نقش‌های کاربر در این شعبه</span>'
                     .'<span style="display:inline-flex;align-items:center;gap:.4rem"><s>نمایش</s> دسترسی نقش که از این کاربر گرفته شده</span>'
+                    .($this->grantablePermissionNames === null ? '' : '<br><span style="display:inline-block;margin-top:.5rem">کاربر در این شعبه نقشی ندارد؛ فقط دسترسی‌هایی را می‌توان داد که در ستاد دارد.</span>')
                 ))
                 ->schema([
                     Tabs::make('permissionBranches')
@@ -274,6 +304,10 @@ class EditUserPermissions extends EditRecord
         // Role permissions are marked so theme.css shows them gray, or crossed out when taken away.
         return $field->live(false)
             ->allowHtml()
+            // Where the account holds no role, only what it has in the head office (ADR 0238).
+            ->disableOptionWhen(fn (string $value, mixed $livewire): bool => $livewire instanceof self
+                && $livewire->grantablePermissionNames !== null
+                && ! in_array($value, $livewire->grantablePermissionNames, true))
             ->options(fn (mixed $livewire): array => collect($available)
                 ->map(fn (string $label, string $value): HtmlString => new HtmlString(
                     $livewire instanceof self && in_array($value, $livewire->rolePermissionNames, true)
@@ -281,6 +315,19 @@ class EditUserPermissions extends EditRecord
                         : e($label)
                 ))
                 ->all());
+    }
+
+    /**
+     * Shield's version, which would also tick the options that can't be
+     * given in the open tab (ADR 0238).
+     */
+    public static function toggleEntitiesViaSelectAll(Livewire $livewire, Set $set, bool $state): void
+    {
+        collect($livewire->form->getFlatComponents(withActions: false))
+            ->filter(fn (mixed $component): bool => $component instanceof CheckboxList)
+            ->each(fn (CheckboxList $field) => $state
+                ? $set($field->getName(), array_keys($field->getEnabledOptions()))
+                : $field->state([]));
     }
 
     public static function setPermissionStateForRecordPermissions(Component $component, string $operation, array $permissions, ?Model $record): void
@@ -312,11 +359,18 @@ class EditUserPermissions extends EditRecord
         $user = User::query()->lockForUpdate()->findOrFail($record->getKey());
         abort_unless(UserResource::canEditDirectPermissions($user), 403);
 
-        foreach ($this->branchPermissions as $slug => $names) {
+        // The head office first: what is given elsewhere depends on it (ADR 0238).
+        $branchPermissions = $this->permissionBranches()->keys()->intersect(array_keys($this->branchPermissions))
+            ->mapWithKeys(fn (string $slug): array => [$slug => $this->branchPermissions[$slug]]);
+
+        foreach ($branchPermissions as $slug => $names) {
             $branch = Tenant::query()->active()->where('slug', $slug)->first();
 
-            $branch?->execute(function () use ($user, $editable, $names): void {
-                $selected = $editable->intersect($names);
+            $branch?->execute(function () use ($user, $editable, $names, $branch): void {
+                $user->forgetDirectGrantLimits();
+                $limit = $user->directGrantLimit($branch->getKey());
+                $grantable = $limit === null ? $editable : $editable->intersect(Permission::query()->whereKey($limit)->pluck('name'));
+                $selected = $grantable->intersect($names);
                 $fromRoles = $user->unsetRelation('roles')->permissionsGrantedByRoles()->where('guard_name', 'web')->pluck('name');
                 $current = $user->unsetRelation('permissions')->permissions()->get();
 

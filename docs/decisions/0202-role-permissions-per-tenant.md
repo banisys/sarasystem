@@ -1,7 +1,7 @@
 # 0202 — Role permissions per tenant
 
 - **Date:** 2026-12-07
-- **Status:** accepted
+- **Status:** superseded by [0238](0238-organization-wide-role-permissions.md)
 
 ## Context
 Before this change, a role was either global or limited to one tenant, and its permissions were the same in every tenant where it was assigned. The head office needed to give the same role a different set of permissions in each tenant, for example extra permissions for «ستاد» only. The role form also had a «شعبه» field that limited a role to one tenant.

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\Roles\Pages;
 
-use App\Filament\Resources\Roles\Pages\Concerns\EditsPermissionsByTenant;
+use App\Filament\Resources\Roles\Pages\Concerns\SavesRolePermissions;
 use App\Filament\Resources\Roles\RoleResource;
 use App\Filament\Support\IndependentOfTenant;
 use App\Models\Role;
@@ -14,7 +14,7 @@ use Override;
 
 class EditRole extends EditRecord implements IndependentOfTenant
 {
-    use EditsPermissionsByTenant;
+    use SavesRolePermissions;
 
     protected static string $resource = RoleResource::class;
 
@@ -29,7 +29,7 @@ class EditRole extends EditRecord implements IndependentOfTenant
     }
 
     /**
-     * Only the role's attributes; its permissions are saved per tenant (ADR 0202).
+     * Only the role's attributes; its permissions are saved after it (ADR 0238).
      */
     #[Override]
     protected function mutateFormDataBeforeSave(array $data): array
@@ -42,6 +42,6 @@ class EditRole extends EditRecord implements IndependentOfTenant
         /** @var Role $role */
         $role = $this->record;
 
-        $this->savePermissionsByTenant($role);
+        $this->saveRolePermissions($role);
     }
 }

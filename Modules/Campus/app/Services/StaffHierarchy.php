@@ -30,7 +30,12 @@ class StaffHierarchy
         $allPermissions = Permission::query()->pluck('name', 'id');
 
         $assignments = $this->assignments($userIds, $tenant);
-        $direct = $this->directPermissions($userIds, $tenant);
+        // Where someone holds no role, their grants count only within what they have in the head office (ADR 0238).
+        $direct = $this->directPermissions($userIds, $tenant)
+            ->map(fn (array $permissions, int $userId): array => ($assignments[$userId] ?? []) !== []
+                ? $permissions
+                : array_intersect_key($permissions, array_flip(User::query()->find($userId)?->directGrantLimit($tenant->getKey()) ?? [])))
+            ->filter();
         // Role permissions taken away from an account here (ADR 0203).
         $denied = DB::table('user_permission_denials')->where('tenant_id', $tenant->getKey())->whereIn('user_id', $userIds)
             ->get(['user_id', 'permission_id'])->groupBy('user_id')->map(fn ($rows): array => $rows->pluck('permission_id')->map(fn (mixed $id): int => (int) $id)->all())->all();

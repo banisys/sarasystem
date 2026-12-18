@@ -23,15 +23,7 @@ class RoleAssignment
      */
     public static function assignableRoles(User $actor, Tenant $tenant): Collection
     {
-        // A role's permissions are those it has in the tenant (ADR 0202).
-        $previousTeam = getPermissionsTeamId();
-        setPermissionsTeamId($tenant->getKey());
-
-        try {
-            $roles = Role::query()->assignableIn($tenant)->with('permissions')->orderBy('name')->get();
-        } finally {
-            setPermissionsTeamId($previousTeam);
-        }
+        $roles = Role::query()->assignableIn($tenant)->with('permissions')->orderBy('name')->get();
 
         if ($actor->isSuperAdmin()) {
             return $roles;

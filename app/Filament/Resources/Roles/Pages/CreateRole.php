@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\Roles\Pages;
 
-use App\Filament\Resources\Roles\Pages\Concerns\EditsPermissionsByTenant;
+use App\Filament\Resources\Roles\Pages\Concerns\SavesRolePermissions;
 use App\Filament\Resources\Roles\RoleResource;
 use App\Filament\Support\IndependentOfTenant;
 use App\Models\Role;
@@ -14,7 +14,7 @@ use Override;
 
 class CreateRole extends CreateRecord implements IndependentOfTenant
 {
-    use EditsPermissionsByTenant;
+    use SavesRolePermissions;
 
     protected static string $resource = RoleResource::class;
 
@@ -29,7 +29,7 @@ class CreateRole extends CreateRecord implements IndependentOfTenant
     }
 
     /**
-     * Roles are global; their permissions are saved per tenant (ADR 0202).
+     * Roles are global; their permissions are saved after them (ADR 0238).
      */
     #[Override]
     protected function mutateFormDataBeforeCreate(array $data): array
@@ -42,6 +42,6 @@ class CreateRole extends CreateRecord implements IndependentOfTenant
         /** @var Role $role */
         $role = $this->record;
 
-        $this->savePermissionsByTenant($role);
+        $this->saveRolePermissions($role);
     }
 }

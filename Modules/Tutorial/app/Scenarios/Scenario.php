@@ -2,7 +2,6 @@
 
 namespace Modules\Tutorial\Scenarios;
 
-use App\Authorization\DefaultRoles;
 use App\Models\Role;
 use App\Models\Tenant;
 use App\Models\WorkflowCase;
@@ -19,17 +18,13 @@ abstract class Scenario
     abstract public function key(): string;
 
     /**
-     * Makes a branch for an automatic step, with the default roles'
-     * permissions there (a new branch starts without role permissions, ADR 0202).
+     * Makes a branch for an automatic step.
      *
      * @param  array<string, mixed>  $attributes
      */
     protected static function makeBranch(array $attributes): Tenant
     {
-        $branch = Tenant::query()->create([...$attributes, 'is_active' => true]);
-        app(DefaultRoles::class)->grantIn($branch);
-
-        return $branch;
+        return Tenant::query()->create([...$attributes, 'is_active' => true]);
     }
 
     abstract public function title(): string;

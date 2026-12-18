@@ -22,3 +22,6 @@ The grant is effective when permissions are evaluated in the selected branch. A 
 
 ## Update 2026-12-07
 The «تغییر شعبهٔ دسترسی» button was replaced by one tab for each active branch, with the primary branch first, as in the role form ([ADR 0202](0202-role-permissions-per-tenant.md)). The open tab is kept in `?permission_branch={slug}`. The page keeps the selections from the tabs opened, so you no longer need to save before you switch tabs. A single save writes the direct grants for every opened branch.
+
+## Update 2026-12-18
+Tabs are limited to the account's own branches, plus every active branch for a head-office member. Where the account holds no role, only its head-office permissions can be given ([ADR 0238](0238-organization-wide-role-permissions.md)).

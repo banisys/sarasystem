@@ -3,7 +3,6 @@
 namespace App\Authorization;
 
 use App\Models\Role;
-use App\Models\Tenant;
 use Closure;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\PermissionRegistrar;
@@ -177,9 +176,8 @@ class DefaultRoles
         $permissionNames = array_map($this->permissionsFor(...), array_keys($rolesToGrant));
         $permissions = $this->findOrCreatePermissions(array_values(array_unique(array_merge([], ...$permissionNames))));
 
-        // Role permissions are per tenant (ADR 0202): the defaults go to every tenant.
-        foreach (Tenant::query()->pluck('id') as $tenantId) {
-            $this->grantRoles($rolesToGrant, $permissions, $tenantId);
+        foreach ($rolesToGrant as $name => $role) {
+            $role->unsetRelation('permissions')->givePermissionTo(array_map(fn (string $permission): Permission => $permissions[$permission], $this->permissionsFor($name)));
         }
 
         setPermissionsTeamId($previousTeam);
@@ -190,39 +188,6 @@ class DefaultRoles
         }
 
         return $made;
-    }
-
-    /**
-     * Gives the default roles that exist their default permissions in the
-     * tenant, e.g. for a tenant made after install(). A new tenant otherwise
-     * starts without role permissions (ADR 0202). None is taken away.
-     */
-    public function grantIn(Tenant $tenant): void
-    {
-        $previousTeam = getPermissionsTeamId();
-        $roles = Role::query()->whereNull('tenant_id')->where('guard_name', 'web')->whereIn('name', $this->names())->get()->keyBy('name')->all();
-        $permissionNames = array_map($this->permissionsFor(...), array_keys($roles));
-        $permissions = $this->findOrCreatePermissions(array_values(array_unique(array_merge([], ...$permissionNames))));
-
-        try {
-            $this->grantRoles($roles, $permissions, $tenant->getKey());
-        } finally {
-            setPermissionsTeamId($previousTeam);
-            app(PermissionRegistrar::class)->forgetCachedPermissions();
-        }
-    }
-
-    /**
-     * @param  array<string, Role>  $roles  by name
-     * @param  array<string, Permission>  $permissions  by name
-     */
-    private function grantRoles(array $roles, array $permissions, int $tenantId): void
-    {
-        setPermissionsTeamId($tenantId);
-
-        foreach ($roles as $name => $role) {
-            $role->unsetRelation('permissions')->givePermissionTo(array_map(fn (string $permission): Permission => $permissions[$permission], $this->permissionsFor($name)));
-        }
     }
 
     /**

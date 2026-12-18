@@ -94,6 +94,8 @@ class StaffPyramidTest extends TestCase
     public function test_staff_without_the_panel_role_can_enter_through_direct_branch_permissions(): void
     {
         $person = User::factory()->create(['name' => 'دسترسی مستقیم']);
+        // A role without panel entry; without a role here the grant would not count (ADR 0238).
+        $this->grantRole($person, $this->west, 'teacher');
         Employee::factory()->create(['tenant_id' => $this->west->getKey(), 'user_id' => $person->getKey()]);
         $permission = Permission::findOrCreate('ViewAny:Employee', 'web');
 
@@ -102,6 +104,21 @@ class StaffPyramidTest extends TestCase
         $group = $this->powerGroups()['مجوزهای مستقیم'];
         $this->assertSame(1, $group['permissions']);
         $this->assertSame(['دسترسی مستقیم'], array_column($group['people'], 'name'));
+    }
+
+    public function test_a_grant_where_someone_holds_no_role_counts_only_within_their_head_office_permissions(): void
+    {
+        $headOffice = Tenant::factory()->create();
+        $headOffice->makePrimary();
+        $this->roleWithPermissions('reviewer', ['ViewAny:Employee']);
+        $person = User::factory()->create(['name' => 'از ستاد']);
+        $this->grantRole($person, $headOffice, 'reviewer');
+        Employee::factory()->create(['tenant_id' => $this->west->getKey(), 'user_id' => $person->getKey()]);
+        $this->west->execute(fn () => $person->givePermissionTo([Permission::findOrCreate('ViewAny:Employee', 'web'), Permission::findOrCreate('Delete:Employee', 'web')]));
+
+        $group = $this->powerGroups()['مجوزهای مستقیم'];
+        $this->assertSame(1, $group['permissions']);
+        $this->assertSame(['از ستاد'], array_column($group['people'], 'name'));
     }
 
     public function test_a_super_admin_is_at_the_top_and_those_who_left_are_gone(): void

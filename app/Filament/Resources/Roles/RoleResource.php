@@ -22,30 +22,21 @@ use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\Hidden;
-use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Panel;
 use Filament\Resources\Pages\Page;
 use Filament\Resources\Resource;
-use Filament\Schemas\Components\Actions;
 use Filament\Schemas\Components\Component;
-use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
-use Filament\Schemas\Components\Tabs;
-use Filament\Schemas\Components\Tabs\Tab;
-use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Filament\Support\Enums\FontFamily;
 use Filament\Support\Enums\FontWeight;
-use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Collection;
 use Illuminate\Validation\Rules\Unique;
-use Livewire\Component as Livewire;
 use Override;
 
 /**
@@ -141,18 +132,9 @@ class RoleResource extends Resource
                     ->columns(['sm' => 2])
                     ->columnSpanFull(),
                 Section::make('دسترسی‌ها')
-                    ->description(fn (Page $livewire): ?string => method_exists($livewire, 'activePermissionTenant')
-                        ? 'دسترسی‌های این نقش در «'.CreateRole::permissionTenants()->get((int) $livewire->activePermissionTenant()).'». برای شعبه‌ی دیگر، تب آن را باز کنید.'
-                        : null)
+                    ->description('این دسترسی‌ها در هر '.config('madreseyeto.tenant_label').' به کسانی داده می‌شوند که این نقش را در همان '.config('madreseyeto.tenant_label').' دارند.')
                     ->schema([
-                        static::getPermissionTenantTabs(),
-                        Grid::make(['default' => 1, 'sm' => 2])
-                            ->schema([
-                                static::getSelectAllFormComponent(),
-                                Actions::make([static::copyPermissionsAction()])
-                                    ->key('copyPermissionsActions')
-                                    ->alignEnd(),
-                            ]),
+                        static::getSelectAllFormComponent(),
                         static::getShieldFormComponents(),
                     ])
                     ->columnSpanFull(),
@@ -165,79 +147,6 @@ class RoleResource extends Resource
     public static function getShieldFormComponents(): Component
     {
         return static::flatShieldPermissionSections();
-    }
-
-    /**
-     * One tab per active tenant; the permissions below are the selected
-     * tenant's (ADR 0202).
-     */
-    public static function getPermissionTenantTabs(): Component
-    {
-        return Tabs::make('permissionTenants')
-            ->label('دسترسی‌های شعبه')
-            ->key('permissionTenants')
-            ->livewireProperty(function (Page $livewire): string {
-                if ($livewire instanceof CreateRole || $livewire instanceof EditRole || $livewire instanceof ViewRole) {
-                    $livewire->activePermissionTenant();
-                }
-
-                return 'permissionTenant';
-            })
-            ->tabPanels(false)
-            ->tabs(fn (): array => CreateRole::permissionTenants()
-                ->map(fn (string $name): Tab => Tab::make($name))
-                ->all())
-            ->columnSpanFull();
-    }
-
-    /**
-     * Fills the open tenant tab with another tenant's permissions (ADR 0202).
-     */
-    public static function copyPermissionsAction(): Action
-    {
-        return Action::make('copyPermissions')
-            ->label('کپی دسترسی‌ها از شعبه‌ی دیگر')
-            ->icon(Heroicon::OutlinedDocumentDuplicate)
-            ->color('gray')
-            ->visible(fn (string $operation): bool => $operation !== 'view' && CreateRole::permissionTenants()->count() > 1)
-            ->modalHeading(fn (Page $livewire): string => 'کپی دسترسی‌ها به «'.CreateRole::permissionTenants()->get((int) $livewire->activePermissionTenant()).'»')
-            ->modalDescription('دسترسی‌های این تب با دسترسی‌های شعبه‌ی انتخاب‌شده جایگزین می‌شوند. برای ثبت، فرم را ذخیره کنید.')
-            ->modalSubmitActionLabel('کپی')
-            ->schema([
-                Select::make('source')
-                    ->label('شعبه‌ی مبدأ')
-                    ->options(fn (Page $livewire): array => CreateRole::permissionTenants()->except((int) $livewire->activePermissionTenant())->all())
-                    ->required(),
-            ])
-            ->action(fn (array $data, Page $livewire) => $livewire->copyPermissionsFrom((string) $data['source']));
-    }
-
-    /**
-     * Shield's version, without the form's actions (the copy button).
-     */
-    public static function toggleSelectAllViaEntities(Livewire $livewire, Set $set): void
-    {
-        $set('select_all', static::permissionCheckboxLists($livewire)
-            ->every(fn (CheckboxList $field): bool => count($field->getOptions()) === count(array_unique((array) $field->getState()))));
-    }
-
-    /**
-     * Shield's version, without the form's actions (the copy button).
-     */
-    public static function toggleEntitiesViaSelectAll(Livewire $livewire, Set $set, bool $state): void
-    {
-        static::permissionCheckboxLists($livewire)->each(fn (CheckboxList $field) => $state
-            ? $set($field->getName(), array_keys($field->getOptions()))
-            : $field->state([]));
-    }
-
-    /**
-     * @return Collection<int, CheckboxList>
-     */
-    private static function permissionCheckboxLists(Livewire $livewire): Collection
-    {
-        /** @phpstan-ignore-next-line */
-        return collect($livewire->form->getFlatComponents(withActions: false))->whereInstanceOf(CheckboxList::class)->values();
     }
 
     /**
@@ -263,14 +172,12 @@ class RoleResource extends Resource
     }
 
     /**
-     * Ticks the permissions the role has in the tenant whose tab is open.
+     * Ticks the permissions the role has; they are the same in every tenant (ADR 0238).
      */
     public static function setPermissionStateForRecordPermissions(Component $component, string $operation, array $permissions, ?Model $record): void
     {
-        $page = $component->getLivewire();
-
-        if (($page instanceof CreateRole || $page instanceof EditRole || $page instanceof ViewRole) && $component->isVisible()) {
-            $component->state(array_values(array_intersect(array_keys($permissions), $page->permissionNamesFor($page->activePermissionTenant()))));
+        if ($record instanceof Role && $record->exists && $component->isVisible()) {
+            $component->state(array_values(array_intersect(array_keys($permissions), $record->permissions->pluck('name')->all())));
         }
     }
 

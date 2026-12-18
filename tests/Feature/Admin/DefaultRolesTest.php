@@ -16,9 +16,8 @@ class DefaultRolesTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_install_makes_the_default_roles_with_labels_and_permissions_in_every_tenant(): void
+    public function test_install_makes_the_default_roles_with_labels_and_permissions(): void
     {
-        [$first, $second] = Tenant::factory()->count(2)->create();
         $this->artisan('roles:install-defaults')->assertSuccessful();
 
         $roles = Role::query()->whereNull('tenant_id')->pluck('label', 'name');
@@ -27,15 +26,11 @@ class DefaultRolesTest extends TestCase
         $this->assertSame(config('madreseyeto.learner_label'), $roles['learner']);
         $this->assertSame(config('madreseyeto.guardian_role_label'), $roles[config('madreseyeto.guardian_role')]);
 
-        foreach ([$first, $second] as $tenant) {
-            $tenant->execute(function (): void {
-                $this->assertTrue(Role::findByName('finance_officer')->hasPermissionTo('Update:Contract'));
-                $this->assertTrue(Role::findByName('registrar')->hasPermissionTo('Create:Student'));
-                $this->assertTrue(Role::findByName('education_officer')->hasPermissionTo('Update:Classroom'));
-                $this->assertSame([], Role::findByName('instructor')->permissions->pluck('name')->all());
-                $this->assertSame([], Role::findByName('learner')->permissions->pluck('name')->all());
-            });
-        }
+        $this->assertTrue(Role::findByName('finance_officer')->hasPermissionTo('Update:Contract'));
+        $this->assertTrue(Role::findByName('registrar')->hasPermissionTo('Create:Student'));
+        $this->assertTrue(Role::findByName('education_officer')->hasPermissionTo('Update:Classroom'));
+        $this->assertSame([], Role::findByName('instructor')->permissions->pluck('name')->all());
+        $this->assertSame([], Role::findByName('learner')->permissions->pluck('name')->all());
     }
 
     public function test_every_role_has_the_permissions_of_the_roles_below_it(): void

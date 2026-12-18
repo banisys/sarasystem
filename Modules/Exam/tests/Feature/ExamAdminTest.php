@@ -88,6 +88,11 @@ class ExamAdminTest extends TestCase
     {
         $viewer = User::factory()->create();
         $this->grantRole($viewer, $this->otherTenant, 'learner');
+        // Only a head-office member gets a grant where they hold no role, within what they have there (ADR 0238).
+        $headOffice = Tenant::factory()->create();
+        $headOffice->makePrimary();
+        $this->roleWithPermissions('exam_reviewer', ['ViewAny:Exam']);
+        $this->grantRole($viewer, $headOffice, 'exam_reviewer');
         $exam = Exam::factory()->for($this->tenant)->create(['title' => 'آزمون شعبهٔ دارای مجوز']);
         $foreignExam = Exam::factory()->for($this->otherTenant)->create(['title' => 'آزمون شعبهٔ دیگر']);
         $permission = Permission::findOrCreate('ViewAny:Exam', 'web');

@@ -121,12 +121,7 @@ class SystemAdministration extends Scenario
                     ->fill(fn (): array => ['name' => self::LIBRARIAN, 'label' => 'مسئول کتابخانه'])
                     ->perform(function (TutorialRun $run): void {
                         $role = Role::query()->create(['name' => self::LIBRARIAN, 'label' => 'مسئول کتابخانه', 'guard_name' => 'web', 'tenant_id' => null]);
-                        $permissions = array_map(fn (string $name): Permission => Permission::findOrCreate($name, 'web'), self::LIBRARIAN_PERMISSIONS);
-
-                        // Role permissions are per branch (ADR 0202).
-                        foreach ([self::east($run), self::west($run)] as $branch) {
-                            $branch?->execute(fn () => $role->unsetRelation('permissions')->givePermissionTo($permissions));
-                        }
+                        $role->givePermissionTo(array_map(fn (string $name): Permission => Permission::findOrCreate($name, 'web'), self::LIBRARIAN_PERMISSIONS));
                     })
                     ->doneWhen(fn (TutorialRun $run): bool => self::customRole($run) !== null),
                 Mission::make('two-tenants', "یک نفر در دو {$tenant}")
