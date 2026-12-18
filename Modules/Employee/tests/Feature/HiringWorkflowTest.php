@@ -2,6 +2,7 @@
 
 namespace Modules\Employee\Tests\Feature;
 
+use App\Authorization\DefaultRoles;
 use App\Filament\Resources\WorkflowCases\Pages\ViewWorkflowCase;
 use App\Filament\Resources\WorkflowCases\WorkflowCaseResource;
 use App\Models\FormCustomization;
@@ -15,7 +16,6 @@ use App\Workflow\CaseActionType;
 use App\Workflow\CaseStatus;
 use App\Workflow\WorkflowActionDenied;
 use App\Workflow\WorkflowEngine;
-use BezhanSalleh\FilamentShield\Support\Utils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -142,6 +142,7 @@ class HiringWorkflowTest extends TestCase
         $application = JobApplication::factory()->for($this->primary)->create(['national_code' => '0013542419', 'mobile' => '09121112233']);
         $case = $this->caseAtLastStep($application);
         $teacher = $this->globalRole('teacher');
+        $panelRole = $this->panelRole();
 
         $this->actingInPanel($this->director, $this->primary);
         Livewire::test(ViewWorkflowCase::class, ['record' => $case->getRouteKey()])
@@ -150,15 +151,14 @@ class HiringWorkflowTest extends TestCase
                 'employment_type' => EmploymentType::PartTime->value,
                 'hired_at' => '2026-10-01',
                 'personnel_code' => 'P-100',
-                'role_ids' => [$teacher->id],
-                'panel_access' => true,
+                'role_ids' => [$teacher->id, $panelRole->id],
             ])
             ->assertHasNoActionErrors();
 
         $user = User::query()->where('national_code', '0013542419')->sole();
         $this->assertSame('09121112233', $user->mobile);
         $this->assertNotNull($user->mobile_verified_at);
-        $this->assertEqualsCanonicalizing(['teacher', Utils::getPanelUserRoleName()], $this->roleNamesIn($user, $this->west));
+        $this->assertEqualsCanonicalizing(['teacher', DefaultRoles::STAFF], $this->roleNamesIn($user, $this->west));
 
         $employee = Employee::withoutTenantScope()->sole();
         $this->assertSame($this->west->id, $employee->tenant_id);
@@ -185,7 +185,6 @@ class HiringWorkflowTest extends TestCase
                 'employment_type' => EmploymentType::FullTime->value,
                 'hired_at' => '2026-10-01',
                 'role_ids' => [],
-                'panel_access' => false,
             ])
             ->assertHasNoActionErrors();
 
@@ -257,7 +256,7 @@ class HiringWorkflowTest extends TestCase
 
         $this->actingInPanel($this->director, $this->primary);
         Livewire::test(ViewWorkflowCase::class, ['record' => $case->getRouteKey()])
-            ->callAction('approve', data: ['tenant_id' => $this->west->id, 'employment_type' => EmploymentType::FullTime->value, 'hired_at' => '2026-10-01', 'panel_access' => false])
+            ->callAction('approve', data: ['tenant_id' => $this->west->id, 'employment_type' => EmploymentType::FullTime->value, 'hired_at' => '2026-10-01'])
             ->assertHasNoActionErrors();
 
         $this->assertSame(1, User::query()->where('national_code', '0013542419')->count());

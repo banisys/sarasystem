@@ -13,7 +13,6 @@ use Filament\Actions\CreateAction;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
-use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Utilities\Get;
@@ -43,7 +42,7 @@ class QuickCreateEmployeeAction
             ->stickyModalFooter()
             ->modalSubmitActionLabel('ثبت')
             ->createAnotherAction(fn (Action $action): Action => $action->label('ثبت و بعدی'))
-            ->preserveFormDataWhenCreatingAnother(['job_title', 'employment_type', 'hired_at', 'role_ids', 'panel_access'])
+            ->preserveFormDataWhenCreatingAnother(['job_title', 'employment_type', 'hired_at', 'role_ids'])
             ->schema(fn (Schema $schema): Schema => $schema
                 ->components(static::fields())
                 ->dense()
@@ -65,7 +64,6 @@ class QuickCreateEmployeeAction
                             'hired_at' => $data['hired_at'],
                         ],
                         roleIds: $data['role_ids'] ?? [],
-                        panelAccess: (bool) ($data['panel_access'] ?? false),
                     );
                 } catch (EmployeeException $exception) {
                     Notification::make()->title($exception->getMessage())->danger()->send();
@@ -149,9 +147,6 @@ class QuickCreateEmployeeAction
                 ->rule(fn (): Closure => static::onlyOfferedRolesRule())
                 ->validationMessages(['in' => 'شما اجازه‌ی دادن یکی از نقش‌های انتخاب‌شده را ندارید.'])
                 ->required(),
-            Toggle::make('panel_access')
-                ->label('دسترسی به پنل مدیریت')
-                ->default(false),
         ];
     }
 

@@ -2,10 +2,10 @@
 
 namespace Tests\Concerns;
 
+use App\Authorization\DefaultRoles;
 use App\Models\Role;
 use App\Models\Tenant;
 use App\Models\User;
-use BezhanSalleh\FilamentShield\Support\Utils;
 use Filament\Facades\Filament;
 use Spatie\Permission\Models\Permission;
 
@@ -67,10 +67,28 @@ trait InteractsWithTenants
     }
 
     /**
-     * Make the user admin-panel staff in the tenant.
+     * Make the user admin-panel staff in the tenant: give them the default
+     * «کارمند» role, which lets its holders into the admin panel (ADR 0237).
      */
     protected function makeStaff(User $user, Tenant $tenant): void
     {
-        $this->grantRole($user, $tenant, Utils::getPanelUserRoleName());
+        $this->panelRole();
+        $this->grantRole($user, $tenant, DefaultRoles::STAFF);
+    }
+
+    /**
+     * The global «کارمند» role, made if needed, with admin panel entry on.
+     */
+    protected function panelRole(): Role
+    {
+        $previousTeam = getPermissionsTeamId();
+        setPermissionsTeamId(null);
+
+        $role = Role::findOrCreate(DefaultRoles::STAFF, 'web');
+        $role->forceFill(['label' => $role->label ?? 'کارمند', 'grants_admin_panel' => true])->save();
+
+        setPermissionsTeamId($previousTeam);
+
+        return $role;
     }
 }

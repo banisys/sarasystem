@@ -7,7 +7,6 @@ use App\Models\Role;
 use App\Models\Tenant;
 use App\Models\User;
 use BackedEnum;
-use BezhanSalleh\FilamentShield\Support\Utils;
 use Filament\Facades\Filament;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
@@ -18,7 +17,8 @@ use Livewire\Attributes\Url;
 /**
  * Super-admin overview of who holds which role in which tenant, across all
  * tenants: by tenant (cards), as a user × tenant matrix, and by role.
- * panel_user is shown as a "staff" mark next to the user, not as a role group.
+ * Users whose roles let them into a tenant's admin panel get a "panel" mark
+ * there (ADR 0237).
  */
 class AccessMap extends Page
 {
@@ -98,7 +98,6 @@ class AccessMap extends Page
     {
         $tenants = Tenant::query()->orderByDesc('is_active')->orderBy('name')->get()->keyBy('id');
         $roles = Role::query()->with('permissions:id,name')->orderBy('id')->get()->keyBy('id');
-        $panelUserRoleId = $roles->firstWhere(fn (Role $role): bool => $role->tenant_id === null && $role->name === Utils::getPanelUserRoleName())?->id;
 
         $assignments = $this->assignments();
         $users = User::query()->whereKey($assignments->pluck('user_id')->unique())->orderBy('name')->get(['id', 'name', 'mobile', 'email'])->keyBy('id');
@@ -109,21 +108,12 @@ class AccessMap extends Page
         $staff = [];
 
         foreach ($assignments as $row) {
-            if ($row->role_id === $panelUserRoleId) {
+            if ($roles->get($row->role_id)?->allowsAdminPanel()) {
                 $staff[$row->tenant_id][$row->user_id] = true;
-
-                continue;
             }
 
             $byTenant[$row->tenant_id][$row->role_id][] = $row->user_id;
             $byUser[$row->user_id][$row->tenant_id][] = $row->role_id;
-        }
-
-        // Staff with no other role in the tenant still show up there.
-        foreach ($staff as $tenantId => $staffIds) {
-            foreach (array_keys($staffIds) as $userId) {
-                $byUser[$userId][$tenantId] ??= [];
-            }
         }
 
         $visibleTenants = $this->tenantId ? $tenants->only([(int) $this->tenantId]) : $tenants;
@@ -138,7 +128,6 @@ class AccessMap extends Page
             'staff' => $staff,
             'colors' => array_map(fn (int $index): string => self::COLORS[$index], $colorIndexes = $this->roleColorIndexes($roles)),
             'dots' => array_map(fn (int $index): string => self::DOTS[$index], $colorIndexes),
-            'panelUserRoleId' => $panelUserRoleId,
             'stats' => [
                 'tenants' => $tenants->where('is_active', true)->count(),
                 'inactiveTenants' => $tenants->where('is_active', false)->count(),

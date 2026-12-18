@@ -18,7 +18,7 @@ Until now the installation-wide super admin was a boolean column on `users` (`is
 - Shield's own super-admin feature stays disabled (`config/filament-shield.php`).
 - Assigning: the role has no permissions, so the permission-subset rule ([ADR 0003](0003-role-assignment-rules.md)) would let anyone give it. `RoleAssignment::assignableRoles()` excludes it for everyone except super admins.
 - No lockout: a super admin can't take `super_admin` away from themselves. The option is disabled in the form, and saving keeps it. Other super admins can remove it.
-- `super_admin` and `panel_user` are **system roles** (`Role::isSystemRole()`): they can't be deleted, and their name, guard and tenant can't change. The model refuses, and `RoleResource` hides delete and disables those fields.
+- `super_admin` and `panel_user` (removed by [ADR 0237](0237-admin-panel-entry-per-role.md)) are **system roles** (`Role::isSystemRole()`): they can't be deleted, and their name, guard and tenant can't change. The model refuses, and `RoleResource` hides delete and disables those fields.
 
 ## Consequences
 - A super admin is a member of the tenant where they hold the role, and shows up in its users list with the «مدیر کل سیستم» badge.

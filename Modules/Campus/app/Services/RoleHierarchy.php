@@ -24,7 +24,7 @@ class RoleHierarchy
     public function scene(): array
     {
         // Only what works in the admin panel: a role without permissions gives nothing
-        // there, and panel_user only opens its door (ADR 0057).
+        // there, even when it opens the panel's door (ADR 0057, ADR 0237).
         $roles = Role::query()
             ->with(['permissions:id,name', 'team:id,name'])
             ->where(fn (Builder $query) => $query->where('name', Role::SUPER_ADMIN)->orHas('permissions'))

@@ -13,7 +13,6 @@ use App\Models\User;
 use App\Models\WorkflowCase;
 use App\Rules\IranianMobile;
 use App\Workflow\WorkflowSubject;
-use BezhanSalleh\FilamentShield\Support\Utils;
 use Closure;
 use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\DatePicker;
@@ -271,7 +270,7 @@ class PreregistrationSubject extends WorkflowSubject
         }
 
         return RoleAssignment::assignableRoles($user, $tenant)
-            ->reject(fn (Role $role): bool => $role->name === Utils::getPanelUserRoleName() || $role->name === Role::SUPER_ADMIN)
+            ->reject(fn (Role $role): bool => $role->allowsAdminPanel())
             ->mapWithKeys(fn (Role $role): array => [$role->getKey() => $role->display_name])
             ->all();
     }

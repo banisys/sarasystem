@@ -153,26 +153,26 @@ class School extends Scenario
                     ->steps([
                         "از منوی بالای پنل، {$tenant} را «دبیرستان نمونه» کنید.",
                         'در «کارکنان → کارمندان» با «ثبت سریع کارمند»، «زهرا کاظمی» با کد ملی ۰۰۶۰۰۸۰۱۰۸ و عنوان شغلی «معاون آموزشی» را ثبت کنید.',
-                        'نقش «کارشناس آموزش» را بزنید و «دسترسی به پنل مدیریت» را روشن کنید.',
+                        'نقش «کارشناس آموزش» را بزنید. این نقش «ورود به پنل مدیریت» دارد.',
                     ])
                     ->url(fn (TutorialRun $run): ?string => self::schoolUrl($run, EmployeeResource::class))
                     ->fill(fn (): array => [
                         'national_code' => '0060080108', 'name' => 'زهرا کاظمی', 'mobile' => '09120000021', 'job_title' => 'معاون آموزشی',
-                        'role_ids' => self::roleIds(DefaultRoles::EDUCATION_OFFICER), 'panel_access' => true,
+                        'role_ids' => self::roleIds(DefaultRoles::EDUCATION_OFFICER),
                     ])
-                    ->perform(fn (TutorialRun $run, User $owner): mixed => self::registerEmployee($run, $owner, 'زهرا کاظمی', '0060080108', '09120000021', 'معاون آموزشی', DefaultRoles::EDUCATION_OFFICER, panelAccess: true))
+                    ->perform(fn (TutorialRun $run, User $owner): mixed => self::registerEmployee($run, $owner, 'زهرا کاظمی', '0060080108', '09120000021', 'معاون آموزشی', DefaultRoles::EDUCATION_OFFICER))
                     ->doneWhen(fn (TutorialRun $run): bool => self::officer($run) !== null),
                 Mission::make('teacher', 'ثبت معلم')
                     ->steps([
                         'باز با «ثبت سریع کارمند»، «نرگس مرادی» با کد ملی ۰۰۷۰۰۹۰۱۱۴ و عنوان شغلی «معلم ریاضی» را ثبت کنید.',
-                        'نقش «مدرس» را بزنید و «دسترسی به پنل مدیریت» را خاموش بگذارید: معلم از «کلاس‌های من» و «دفتر نمره» کار می‌کند.',
+                        'نقش «مدرس» را بزنید. این نقش ورود به پنل مدیریت ندارد: معلم از «کلاس‌های من» و «دفتر نمره» کار می‌کند.',
                     ])
                     ->url(fn (TutorialRun $run): ?string => self::schoolUrl($run, EmployeeResource::class))
                     ->fill(fn (): array => [
                         'national_code' => '0070090114', 'name' => 'نرگس مرادی', 'mobile' => '09120000022', 'job_title' => 'معلم ریاضی',
-                        'role_ids' => self::roleIds(DefaultRoles::INSTRUCTOR), 'panel_access' => false,
+                        'role_ids' => self::roleIds(DefaultRoles::INSTRUCTOR),
                     ])
-                    ->perform(fn (TutorialRun $run, User $owner): mixed => self::registerEmployee($run, $owner, 'نرگس مرادی', '0070090114', '09120000022', 'معلم ریاضی', DefaultRoles::INSTRUCTOR, panelAccess: false))
+                    ->perform(fn (TutorialRun $run, User $owner): mixed => self::registerEmployee($run, $owner, 'نرگس مرادی', '0070090114', '09120000022', 'معلم ریاضی', DefaultRoles::INSTRUCTOR))
                     ->doneWhen(fn (TutorialRun $run): bool => self::teacher($run) !== null),
                 Mission::make('grades', 'دوره‌ی تحصیلی و پایه‌ها')
                     ->steps([
@@ -653,7 +653,7 @@ class School extends Scenario
         ];
     }
 
-    private static function registerEmployee(TutorialRun $run, User $owner, string $name, string $nationalCode, string $mobile, string $jobTitle, string $role, bool $panelAccess): mixed
+    private static function registerEmployee(TutorialRun $run, User $owner, string $name, string $nationalCode, string $mobile, string $jobTitle, string $role): mixed
     {
         return app(RegisterEmployee::class)->register(
             $owner,
@@ -661,7 +661,6 @@ class School extends Scenario
             person: ['name' => $name, 'national_code' => $nationalCode, 'mobile' => $mobile],
             employment: ['job_title' => $jobTitle, 'employment_type' => EmploymentType::FullTime, 'hired_at' => today()],
             roleIds: self::roleIds($role),
-            panelAccess: $panelAccess,
         );
     }
 

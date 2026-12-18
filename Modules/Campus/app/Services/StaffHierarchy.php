@@ -6,7 +6,6 @@ use App\Campus\StaffPeople;
 use App\Models\Role;
 use App\Models\Tenant;
 use App\Models\User;
-use BezhanSalleh\FilamentShield\Support\Utils;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Spatie\Permission\Models\Permission;
@@ -37,7 +36,6 @@ class StaffHierarchy
             ->get(['user_id', 'permission_id'])->groupBy('user_id')->map(fn ($rows): array => $rows->pluck('permission_id')->map(fn (mixed $id): int => (int) $id)->all())->all();
         $roles = Role::query()->with('permissions:id,name')->whereIn('id', $assignments->flatten()->unique())->get()->keyBy(fn (Role $role): int => $role->getKey());
         $supers = $this->superAdmins($userIds);
-        $panelRoleName = Utils::getPanelUserRoleName();
 
         $groups = [];
         foreach ($people as $person) {
@@ -45,7 +43,7 @@ class StaffHierarchy
             $held = collect($assignments[$id] ?? [])->map(fn (int $roleId): Role => $roles[$roleId]);
             $isSuper = $supers->contains($id);
             $canEnter = $isSuper
-                || $held->contains(fn (Role $role): bool => $role->name === $panelRoleName)
+                || $held->contains(fn (Role $role): bool => $role->allowsAdminPanel())
                 || isset($direct[$id]);
 
             $permissions = match (true) {
@@ -68,10 +66,12 @@ class StaffHierarchy
                 'name' => $person['name'],
                 'title' => $person['title'],
                 'url' => $person['url'],
-                'roles' => $held->reject(fn (Role $role): bool => $role->name === $panelRoleName)->map(fn (Role $role): string => $role->display_name)->values()->all(),
+                'roles' => $held->map(fn (Role $role): string => $role->display_name)->values()->all(),
             ];
+            // A group is named after the roles that give its power; a role with no
+            // permissions here (e.g. «کارمند», which only opens the panel) gives none.
             foreach ($held as $role) {
-                if ($role->name !== $panelRoleName && ($isSuper === ($role->name === Role::SUPER_ADMIN))) {
+                if ($isSuper ? $role->name === Role::SUPER_ADMIN : $role->permissions->isNotEmpty()) {
                     $groups[$key]['roles'][$role->display_name] = true;
                 }
             }

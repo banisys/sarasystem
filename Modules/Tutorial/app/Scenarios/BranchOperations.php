@@ -127,16 +127,16 @@ class BranchOperations extends Scenario
                     ->doneWhen(fn (TutorialRun $run): bool => self::branch($run, 2) !== null),
                 Mission::make('officers', "کارشناس آموزش هر {$tenant}")
                     ->steps([
-                        "{$tenant} را «شعبه پونک» کنید و با «ثبت سریع کارمند»، «مینا جعفری» (کد ملی ۰۱۲۰۱۴۰۱۶۰) را با نقش «کارشناس آموزش» و دسترسی به پنل ثبت کنید.",
+                        "{$tenant} را «شعبه پونک» کنید و با «ثبت سریع کارمند»، «مینا جعفری» (کد ملی ۰۱۲۰۱۴۰۱۶۰) را با نقش «کارشناس آموزش» ثبت کنید.",
                         "در «شعبه تجریش» هم «کامران صدری» (کد ملی ۰۱۳۰۱۵۰۱۷۷) را همین‌طور ثبت کنید. کارهای کلاس هر {$tenant} با کارشناس همان {$tenant} است.",
                     ])
                     ->url(fn (TutorialRun $run): ?string => self::branchUrl($run, 1, EmployeeResource::class))
                     ->fill(fn (TutorialRun $run): array => self::officer($run, 1) === null
-                        ? self::quickEntry('officer-1', 'کارشناس آموزش', DefaultRoles::EDUCATION_OFFICER, true)
-                        : self::quickEntry('officer-2', 'کارشناس آموزش', DefaultRoles::EDUCATION_OFFICER, true))
+                        ? self::quickEntry('officer-1', 'کارشناس آموزش', DefaultRoles::EDUCATION_OFFICER)
+                        : self::quickEntry('officer-2', 'کارشناس آموزش', DefaultRoles::EDUCATION_OFFICER))
                     ->perform(function (TutorialRun $run, User $owner): void {
-                        self::register($owner, self::branch($run, 1), 'officer-1', 'کارشناس آموزش', DefaultRoles::EDUCATION_OFFICER, true);
-                        self::register($owner, self::branch($run, 2), 'officer-2', 'کارشناس آموزش', DefaultRoles::EDUCATION_OFFICER, true);
+                        self::register($owner, self::branch($run, 1), 'officer-1', 'کارشناس آموزش', DefaultRoles::EDUCATION_OFFICER);
+                        self::register($owner, self::branch($run, 2), 'officer-2', 'کارشناس آموزش', DefaultRoles::EDUCATION_OFFICER);
                     })
                     ->doneWhen(fn (TutorialRun $run): bool => self::officer($run, 2) !== null),
                 Mission::make('teachers', 'مدرس‌ها')
@@ -145,11 +145,11 @@ class BranchOperations extends Scenario
                         '«رضا توکلی» (کد ملی ۰۱۵۰۱۷۰۱۹۱) را با نقش «مدرس» فقط در «شعبه پونک» ثبت کنید؛ او جایگزین می‌شود.',
                     ])
                     ->url(fn (TutorialRun $run): ?string => self::branchUrl($run, 1, EmployeeResource::class))
-                    ->fill(fn (): array => self::quickEntry('teacher', 'مدرس زبان', DefaultRoles::INSTRUCTOR, false))
+                    ->fill(fn (): array => self::quickEntry('teacher', 'مدرس زبان', DefaultRoles::INSTRUCTOR))
                     ->perform(function (TutorialRun $run, User $owner): void {
-                        self::register($owner, self::branch($run, 1), 'teacher', 'مدرس زبان', DefaultRoles::INSTRUCTOR, false);
-                        self::register($owner, self::branch($run, 2), 'teacher', 'مدرس زبان', DefaultRoles::INSTRUCTOR, false);
-                        self::register($owner, self::branch($run, 1), 'substitute', 'مدرس زبان', DefaultRoles::INSTRUCTOR, false);
+                        self::register($owner, self::branch($run, 1), 'teacher', 'مدرس زبان', DefaultRoles::INSTRUCTOR);
+                        self::register($owner, self::branch($run, 2), 'teacher', 'مدرس زبان', DefaultRoles::INSTRUCTOR);
+                        self::register($owner, self::branch($run, 1), 'substitute', 'مدرس زبان', DefaultRoles::INSTRUCTOR);
                     })
                     ->doneWhen(fn (TutorialRun $run): bool => self::teacher($run, 2) !== null && self::substitute($run) !== null),
                 Mission::make('workflow', 'فرایند پذیرش')
@@ -492,14 +492,14 @@ class BranchOperations extends Scenario
      *
      * @return array<string, mixed>
      */
-    private static function quickEntry(string $person, string $jobTitle, string $role, bool $panelAccess): array
+    private static function quickEntry(string $person, string $jobTitle, string $role): array
     {
         [$name, $nationalCode, $mobile] = self::PEOPLE[$person];
 
-        return ['national_code' => $nationalCode, 'name' => $name, 'mobile' => $mobile, 'job_title' => $jobTitle, 'role_ids' => self::roleIds($role), 'panel_access' => $panelAccess];
+        return ['national_code' => $nationalCode, 'name' => $name, 'mobile' => $mobile, 'job_title' => $jobTitle, 'role_ids' => self::roleIds($role)];
     }
 
-    private static function register(User $owner, Tenant $tenant, string $person, string $jobTitle, string $role, bool $panelAccess): void
+    private static function register(User $owner, Tenant $tenant, string $person, string $jobTitle, string $role): void
     {
         [$name, $nationalCode, $mobile] = self::PEOPLE[$person];
 
@@ -509,7 +509,6 @@ class BranchOperations extends Scenario
             person: ['name' => $name, 'national_code' => $nationalCode, 'mobile' => $mobile],
             employment: ['job_title' => $jobTitle, 'employment_type' => EmploymentType::PartTime, 'hired_at' => today()],
             roleIds: self::roleIds($role),
-            panelAccess: $panelAccess,
         );
     }
 

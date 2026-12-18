@@ -19,7 +19,6 @@ use App\Workflow\CaseStatus;
 use App\Workflow\StepAction;
 use App\Workflow\WorkflowEngine;
 use App\Workflow\WorkflowStep;
-use BezhanSalleh\FilamentShield\Support\Utils;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Modules\Employee\Enums\Gender;
@@ -94,7 +93,7 @@ class SystemAdministration extends Scenario
                         "از منوی بالای پنل، {$tenant} را «شعبه شرق» کنید.",
                         'در «کاربران» دکمه‌ی «ایجاد کاربر» را بزنید.',
                         'نام «مریم صادقی»، کد ملی ۰۰۲۰۰۴۰۰۶۷ و یک رمز عبور بنویسید.',
-                        "نقش‌های «{$manager}» و «".self::roleLabel(Utils::getPanelUserRoleName()).'» (ورود به پنل) را بزنید و ذخیره کنید.',
+                        "نقش «{$manager}» را بزنید و ذخیره کنید. این نقش «ورود به پنل مدیریت» دارد.",
                         "نقش‌ها مال هر {$tenant} جداست: مریم فقط در «شعبه شرق» مدیر است.",
                         'اگر مریم مستقیم از صفحهٔ ورود وارد شود، پنل مدیریت باز می‌شود، چون در یک شعبهٔ فعال دسترسی به پنل دارد.',
                         'فهرست‌ها به‌صورت پیش‌فرض شناسه‌های بزرگ‌تر را اول نشان می‌دهند. ستون‌های «تاریخ ایجاد» و «آخرین ویرایش» تاریخ شمسی ثبت و تغییر رکورد را با ساعت در خط زیر آن نشان می‌دهند. روی عنوان هر ستون کلیک کنید تا فهرست بر اساس آن مرتب شود؛ کلیک دوباره جهت مرتب‌سازی را عوض می‌کند.',
@@ -106,9 +105,9 @@ class SystemAdministration extends Scenario
                         'national_code' => '0020040067',
                         'mobile' => '09120000011',
                         'password' => 'tutorial-1405',
-                        'roles' => self::roleIds(DefaultRoles::TENANT_MANAGER, Utils::getPanelUserRoleName()),
+                        'roles' => self::roleIds(DefaultRoles::TENANT_MANAGER),
                     ])
-                    ->perform(fn (TutorialRun $run): User => self::makeUser('مریم صادقی', '0020040067', '09120000011', self::east($run), DefaultRoles::TENANT_MANAGER, Utils::getPanelUserRoleName()))
+                    ->perform(fn (TutorialRun $run): User => self::makeUser('مریم صادقی', '0020040067', '09120000011', self::east($run), DefaultRoles::TENANT_MANAGER))
                     ->doneWhen(fn (TutorialRun $run): bool => self::manager($run) !== null),
                 Mission::make('custom-role', 'ساخت نقش تازه')
                     ->steps([
@@ -327,7 +326,7 @@ class SystemAdministration extends Scenario
 
     private static function manager(TutorialRun $run): ?User
     {
-        return self::userWithRoles($run, self::east($run), [DefaultRoles::TENANT_MANAGER, Utils::getPanelUserRoleName()]);
+        return self::userWithRoles($run, self::east($run), [DefaultRoles::TENANT_MANAGER]);
     }
 
     private static function customRole(TutorialRun $run): ?Role

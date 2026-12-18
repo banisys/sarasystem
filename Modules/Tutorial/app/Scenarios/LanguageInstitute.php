@@ -120,7 +120,7 @@ class LanguageInstitute extends Scenario
                         "از منوی بالای پنل، {$tenant} را «شعبه ونک» کنید.",
                         'در «کارکنان → کارمندان» دکمه‌ی «ثبت سریع کارمند» را بزنید.',
                         'کد ملی، نام «رضا کریمی»، موبایل و عنوان شغلی «کارشناس ثبت‌نام» را بنویسید.',
-                        'نقش «کارشناس ثبت‌نام» را بزنید و «دسترسی به پنل مدیریت» را روشن کنید.',
+                        'نقش «کارشناس ثبت‌نام» را بزنید. این نقش «ورود به پنل مدیریت» دارد.',
                     ])
                     ->url(fn (TutorialRun $run): ?string => self::branchUrl($run, EmployeeResource::class))
                     ->fill(fn (): array => [
@@ -129,7 +129,6 @@ class LanguageInstitute extends Scenario
                         'mobile' => '09120000002',
                         'job_title' => 'کارشناس ثبت‌نام',
                         'role_ids' => self::roleIds(DefaultRoles::REGISTRAR),
-                        'panel_access' => true,
                     ])
                     ->perform(fn (TutorialRun $run, User $owner): Employee => app(RegisterEmployee::class)->register(
                         $owner,
@@ -137,7 +136,6 @@ class LanguageInstitute extends Scenario
                         person: ['name' => 'رضا کریمی', 'national_code' => '1002003008', 'mobile' => '09120000002'],
                         employment: ['job_title' => 'کارشناس ثبت‌نام', 'employment_type' => EmploymentType::FullTime, 'hired_at' => today()],
                         roleIds: self::roleIds(DefaultRoles::REGISTRAR),
-                        panelAccess: true,
                     ))
                     ->doneWhen(fn (TutorialRun $run): bool => self::registrar($run, withPanel: true) !== null),
             ],
@@ -540,19 +538,17 @@ class LanguageInstitute extends Scenario
                 ->steps(array_values(array_filter([
                     "در «کارتابل من» ({$tenant} «{$primary}») پرونده‌ی «سارا احمدی» را باز کنید و «تأیید» را بزنید.",
                     "{$tenant} محل خدمت را «شعبه ونک» و نقش «مدرس» را بگذارید.",
-                    '«دسترسی به پنل مدیریت» را خاموش کنید (مدرس از «کلاس‌های من» کار می‌کند) و تأیید کنید.',
+                    'تأیید کنید. نقش «مدرس» ورود به پنل مدیریت ندارد؛ مدرس از «کلاس‌های من» کار می‌کند.',
                     $contracts ? 'قرارداد با این تأیید صادر می‌شود و برای امضا به مدرس پیامک می‌شود.' : null,
                 ])))
                 ->url(fn (): string => WorkflowCaseResource::getUrl('index', panel: 'admin', tenant: Tenant::primary()))
                 ->fill(fn (TutorialRun $run): array => [
                     'tenant_id' => self::branch($run)?->getKey(),
                     'role_ids' => self::roleIds(DefaultRoles::INSTRUCTOR),
-                    'panel_access' => false,
                 ])
                 ->perform(fn (TutorialRun $run, User $owner): mixed => Tenant::primary()->execute(fn () => app(WorkflowEngine::class)->approve(self::applicationCase($run), $owner, data: [
                     'tenant_id' => self::branch($run)->getKey(),
                     'role_ids' => self::roleIds(DefaultRoles::INSTRUCTOR),
-                    'panel_access' => false,
                     'employment_type' => EmploymentType::FullTime->value,
                     'hired_at' => today()->toDateString(),
                 ])))

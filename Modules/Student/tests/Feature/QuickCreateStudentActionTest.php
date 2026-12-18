@@ -6,7 +6,6 @@ use App\Authorization\DefaultRoles;
 use App\Models\Role;
 use App\Models\Tenant;
 use App\Models\User;
-use BezhanSalleh\FilamentShield\Support\Utils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Modules\Student\Enums\StudentStatus;
@@ -162,7 +161,7 @@ class QuickCreateStudentActionTest extends TestCase
     {
         $branch = Tenant::factory()->create();
         $this->actingInPanel($this->registrar($branch), $branch);
-        $panelRole = Role::findByName(Utils::getPanelUserRoleName(), 'web');
+        $panelRole = $this->panelRole();
 
         Livewire::test(ListStudents::class)
             ->callAction('quickCreate', data: [

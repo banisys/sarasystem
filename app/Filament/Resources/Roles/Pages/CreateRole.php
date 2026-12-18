@@ -34,7 +34,7 @@ class CreateRole extends CreateRecord implements IndependentOfTenant
     #[Override]
     protected function mutateFormDataBeforeCreate(array $data): array
     {
-        return [...Arr::only($data, ['name', 'label', 'guard_name']), config('permission.column_names.team_foreign_key') => null];
+        return [...Arr::only($data, ['name', 'label', 'guard_name', 'grants_admin_panel']), config('permission.column_names.team_foreign_key') => null];
     }
 
     protected function afterCreate(): void

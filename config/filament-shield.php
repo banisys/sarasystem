@@ -94,7 +94,8 @@ return [
     */
 
     'panel_user' => [
-        'enabled' => true,
+        // Admin panel entry is a switch on each role instead (ADR 0237).
+        'enabled' => false,
         'name' => 'panel_user',
     ],
 

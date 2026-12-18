@@ -9,7 +9,6 @@ use App\Models\User;
 use App\Models\WorkflowCase;
 use App\Workflow\CaseActionType;
 use App\Workflow\CaseStatus;
-use BezhanSalleh\FilamentShield\Support\Utils;
 use Filament\Actions\Testing\TestAction;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
@@ -38,7 +37,6 @@ class SystemAdministrationScenarioTest extends TestCase
         $this->primary = Tenant::factory()->create();
         $this->primary->makePrimary();
         app(DefaultRoles::class)->install();
-        $this->roleWithPermissions(Utils::getPanelUserRoleName(), []);
         $this->owner = User::factory()->superAdmin()->create();
     }
 
@@ -90,8 +88,6 @@ class SystemAdministrationScenarioTest extends TestCase
         $manager = User::factory()->create();
         $this->madeInRun($run, $manager);
         $this->grantRole($manager, $east, DefaultRoles::TENANT_MANAGER);
-        $this->assertSame('manager', $current(), 'The manager needs panel access.');
-        $this->makeStaff($manager, $east);
 
         $role = $this->roleWithPermissions('librarian', ['ViewAny:User']);
         $this->madeInRun($run, $role);

@@ -94,7 +94,7 @@ The user decided:
   - start date
   - personnel code (optional, unique)
   - roles there, limited by ADR 0003: only roles the approver could assign there
-  - admin-panel access (`panel_user`)
+  - ~~admin-panel access (`panel_user`)~~ removed: entry comes from the chosen roles ([ADR 0237](0237-admin-panel-entry-per-role.md))
 - **What the final approval does** (`HireApplicant`):
   - **Account:** reuses the user with the same national code if the approver may manage them (ADR 0003), and leaves their identity untouched. Otherwise it creates a user: mobile marked verified (it was confirmed by SMS), email left empty if another user has it, random password (they log in with an SMS code).
   - **Roles:** assigns the chosen roles.

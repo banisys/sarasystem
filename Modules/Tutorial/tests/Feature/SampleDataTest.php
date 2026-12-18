@@ -7,7 +7,6 @@ use App\Http\Middleware\ResolveCurrentTenant;
 use App\Models\Guardianship;
 use App\Models\Tenant;
 use App\Models\User;
-use BezhanSalleh\FilamentShield\Support\Utils;
 use Filament\Actions\Testing\TestAction;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -59,7 +58,6 @@ class SampleDataTest extends TestCase
         $this->branch = Tenant::factory()->create(['name' => 'شعبه ونک']);
         app(DefaultRoles::class)->install();
         app(DefaultClassRoles::class)->install();
-        $this->roleWithPermissions(Utils::getPanelUserRoleName(), []);
         $this->owner = User::factory()->superAdmin()->create();
         $this->actingInPanel($this->owner, $this->primary);
 

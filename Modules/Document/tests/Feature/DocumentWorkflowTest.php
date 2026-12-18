@@ -161,7 +161,7 @@ class DocumentWorkflowTest extends TestCase
 
         // The last step hires; the documents move to the new employee.
         app(WorkflowEngine::class)->approve($case->refresh(), $this->director, null, [
-            'tenant_id' => $this->primary->id, 'employment_type' => 'full_time', 'hired_at' => '2026-11-01', 'panel_access' => false,
+            'tenant_id' => $this->primary->id, 'employment_type' => 'full_time', 'hired_at' => '2026-11-01',
         ]);
 
         $document->refresh();

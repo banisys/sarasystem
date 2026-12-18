@@ -17,7 +17,6 @@ use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
-use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Text;
@@ -263,9 +262,6 @@ class JobApplicationSubject extends WorkflowSubject
                         ->options(fn (Get $get): array => self::roleOptions($get('tenant_id')))
                         ->columns(3)
                         ->columnSpanFull(),
-                    Toggle::make('panel_access')
-                        ->label('دسترسی به پنل مدیریت')
-                        ->default(true),
                     Text::make('چیزی را که با این تأیید ساخته می‌شود بعداً در «کارمندان» همان '.$tenantLabel.' می‌بینید.')
                         ->columnSpanFull(),
                 ]),

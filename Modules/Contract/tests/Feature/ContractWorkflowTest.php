@@ -187,7 +187,7 @@ class ContractWorkflowTest extends TestCase
         app(WorkflowEngine::class)->approve($case, $this->recruiter);
 
         app(WorkflowEngine::class)->approve($case->refresh(), $this->director, null, [
-            'tenant_id' => $this->branch->id, 'employment_type' => 'full_time', 'hired_at' => '2026-11-01', 'panel_access' => false,
+            'tenant_id' => $this->branch->id, 'employment_type' => 'full_time', 'hired_at' => '2026-11-01',
         ]);
 
         $employee = Employee::withoutTenantScope()->sole();

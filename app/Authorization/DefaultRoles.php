@@ -50,6 +50,21 @@ class DefaultRoles
     ];
 
     /**
+     * Roles whose holders enter the admin panel when the role is made. The
+     * organization can switch it on or off in the role form (ADR 0237).
+     *
+     * @var list<string>
+     */
+    private const array ADMIN_PANEL_ROLES = [
+        self::ORG_ADMIN,
+        self::TENANT_MANAGER,
+        self::EDUCATION_OFFICER,
+        self::REGISTRAR,
+        self::FINANCE_OFFICER,
+        self::STAFF,
+    ];
+
+    /**
      * @var array<string, list<string>> role => permission names
      */
     private array $permissions = [];
@@ -150,7 +165,7 @@ class DefaultRoles
             $role = Role::query()->whereNull('tenant_id')->where('name', $name)->where('guard_name', 'web')->first();
 
             if ($role === null) {
-                $role = Role::create(['name' => $name, 'guard_name' => 'web', 'label' => $label]);
+                $role = Role::create(['name' => $name, 'guard_name' => 'web', 'label' => $label, 'grants_admin_panel' => in_array($name, self::ADMIN_PANEL_ROLES, true)]);
                 $made[] = $name;
             } elseif (! $addMissingPermissions) {
                 continue;

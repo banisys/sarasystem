@@ -3,7 +3,6 @@
 namespace App\Models;
 
 use App\Authorization\DefaultRoles;
-use BezhanSalleh\FilamentShield\Support\Utils;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -26,8 +25,7 @@ class Role extends BaseRole
     public const string SUPER_ADMIN = 'super_admin';
 
     /**
-     * Roles the code relies on by name: super admin, panel_user and the
-     * default roles (ADR 0039). They can't be deleted, and their name, guard
+     * Roles the code relies on by name: super admin and the default roles (ADR 0039). They can't be deleted, and their name, guard
      * and tenant can't change (also enforced by booted()).
      */
     public function isSystemRole(): bool
@@ -44,7 +42,39 @@ class Role extends BaseRole
 
     private static function isSystemRoleName(?string $name, mixed $tenantId): bool
     {
-        return $tenantId === null && (in_array($name, [self::SUPER_ADMIN, Utils::getPanelUserRoleName()], true) || app(DefaultRoles::class)->isDefaultRoleName($name));
+        return $tenantId === null && ($name === self::SUPER_ADMIN || app(DefaultRoles::class)->isDefaultRoleName($name));
+    }
+
+    /**
+     * Whether holding the role in a tenant lets its holder into that tenant's
+     * admin panel. The global super admin role always does (ADR 0237).
+     */
+    public function allowsAdminPanel(): bool
+    {
+        return $this->grants_admin_panel || $this->isSuperAdminRole();
+    }
+
+    public function isSuperAdminRole(): bool
+    {
+        return $this->name === self::SUPER_ADMIN && $this->tenant_id === null;
+    }
+
+    /**
+     * Roles whose holders enter the admin panel of the tenant they hold them in.
+     *
+     * @param  Builder<self>  $query
+     */
+    public function scopeAllowingAdminPanel(Builder $query): void
+    {
+        $query->where($query->qualifyColumn('grants_admin_panel'), true);
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return ['grants_admin_panel' => 'boolean'];
     }
 
     /**

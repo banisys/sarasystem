@@ -6,7 +6,6 @@ use App\Authorization\DefaultRoles;
 use App\Models\Role;
 use App\Models\Tenant;
 use App\Models\User;
-use BezhanSalleh\FilamentShield\Support\Utils;
 use Filament\Actions\Imports\Models\Import;
 use Filament\Actions\Testing\TestAction;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -42,7 +41,7 @@ class StudentImportTest extends TestCase
         $template = StudentImportTemplate::spreadsheet($registrar, $branch);
         $roles = array_column($template->getSheetByName('lists')->toArray(), 0);
         $this->assertContains($role->display_name, $roles);
-        $this->assertNotContains(Role::findByName(Utils::getPanelUserRoleName(), 'web')->display_name, $roles);
+        $this->assertNotContains($this->panelRole()->display_name, $roles);
         $this->assertSame('list', $template->getSheet(0)->getDataValidationCollection()['F2:F2000']->getType());
     }
 
@@ -61,7 +60,7 @@ class StudentImportTest extends TestCase
             ['مریم نوری', '۰۰۱۳۵۴۲۴۱۹', '۰۹۱۲۱۱۱۲۲۳۳', 'L-101', '۱۴۰۴/۰۷/۰۱', ''],
             ['نام دیگر', '0499370899', '09121112234', '', '', $attendeeRole->display_name],
             ['تکراری', '0499370899', '09121112234', '', '', ''],
-            ['نقش غیرمجاز', '123456789012', '09121112235', '', '', Utils::getPanelUserRoleName()],
+            ['نقش غیرمجاز', '123456789012', '09121112235', '', '', $this->panelRole()->display_name],
         ];
 
         foreach ($rows as $offset => $row) {

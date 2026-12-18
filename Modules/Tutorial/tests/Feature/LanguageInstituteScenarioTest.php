@@ -9,7 +9,6 @@ use App\Models\User;
 use App\Models\Workflow;
 use App\Support\Identifiers;
 use App\Workflow\WorkflowEngine;
-use BezhanSalleh\FilamentShield\Support\Utils;
 use Filament\Actions\Testing\TestAction;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
@@ -118,9 +117,8 @@ class LanguageInstituteScenarioTest extends TestCase
         $this->madeInRun($run, $branch);
         $this->assertSame('registrar', $current());
 
-        $registrar = $this->employee($run, $branch, DefaultRoles::REGISTRAR);
-        $this->assertSame('registrar', $current(), 'The registrar needs panel access.');
-        $this->makeStaff($registrar, $branch);
+        // The registrar role opens the admin panel (ADR 0237).
+        $this->employee($run, $branch, DefaultRoles::REGISTRAR);
         $this->assertSame('document-type', $current());
 
         $degree = DocumentType::factory()->for($this->primary)->create(['is_active' => true]);
@@ -270,7 +268,6 @@ class LanguageInstituteScenarioTest extends TestCase
     {
         Storage::fake('local');
         app(DefaultClassRoles::class)->install();
-        $this->roleWithPermissions(Utils::getPanelUserRoleName(), []);
         $this->actingInPanel($this->owner, $this->primary);
 
         Livewire::test(StepByStepTutorial::class)

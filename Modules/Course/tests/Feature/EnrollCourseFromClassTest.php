@@ -88,6 +88,7 @@ class EnrollCourseFromClassTest extends TestCase
         $primary = Tenant::factory()->create(['is_primary' => true]);
         $branch = Tenant::factory()->create();
         $otherBranch = Tenant::factory()->create();
+        $strangerBranch = Tenant::factory()->create();
         $this->actAsCourseEditor($primary, $branch);
         $this->makeStaff(auth()->user(), $otherBranch);
         $this->grantRole(auth()->user(), $otherBranch, DefaultRoles::EDUCATION_OFFICER);
@@ -101,7 +102,7 @@ class EnrollCourseFromClassTest extends TestCase
             ->callAction($action, data: ['tenant_id' => $branch->id, 'class_id' => $foreignClass->id])
             ->assertHasActionErrors(['class_id']);
         Livewire::test(EnrollmentsRelationManager::class, $this->owner($course))
-            ->callAction($action, data: ['tenant_id' => $primary->id, 'class_id' => $foreignClass->id])
+            ->callAction($action, data: ['tenant_id' => $strangerBranch->id, 'class_id' => $foreignClass->id])
             ->assertHasActionErrors(['tenant_id']);
         $this->assertFalse($course->enrollments()->exists());
 

@@ -80,7 +80,6 @@
                     @php
                         $groups = $byTenant[$tenant->id] ?? [];
                         $memberIds = collect($byUser)->filter(fn ($tenantRoles) => array_key_exists($tenant->id, $tenantRoles))->keys();
-                        $staffOnly = $memberIds->filter(fn ($id) => ($byUser[$id][$tenant->id] ?? []) === []);
                     @endphp
                     @continue($memberIds->isEmpty() && ($roleId || filled($search)))
 
@@ -122,21 +121,6 @@
                                         @endif
                                     </div>
                                 @endforeach
-
-                                @if ($staffOnly->isNotEmpty())
-                                    <div class="py-3 first:pt-0 last:pb-0">
-                                        <div class="mb-2 flex items-center gap-2">
-                                            <span class="h-2.5 w-2.5 shrink-0 rounded-full border border-gray-300 dark:border-gray-600"></span>
-                                            <span class="text-sm font-medium text-gray-500 dark:text-gray-400">فقط ورود به پنل</span>
-                                            <span class="ms-auto text-xs tabular-nums text-gray-400 dark:text-gray-500">{{ number_format($staffOnly->count()) }} نفر</span>
-                                        </div>
-                                        <ul class="grid grid-cols-1 gap-x-6 gap-y-1 ps-[1.125rem] sm:grid-cols-2">
-                                            @foreach ($staffOnly as $userId)
-                                                @include('filament.pages.partials.access-map-user', ['userId' => $userId, 'tenant' => $tenant])
-                                            @endforeach
-                                        </ul>
-                                    </div>
-                                @endif
                             </div>
                         @endif
                     </x-filament::section>
@@ -196,9 +180,7 @@
             <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
                 @foreach ($roles as $role)
                     @php
-                        $perTenant = $visibleTenants->mapWithKeys(fn ($tenant) => [$tenant->id => $role->id === $panelUserRoleId
-                            ? count($staff[$tenant->id] ?? [])
-                            : count(array_unique($byTenant[$tenant->id][$role->id] ?? []))]);
+                        $perTenant = $visibleTenants->mapWithKeys(fn ($tenant) => [$tenant->id => count(array_unique($byTenant[$tenant->id][$role->id] ?? []))]);
                         $max = max(1, $perTenant->max());
                     @endphp
                     @continue($roleId && (int) $roleId !== $role->id)
@@ -206,7 +188,7 @@
                     <x-filament::section>
                         <x-slot name="heading">
                             <span class="flex items-center gap-2">
-                                <span class="{{ $chip }} {{ $role->id === $panelUserRoleId ? 'bg-gray-100 text-gray-700 ring-gray-300 dark:bg-white/10 dark:text-gray-200 dark:ring-white/20' : $colors[$role->id] }}">{{ $role->display_name }}</span>
+                                <span class="{{ $chip }} {{ $colors[$role->id] }}">{{ $role->display_name }}</span>
                                 <code class="text-xs text-gray-500" dir="ltr">{{ $role->name }}</code>
                             </span>
                         </x-slot>

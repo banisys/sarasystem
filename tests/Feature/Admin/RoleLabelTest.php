@@ -9,7 +9,6 @@ use App\Filament\Resources\Users\Pages\ListUsers;
 use App\Models\Role;
 use App\Models\Tenant;
 use App\Models\User;
-use BezhanSalleh\FilamentShield\Support\Utils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Spatie\Permission\Models\Permission;
@@ -99,7 +98,7 @@ class RoleLabelTest extends TestCase
     public function test_the_roles_list_shows_which_roles_grant_admin_panel_entry(): void
     {
         $tenant = Tenant::factory()->create(['is_primary' => true]);
-        $staffRole = Role::findOrCreate(Utils::getPanelUserRoleName(), 'web');
+        $staffRole = $this->panelRole();
         $clerkRole = $this->roleWithPermissions('clerk', ['ViewAny:User']);
         $this->actingInPanel(User::factory()->superAdmin()->create(), $tenant);
         $superAdminRole = Role::findByName(Role::SUPER_ADMIN, 'web');

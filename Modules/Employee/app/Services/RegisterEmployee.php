@@ -7,7 +7,6 @@ use App\Models\Role;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Support\Identifiers;
-use BezhanSalleh\FilamentShield\Support\Utils;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -34,13 +33,13 @@ class RegisterEmployee
      *
      * @throws EmployeeException
      */
-    public function register(User $actor, Tenant $tenant, array $person, array $employment, array $roleIds = [], bool $panelAccess = false): Employee
+    public function register(User $actor, Tenant $tenant, array $person, array $employment, array $roleIds = []): Employee
     {
         if (! $tenant->is_active) {
             throw new EmployeeException("{$tenant->name} فعال نیست.");
         }
 
-        $roles = $this->roles($actor, $tenant, $roleIds, $panelAccess);
+        $roles = $this->roles($actor, $tenant, $roleIds);
         $nationalCode = Identifiers::toLatinDigits(trim($person['national_code']));
         $existing = User::query()->where('national_code', $nationalCode)->first();
 
@@ -108,17 +107,10 @@ class RegisterEmployee
      * @param  list<int|string>  $roleIds
      * @return list<Role>
      */
-    private function roles(User $actor, Tenant $tenant, array $roleIds, bool $panelAccess): array
+    private function roles(User $actor, Tenant $tenant, array $roleIds): array
     {
         $assignable = RoleAssignment::assignableRoles($actor, $tenant)->keyBy('id');
-        $roleIds = array_map('intval', $roleIds);
-
-        if ($panelAccess) {
-            $panelRole = Role::query()->whereNull('tenant_id')->where('name', Utils::getPanelUserRoleName())->first();
-            $roleIds[] = $panelRole?->getKey() ?? throw new EmployeeException('نقش دسترسی به پنل تعریف نشده است.');
-        }
-
-        $roleIds = array_values(array_unique($roleIds));
+        $roleIds = array_values(array_unique(array_map('intval', $roleIds)));
 
         foreach ($roleIds as $roleId) {
             if (! $assignable->has($roleId)) {

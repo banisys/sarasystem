@@ -6,7 +6,6 @@ use App\Authorization\DefaultRoles;
 use App\Models\Guardianship;
 use App\Models\Tenant;
 use App\Models\User;
-use BezhanSalleh\FilamentShield\Support\Utils;
 use Filament\Actions\Testing\TestAction;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
@@ -53,7 +52,6 @@ class SchoolScenarioTest extends TestCase
         $this->primary->makePrimary();
         app(DefaultRoles::class)->install();
         app(DefaultClassRoles::class)->install();
-        $this->roleWithPermissions(Utils::getPanelUserRoleName(), []);
         $this->owner = User::factory()->superAdmin()->create();
         $this->actingInPanel($this->owner, $this->primary);
     }

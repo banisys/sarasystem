@@ -8,7 +8,6 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Rules\IranianMobile;
 use App\Rules\NationalCode;
-use BezhanSalleh\FilamentShield\Support\Utils;
 use Closure;
 use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\TextInput;
@@ -133,7 +132,7 @@ class UserForm
             ->required(fn (string $operation): bool => $operation === 'create')
             ->helperText(fn (?User $record): string => static::isEditingOwnRoles($record)
                 ? 'نقش‌های خودتان را نمی‌توانید تغییر دهید.'
-                : 'فقط نقش‌هایی نمایش داده می‌شوند که همه‌ی دسترسی‌هایشان را خودتان دارید. «'.static::roleLabel(Utils::getPanelUserRoleName()).'» اجازه‌ی ورود به همین پنل را در این '.config('madreseyeto.tenant_label').' می‌دهد.')
+                : 'فقط نقش‌هایی نمایش داده می‌شوند که همه‌ی دسترسی‌هایشان را خودتان دارید. ورود به پنل مدیریت این '.config('madreseyeto.tenant_label').' را نقش‌هایی می‌دهند که «ورود به پنل مدیریت» در فرم نقش برایشان روشن است.')
             ->columns(3);
     }
 

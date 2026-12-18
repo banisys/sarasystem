@@ -44,7 +44,7 @@ Domain terms used in this project. Include the Persian term when the UI or users
 | National code | کد ملی | 10-digit Iranian national ID with a check digit; a login identifier (`users.national_code`, unique; up to 12 characters so a foreign national's کد اتباع fits). |
 | Login identifier | شناسه‌ی ورود | Mobile, national code or email, typed in one field on `/login` (ADR 0004). |
 | OTP / login code | کد یکبارمصرف | 6-digit SMS code for logging in without a password. |
-| Staff / panel user | کارمند | A user holding the `panel_user` role in a tenant; only staff (and super admins) can enter the admin panel, and only for their tenants. |
+| Staff / panel user | کارمند | A user holding, in a tenant, a role with «ورود به پنل مدیریت» on (`grants_admin_panel`, ADR 0237); only staff (and super admins) can enter the admin panel, and only for their tenants. |
 | Super admin | مدیر کل سیستم | Holder of the global `super_admin` role (in any tenant): installation-wide, bypasses all permission checks, manages tenants and role definitions. |
 | Primary tenant | شعبه‌ی اصلی | The one tenant whose public home page is the site root `/` (ADR 0009); chosen by a super admin. |
 | Module | ماژول | One switchable feature of the installation (`Modules/{Name}`: classes, contracts, exams, …). A client may have only some of them; super admins switch them in «ماژول‌ها» ([ADR 0042](decisions/0042-module-manager.md)). A module can `requires` others ([ADR 0041](decisions/0041-independent-modules-per-feature-licensing.md)). |

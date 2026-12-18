@@ -7,7 +7,6 @@ use App\Authorization\RoleAssignment;
 use App\Models\Role;
 use App\Models\Tenant;
 use App\Models\User;
-use BezhanSalleh\FilamentShield\Support\Utils;
 use Illuminate\Database\Eloquent\Collection;
 
 class LearnerRegistrationRoles
@@ -17,8 +16,9 @@ class LearnerRegistrationRoles
      */
     public static function assignable(User $actor, Tenant $tenant): Collection
     {
+        // Learners never get a role that lets them into the admin panel (ADR 0237).
         return RoleAssignment::assignableRoles($actor, $tenant)
-            ->reject(fn (Role $role): bool => in_array($role->name, [Utils::getPanelUserRoleName(), Role::SUPER_ADMIN], true));
+            ->reject(fn (Role $role): bool => $role->allowsAdminPanel());
     }
 
     /**

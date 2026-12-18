@@ -4,7 +4,6 @@ namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use App\Support\Identifiers;
-use BezhanSalleh\FilamentShield\Support\Utils;
 use Database\Factories\UserFactory;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Models\Contracts\HasTenants;
@@ -145,9 +144,9 @@ class User extends Authenticatable implements FilamentUser, HasTenants
     }
 
     /**
-     * Tenants in which the user is staff: holds Shield's panel_user role there.
-     * panel_user is never given automatically (unlike Shield's HasPanelShield
-     * trait), so students and parents never reach the admin panel.
+     * Tenants in which the user is staff: holds a role there that allows the
+     * admin panel (ADR 0237). Learner and guardian roles don't, so students
+     * and parents never reach the admin panel.
      *
      * @return BelongsToMany<Tenant, $this>
      */
@@ -155,7 +154,7 @@ class User extends Authenticatable implements FilamentUser, HasTenants
     {
         return $this->tenants()->wherePivotIn(
             'role_id',
-            Role::query()->where('name', Utils::getPanelUserRoleName())->pluck('id'),
+            Role::query()->allowingAdminPanel()->pluck('id'),
         );
     }
 

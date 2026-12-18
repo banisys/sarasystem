@@ -23,7 +23,7 @@ class HireApplicant
     public function __construct(private RegisterEmployee $registrar) {}
 
     /**
-     * @param  array{tenant_id: int|string, role_ids?: list<int|string>, panel_access?: bool, personnel_code?: string|null, employment_type: EmploymentType|string, hired_at: string}  $data
+     * @param  array{tenant_id: int|string, role_ids?: list<int|string>, personnel_code?: string|null, employment_type: EmploymentType|string, hired_at: string}  $data
      */
     public function hire(JobApplication $application, User $actor, array $data): Employee
     {
@@ -50,7 +50,6 @@ class HireApplicant
                     'hired_at' => $data['hired_at'],
                 ],
                 roleIds: $data['role_ids'] ?? [],
-                panelAccess: (bool) ($data['panel_access'] ?? false),
             );
         } catch (EmployeeException $exception) {
             throw new WorkflowActionDenied($exception->getMessage(), previous: $exception);

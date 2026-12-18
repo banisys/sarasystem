@@ -102,12 +102,12 @@ class HumanResources extends Scenario
                 Mission::make('branch', "{$tenant} و مدیر آن")
                     ->steps([
                         "در «{$tenants}» «شعبه مرکزی» با نشانی «markazi» بسازید.",
-                        "{$tenant} را «شعبه مرکزی» کنید و در «کارکنان → کارمندان» با «ثبت سریع کارمند»، «بهرام قاسمی» (کد ملی ۰۱۰۰۱۲۰۱۰۵) را با نقش «{$manager}» و دسترسی به پنل ثبت کنید.",
+                        "{$tenant} را «شعبه مرکزی» کنید و در «کارکنان → کارمندان» با «ثبت سریع کارمند»، «بهرام قاسمی» (کد ملی ۰۱۰۰۱۲۰۱۰۵) را با نقش «{$manager}» ثبت کنید.",
                     ])
                     ->url(fn (): string => TenantResource::getUrl('index', panel: 'admin', tenant: Tenant::primary()))
                     ->fill(fn (TutorialRun $run): array => self::branch($run) === null
                         ? ['name' => 'شعبه مرکزی', 'slug' => 'markazi']
-                        : ['national_code' => '0100120105', 'name' => 'بهرام قاسمی', 'mobile' => '09120000031', 'job_title' => 'مدیر شعبه', 'role_ids' => self::roleIds(DefaultRoles::TENANT_MANAGER), 'panel_access' => true])
+                        : ['national_code' => '0100120105', 'name' => 'بهرام قاسمی', 'mobile' => '09120000031', 'job_title' => 'مدیر شعبه', 'role_ids' => self::roleIds(DefaultRoles::TENANT_MANAGER)])
                     ->perform(function (TutorialRun $run, User $owner): void {
                         $branch = self::makeBranch(['name' => 'شعبه مرکزی', 'slug' => 'markazi']);
                         app(RegisterEmployee::class)->register(
@@ -116,7 +116,6 @@ class HumanResources extends Scenario
                             person: ['name' => 'بهرام قاسمی', 'national_code' => '0100120105', 'mobile' => '09120000031'],
                             employment: ['job_title' => 'مدیر شعبه', 'employment_type' => EmploymentType::FullTime, 'hired_at' => today()],
                             roleIds: self::roleIds(DefaultRoles::TENANT_MANAGER),
-                            panelAccess: true,
                         );
                     })
                     ->doneWhen(fn (TutorialRun $run): bool => self::manager($run) !== null),
@@ -296,15 +295,14 @@ class HumanResources extends Scenario
                     ->doneWhen(fn (TutorialRun $run): bool => self::mainContract($run)?->amount !== null),
                 Mission::make('hire', 'استخدام و صدور قرارداد')
                     ->steps([
-                        "«تأیید» را بزنید: {$tenant} محل خدمت «شعبه مرکزی»، نقش «کارمند»، دسترسی به پنل خاموش.",
+                        "«تأیید» را بزنید: {$tenant} محل خدمت «شعبه مرکزی»، نقش «کارمند».",
                         'لیلا کارمند شعبه می‌شود، مدرکش به پرونده‌ی کارمندی‌اش می‌رود، و قرارداد صادر و برای امضا به او پیامک می‌شود.',
                     ])
                     ->url($myCartable)
-                    ->fill(fn (TutorialRun $run): array => ['tenant_id' => self::branch($run)?->getKey(), 'role_ids' => self::roleIds(DefaultRoles::STAFF), 'panel_access' => false])
+                    ->fill(fn (TutorialRun $run): array => ['tenant_id' => self::branch($run)?->getKey(), 'role_ids' => self::roleIds(DefaultRoles::STAFF)])
                     ->perform(fn (TutorialRun $run, User $owner): mixed => Tenant::primary()->execute(fn () => app(WorkflowEngine::class)->approve(self::case($run), $owner, data: [
                         'tenant_id' => self::branch($run)->getKey(),
                         'role_ids' => self::roleIds(DefaultRoles::STAFF),
-                        'panel_access' => false,
                         'employment_type' => EmploymentType::Contract->value,
                         'hired_at' => today()->toDateString(),
                     ])))

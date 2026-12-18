@@ -24,6 +24,7 @@ use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Panel;
 use Filament\Resources\Pages\Page;
 use Filament\Resources\Resource;
@@ -122,6 +123,16 @@ class RoleResource extends Resource
                             ->label('عنوان')
                             ->helperText('نامی که کاربران می‌بینند؛ مثلاً «معلم»')
                             ->maxLength(255),
+
+                        Toggle::make('grants_admin_panel')
+                            ->label('ورود به پنل مدیریت')
+                            ->helperText(fn (?Role $record): string => $record?->isSuperAdminRole()
+                                ? 'مدیر کل سیستم همیشه به پنل مدیریت همه‌ی '.config('madreseyeto.tenant_label').'‌ها وارد می‌شود.'
+                                : 'دارندگان این نقش به پنل مدیریت '.config('madreseyeto.tenant_label').'‌هایی وارد می‌شوند که این نقش را در آن‌ها دارند. نقش‌های فراگیر و والد را خاموش بگذارید.')
+                            ->afterStateHydrated(fn (Toggle $component, ?Role $record) => $record?->isSuperAdminRole() ? $component->state(true) : null)
+                            ->disabled(fn (?Role $record): bool => (bool) $record?->isSuperAdminRole())
+                            ->dehydrated(fn (?Role $record): bool => ! $record?->isSuperAdminRole())
+                            ->columnSpanFull(),
 
                         // Always the panel's guard; kept out of sight.
                         Hidden::make('guard_name')
@@ -279,8 +290,7 @@ class RoleResource extends Resource
                 IconColumn::make('grants_admin_panel_entry')
                     ->label('ورود به پنل مدیریت')
                     ->headerTooltip('مجوز ورود با این نقش به‌تنهایی. نقش‌های دیگر و دسترسی مستقیم کاربر هم می‌توانند مجوز ورود بدهند.')
-                    ->state(fn (Role $record): bool => $record->name === Utils::getPanelUserRoleName()
-                        || ($record->name === Role::SUPER_ADMIN && $record->tenant_id === null))
+                    ->state(fn (Role $record): bool => $record->allowsAdminPanel())
                     ->boolean()
                     ->tooltip(fn (bool $state): string => $state ? 'دارد' : 'ندارد'),
                 TextColumn::make('permissions_count')

@@ -2,13 +2,13 @@
 
 namespace Tests\Feature\Admin;
 
+use App\Authorization\DefaultRoles;
 use App\Authorization\RoleAssignment;
 use App\Filament\Resources\Users\Pages\CreateUser;
 use App\Filament\Resources\Users\Pages\ListUsers;
 use App\Models\Role;
 use App\Models\Tenant;
 use App\Models\User;
-use BezhanSalleh\FilamentShield\Support\Utils;
 use Filament\Actions\Testing\TestAction;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
@@ -54,7 +54,7 @@ class RoleAssignmentTest extends TestCase
     {
         $assignable = RoleAssignment::assignableRoles($this->manager, $this->tenant)->pluck('name')->sort()->values()->all();
 
-        $this->assertSame(['deputy', 'manager', Utils::getPanelUserRoleName(), 'teacher'], $assignable);
+        $this->assertSame(['deputy', 'manager', DefaultRoles::STAFF, 'teacher'], $assignable);
     }
 
     public function test_permissions_held_in_another_tenant_do_not_count(): void
@@ -63,8 +63,8 @@ class RoleAssignmentTest extends TestCase
         $this->grantRole($user, $this->otherTenant, 'director');
         $this->grantRole($user, $this->tenant, 'teacher');
 
-        // panel_user and teacher carry no permissions, so they are within any set.
-        $this->assertSame([Utils::getPanelUserRoleName(), 'teacher'], RoleAssignment::assignableRoles($user, $this->tenant)->pluck('name')->sort()->values()->all());
+        // «کارمند» and teacher carry no permissions, so they are within any set.
+        $this->assertSame([DefaultRoles::STAFF, 'teacher'], RoleAssignment::assignableRoles($user, $this->tenant)->pluck('name')->sort()->values()->all());
     }
 
     public function test_super_admin_may_assign_every_role(): void

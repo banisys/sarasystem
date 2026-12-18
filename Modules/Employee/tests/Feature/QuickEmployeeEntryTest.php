@@ -6,7 +6,6 @@ use App\Models\Role;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Sms\SmsSender;
-use BezhanSalleh\FilamentShield\Support\Utils;
 use Filament\Actions\Imports\Models\Import;
 use Filament\Actions\Testing\TestableImport;
 use Filament\Actions\Testing\TestAction;
@@ -71,7 +70,6 @@ class QuickEmployeeEntryTest extends TestCase
                 'employment_type' => EmploymentType::Hourly->value,
                 'hired_at' => '2026-09-23',
                 'role_ids' => [(string) $this->teacher->id, (string) $this->janitor->id],
-                'panel_access' => false,
             ])
             ->assertHasNoFormErrors()
             ->assertNotified('زهرا احمدی ثبت شد.');
@@ -113,17 +111,19 @@ class QuickEmployeeEntryTest extends TestCase
             ->assertMountedActionModalSee(['اطلاعات زهرا احمدی', 'پایان همکاری']);
     }
 
-    public function test_panel_access_adds_the_panel_role(): void
+    public function test_admin_panel_entry_comes_from_the_chosen_roles(): void
     {
+        $panelRole = $this->panelRole();
         $this->actingInPanel($this->manager, $this->west);
 
         Livewire::test(ListEmployees::class)
-            ->callAction('quickCreate', data: $this->formData(['panel_access' => true]))
+            ->callAction('quickCreate', data: $this->formData(['national_code' => '0013542419', 'role_ids' => [$this->teacher->id]]))
+            ->assertHasNoFormErrors()
+            ->callAction('quickCreate', data: $this->formData(['national_code' => '0012345679', 'mobile' => '09121112299', 'role_ids' => [$this->teacher->id, $panelRole->id]]))
             ->assertHasNoFormErrors();
 
-        $user = User::query()->where('national_code', '0013542419')->sole();
-        $panelRole = Role::query()->whereNull('tenant_id')->where('name', Utils::getPanelUserRoleName())->sole();
-        $this->assertEqualsCanonicalizing([$this->teacher->id, $panelRole->id], $user->roleIdsIn($this->west));
+        $this->assertFalse(User::query()->where('national_code', '0013542419')->sole()->canAccessTenant($this->west));
+        $this->assertTrue(User::query()->where('national_code', '0012345679')->sole()->canAccessTenant($this->west));
     }
 
     public function test_an_existing_account_is_reused_without_changing_its_identity(): void
@@ -374,7 +374,6 @@ class QuickEmployeeEntryTest extends TestCase
             'employment_type' => EmploymentType::FullTime->value,
             'hired_at' => '2026-09-23',
             'role_ids' => [$this->teacher->id],
-            'panel_access' => false,
             ...$overrides,
         ];
     }

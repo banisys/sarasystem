@@ -18,7 +18,7 @@ After the demo data was removed, an installation started with only `super_admin`
 - Default roles are **system roles**: they can't be deleted and their key can't change. Their label and permissions can.
 - Modules add other defaults with `DefaultRoles::installing()`. The Class module makes the class roles فراگیر (attendee, `learner` only), مدرس (attendance and content, `instructor` only), ناظر (attendance) and پشتیبان. It does this only while the installation has no class role at all.
 - Admission preselects `learner` (it was `student`).
-- `panel_user` stays separate: it only lets a person into the admin panel. Holding a default staff role doesn't grant panel access on its own.
+- `panel_user` stays separate: it only lets a person into the admin panel. Holding a default staff role doesn't grant panel access on its own. _Superseded by [ADR 0237](0237-admin-panel-entry-per-role.md): `panel_user` is gone and the staff default roles allow entry themselves._
 
 ## Consequences
 - A new installation is usable after `db:seed`. School-only roles (deputies, counsellor, psychologist, …) are made by the organization.

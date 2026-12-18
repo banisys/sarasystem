@@ -34,7 +34,7 @@ class EditRole extends EditRecord implements IndependentOfTenant
     #[Override]
     protected function mutateFormDataBeforeSave(array $data): array
     {
-        return Arr::only($data, ['name', 'label', 'guard_name']);
+        return Arr::only($data, ['name', 'label', 'guard_name', 'grants_admin_panel']);
     }
 
     protected function afterSave(): void

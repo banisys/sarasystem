@@ -3,7 +3,6 @@
 namespace Modules\Class\Filament\Resources\ClassRoles\Schemas;
 
 use App\Models\Role;
-use BezhanSalleh\FilamentShield\Support\Utils;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -55,7 +54,7 @@ class ClassRoleForm
     {
         return Role::query()
             ->whereNull('tenant_id')
-            ->whereNotIn('name', [Role::SUPER_ADMIN, Utils::getPanelUserRoleName()])
+            ->where('name', '!=', Role::SUPER_ADMIN)
             ->orderBy('name')
             ->get()
             ->mapWithKeys(fn (Role $role): array => [$role->getKey() => $role->display_name])

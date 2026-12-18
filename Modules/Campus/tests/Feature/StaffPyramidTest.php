@@ -60,8 +60,8 @@ class StaffPyramidTest extends TestCase
 
         $this->assertSame(2, $groups['Manager']['level']);
         $this->assertSame(['مدیر'], array_column($groups['Manager']['people'], 'name'));
-        // Each person is drawn with their own roles, without the door to the panel.
-        $this->assertSame(['Manager'], $groups['Manager']['people'][0]['roles']);
+        // Each person is drawn with all their roles here; the group only with those giving power.
+        $this->assertEqualsCanonicalizing(['Manager', 'کارمند'], $groups['Manager']['people'][0]['roles']);
         $this->assertSame(1, $groups['Viewer']['level']);
         $this->assertSame(['الف', 'ب'], array_column($groups['Viewer']['people'], 'name'));
         $this->assertSame(2, $groups['Viewer']['holders']);
