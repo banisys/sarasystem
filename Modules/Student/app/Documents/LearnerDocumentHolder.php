@@ -54,7 +54,7 @@ class LearnerDocumentHolder extends DocumentHolder
 
     public function requirementOwnerLabel(): string
     {
-        return 'برنامه‌های آموزشی';
+        return 'فراخوان‌های ثبت‌نام';
     }
 
     public function requirementOwnerOptions(Tenant $tenant): array

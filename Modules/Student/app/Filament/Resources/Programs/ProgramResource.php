@@ -35,9 +35,9 @@ class ProgramResource extends Resource
 
     protected static ?string $recordTitleAttribute = 'title';
 
-    protected static ?string $modelLabel = 'برنامه‌ی آموزشی';
+    protected static ?string $modelLabel = 'فراخوان ثبت‌نام';
 
-    protected static ?string $pluralModelLabel = 'برنامه‌های آموزشی';
+    protected static ?string $pluralModelLabel = 'فراخوان‌های ثبت‌نام';
 
     public static function getNavigationGroup(): ?string
     {
