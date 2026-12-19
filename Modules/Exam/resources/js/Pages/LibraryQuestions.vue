@@ -2,22 +2,21 @@
 import PanelFormField from '@/Components/Ui/PanelFormField.vue';
 import PanelDialog from '@/Components/Ui/PanelDialog.vue';
 import PanelConfirm from '@/Components/Ui/PanelConfirm.vue';
-import { ElCheckbox, ElCheckboxGroup, ElCollapse, ElCollapseItem, ElForm, ElInput, ElOption, ElRadio, ElRadioGroup, ElSelect, ElSwitch, ElTable, ElTableColumn, ElTag } from 'element-plus';
+import { ElCheckbox, ElCheckboxGroup, ElForm, ElInput, ElOption, ElRadio, ElRadioGroup, ElSelect, ElSwitch, ElTag } from 'element-plus';
 import 'element-plus/es/components/checkbox/style/css';
 import 'element-plus/es/components/checkbox-group/style/css';
 import 'element-plus/es/components/select/style/css';
 import 'element-plus/es/components/switch/style/css';
-import 'element-plus/es/components/collapse/style/css';
 import PanelCard from '@/Components/Ui/PanelCard.vue';
 import PanelPagination from '@/Components/Ui/PanelPagination.vue';
 import 'element-plus/es/components/radio/style/css';
 import 'element-plus/es/components/radio-group/style/css';
-import 'element-plus/es/components/table/style/css';
 import 'element-plus/es/components/tag/style/css';
 import 'element-plus/es/components/form/style/css';
 import 'element-plus/es/components/input/style/css';
 import UiPageHeader from '@/Components/Ui/UiPageHeader.vue';
 import PanelNotice from '@/Components/Ui/PanelNotice.vue';
+import PanelEmpty from '@/Components/Ui/PanelEmpty.vue';
 import { computed, ref, watch } from 'vue';
 import { Head, router, useForm } from '@inertiajs/vue3';
 import AppLayout from '@/Layouts/AppLayout.vue';
@@ -45,6 +44,9 @@ const correctIndex = computed({
     get: () => question.options.findIndex((option) => option.is_correct),
     set: (index) => question.options.forEach((option, optionIndex) => { option.is_correct = optionIndex === index; }),
 });
+const canAddQuestion = computed(() => !props.selectedBank || props.selectedBank.can_add_question);
+const faNumber = (value) => Number(value).toLocaleString('fa-IR');
+const questionNumber = (index) => faNumber((props.questions.from ?? 1) + index);
 const returnBank = () => ({ return_bank: props.selectedBank?.id ?? null });
 
 function openQuestion(record = null) {
@@ -123,70 +125,95 @@ function removeOption(index) {
         <div class="space-y-6">
             <UiPageHeader
                 :title="selectedBank?.title ?? 'همهٔ سؤال‌ها'"
+                :description="questions.total ? `${faNumber(questions.total)} سؤال` : null"
                 icon="book"
                 :back-href="route('exams.library')"
                 back-label="بازگشت به بانک‌ها"
-            />
-            <PanelCard class="[--panel-card-overflow:hidden]" role="region" aria-label="سؤال‌ها">
-                <div v-if="!selectedBank || selectedBank.can_add_question" class="flex justify-end border-b border-ui-line px-4 py-3">
-                    <PanelButton variant="outline-brand" size="default" aria-haspopup="dialog" @click="openQuestion()">
+            >
+                <template v-if="canAddQuestion" #actions>
+                    <PanelButton aria-haspopup="dialog" @click="openQuestion()">
                         <PanelIcon name="plus" class="size-4" />
                         افزودن سؤال
                     </PanelButton>
-                </div>
-                <ElTable :data="questions.data" row-key="id" empty-text="سؤالی برای نمایش وجود ندارد."
-                    table-layout="auto" native-scrollbar :scrollbar-tabindex="0" flexible>
-                    <ElTableColumn label="متن سؤال" min-width="230" align="right">
-                        <template #default="{ row }">
-                            <p class="min-w-52 whitespace-pre-wrap wrap-break-word font-medium">{{ row.body }}</p>
-                            <ElCollapse v-if="row.options || row.accepted_answers || row.model_answer" class="mt-2">
-                                <ElCollapseItem name="answers" title="پاسخ‌ها">
-                                    <ul v-if="row.options" class="mt-2 list-disc space-y-1 ps-5">
-                                        <li v-for="option in row.options" :key="option.key">{{ option.text }}{{ option.is_correct ? ' (درست)' : '' }}</li>
-                                    </ul>
-                                    <p v-else class="mt-2 whitespace-pre-wrap wrap-break-word">{{ row.accepted_answers?.join('، ') ?? row.model_answer }}</p>
-                                </ElCollapseItem>
-                            </ElCollapse>
-                        </template>
-                    </ElTableColumn>
-                    <ElTableColumn label="نوع" width="110" align="right">
-                        <template #default="{ row }">{{ types[row.type] }}</template>
-                    </ElTableColumn>
-                    <ElTableColumn label="بارم" prop="score" width="64" align="right" />
-                    <ElTableColumn label="وضعیت" width="90" align="right">
-                        <template #default="{ row }">
-                            <ElTag :type="row.is_active ? 'success' : 'info'" size="small">{{ row.is_active ? 'فعال' : 'غیرفعال' }}</ElTag>
-                        </template>
-                    </ElTableColumn>
-                    <ElTableColumn label="اشتراک" width="90" align="right">
-                        <template #default="{ row }">
-                            <ElTag :type="row.is_shared ? 'success' : 'info'" size="small">{{ row.is_shared ? 'عمومی' : 'خصوصی' }}</ElTag>
-                        </template>
-                    </ElTableColumn>
-                    <ElTableColumn label="عملیات" width="210" align="right">
-                        <template #default="{ row }">
-                            <div v-if="row.is_mine" class="flex flex-wrap gap-3">
-                                <PanelButton variant="link" aria-haspopup="dialog" @click="openQuestion(row)">ویرایش</PanelButton>
-                                <PanelButton variant="danger-link" :disabled="deletion.processing" aria-haspopup="dialog" @click="confirmRemoval(row.id)">حذف</PanelButton>
+                </template>
+            </UiPageHeader>
+
+            <section v-if="questions.data.length" class="grid gap-4" aria-label="سؤال‌ها">
+                <PanelCard v-for="(row, index) in questions.data" :key="row.id" body-class="[--el-card-padding:1rem] sm:[--el-card-padding:1.25rem]" :class="{ 'opacity-75': !row.is_active }">
+                    <article class="grid gap-4" :aria-labelledby="`question-${row.id}`">
+                        <header class="flex flex-wrap items-center gap-x-3 gap-y-2">
+                            <span class="grid size-8 shrink-0 place-items-center rounded-full bg-brand-50 text-sm font-bold text-brand-700"
+                                aria-hidden="true">{{ questionNumber(index) }}</span>
+                            <div class="flex min-w-0 flex-1 flex-wrap items-center gap-2 text-xs">
+                                <ElTag size="small" effect="plain">{{ types[row.type] }}</ElTag>
+                                <span class="text-ui-muted">بارم <bdi class="font-semibold text-ui-ink tabular-nums">{{ faNumber(row.score) }}</bdi></span>
+                                <ElTag v-if="!row.is_active" type="info" size="small">غیرفعال</ElTag>
+                                <ElTag v-if="row.is_shared" type="success" size="small">عمومی</ElTag>
+                                <span v-if="!row.is_mine" class="text-ui-muted">سؤال همکار</span>
                             </div>
-                            <PanelButton v-else-if="ownBanks.length" variant="link" :aria-expanded="addingQuestion === row.id" @click="selectSharedQuestion(row.id)">افزودن به بانک من</PanelButton>
-                            <ElForm v-if="addingQuestion === row.id" class="mt-1 space-y-2" novalidate @submit.prevent="addSharedQuestion(row.id)">
-                                <PanelFormField label="بانک مقصد">
-                                    <ElSelect v-model="sharing.bank_id" aria-label="بانک مقصد" placeholder="انتخاب کنید" append-to="#profile-overlays">
-                                        <ElOption v-for="ownBank in ownBanks" :key="ownBank.id" :value="ownBank.id" :label="ownBank.title" />
-                                    </ElSelect>
-                                </PanelFormField>
-                                <p v-for="(error, key) in sharing.errors" :key="key" class="ui-field-error" role="alert">{{ error }}</p>
-                                <PanelButton type="submit" :loading="sharing.processing">افزودن سؤال</PanelButton>
-                            </ElForm>
-                        </template>
-                    </ElTableColumn>
-                </ElTable>
-                <nav v-if="questions.last_page > 1" class="border-t border-ui-line px-4 py-2" aria-label="صفحه‌های سؤال">
-                    <PanelPagination :current-page="questions.current_page" :page-size="questions.per_page" :total="questions.total"
-                        @update:current-page="goToQuestionsPage" />
-                </nav>
+                            <div v-if="row.is_mine" class="flex shrink-0 items-center gap-1">
+                                <PanelButton variant="ghost" class="px-2!" aria-haspopup="dialog" :aria-label="`ویرایش سؤال ${questionNumber(index)}`"
+                                    :title="'ویرایش'" @click="openQuestion(row)">
+                                    <PanelIcon name="pencil" class="size-4" />
+                                </PanelButton>
+                                <PanelButton variant="ghost" class="px-2! text-red-600! panel-dark:text-red-300!" :disabled="deletion.processing" aria-haspopup="dialog"
+                                    :aria-label="`حذف سؤال ${questionNumber(index)}`" :title="'حذف'" @click="confirmRemoval(row.id)">
+                                    <PanelIcon name="trash" class="size-4" />
+                                </PanelButton>
+                            </div>
+                            <PanelButton v-else-if="ownBanks.length" variant="outline-brand" size="small" :aria-expanded="addingQuestion === row.id"
+                                @click="selectSharedQuestion(row.id)">
+                                <PanelIcon name="plus" class="size-4" />
+                                افزودن به بانک من
+                            </PanelButton>
+                        </header>
+
+                        <p :id="`question-${row.id}`" class="whitespace-pre-wrap wrap-break-word text-base/7 font-medium">{{ row.body }}</p>
+
+                        <ol v-if="row.options?.length" class="grid gap-2 sm:grid-cols-2" aria-label="گزینه‌ها">
+                            <li v-for="(option, optionIndex) in row.options" :key="optionIndex"
+                                class="flex min-w-0 items-start gap-2 rounded-ui border px-3 py-2 text-sm"
+                                :class="option.is_correct ? 'border-brand-600 bg-brand-50' : 'border-ui-line'">
+                                <span class="grid size-6 shrink-0 place-items-center rounded-full text-xs font-bold"
+                                    :class="option.is_correct ? 'bg-brand-600 text-brand-contrast' : 'bg-ui-canvas text-ui-muted'" aria-hidden="true">
+                                    <PanelIcon v-if="option.is_correct" name="check" class="size-3.5" />
+                                    <template v-else>{{ faNumber(optionIndex + 1) }}</template>
+                                </span>
+                                <span class="min-w-0 flex-1 self-center wrap-break-word">{{ option.text }}</span>
+                                <span v-if="option.is_correct" class="self-center text-xs font-semibold text-brand-700">پاسخ درست</span>
+                            </li>
+                        </ol>
+                        <div v-else-if="row.accepted_answers?.length" class="flex flex-wrap items-center gap-2 text-sm">
+                            <span class="text-ui-muted">پاسخ‌های پذیرفتنی:</span>
+                            <bdi v-for="(answer, answerIndex) in row.accepted_answers" :key="answerIndex"
+                                class="rounded-ui border border-brand-600 bg-brand-50 px-2.5 py-0.5 font-semibold text-brand-700">{{ answer }}</bdi>
+                        </div>
+                        <div v-else-if="row.model_answer" class="rounded-ui bg-ui-canvas px-4 py-3 text-sm">
+                            <p class="mb-1 text-xs font-semibold text-ui-muted">پاسخ نمونه</p>
+                            <p class="whitespace-pre-wrap wrap-break-word">{{ row.model_answer }}</p>
+                        </div>
+
+                        <ElForm v-if="addingQuestion === row.id" class="flex flex-wrap items-end gap-3 border-t border-ui-line pt-4" novalidate
+                            @submit.prevent="addSharedQuestion(row.id)">
+                            <PanelFormField label="بانک مقصد" class="mb-0! min-w-56 flex-1 sm:max-w-80">
+                                <ElSelect v-model="sharing.bank_id" aria-label="بانک مقصد" placeholder="انتخاب کنید" append-to="#profile-overlays">
+                                    <ElOption v-for="ownBank in ownBanks" :key="ownBank.id" :value="ownBank.id" :label="ownBank.title" />
+                                </ElSelect>
+                            </PanelFormField>
+                            <PanelButton type="submit" :loading="sharing.processing">افزودن سؤال</PanelButton>
+                            <p v-for="(error, key) in sharing.errors" :key="key" class="ui-field-error basis-full" role="alert">{{ error }}</p>
+                        </ElForm>
+                    </article>
+                </PanelCard>
+            </section>
+            <PanelCard v-else>
+                <PanelEmpty :description="canAddQuestion ? 'هنوز سؤالی در این بانک نیست. اولین سؤال را با «افزودن سؤال» بسازید.' : 'سؤالی برای نمایش وجود ندارد.'" />
             </PanelCard>
+
+            <nav v-if="questions.last_page > 1" class="flex justify-center" aria-label="صفحه‌های سؤال">
+                <PanelPagination :current-page="questions.current_page" :page-size="questions.per_page" :total="questions.total"
+                    @update:current-page="goToQuestionsPage" />
+            </nav>
 
             <PanelDialog v-model="questionEditorOpen" :title="editingQuestion ? 'ویرایش سؤال' : 'افزودن سؤال'"
                 width="min(44rem, calc(100% - 2rem))" :busy="question.processing" @opened="questionBody?.focus()">
