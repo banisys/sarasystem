@@ -668,6 +668,132 @@ html:has(.profile-panel[data-profile-theme="dark"]) {
     overflow-wrap: anywhere;
 }
 
+/* Lively panel: the panel is mostly used by students, so shared surfaces carry
+   the palette (the branch's or the default green) and a second hue rotated
+   from it, instead of flat near-white. Text keeps the plain ink colours. */
+.profile-panel:not([data-admin-exam-frame]) {
+    --panel-accent: var(--color-brand-600);
+    --panel-accent-2: var(--color-brand-400);
+    --panel-glow: 14%;
+    --panel-card-shadow: 0 1px 2px rgb(15 23 42 / 4%), 0 10px 28px -16px color-mix(in oklab, var(--panel-accent) 45%, transparent);
+    --panel-card-shadow-hover: 0 2px 4px rgb(15 23 42 / 5%), 0 16px 36px -14px color-mix(in oklab, var(--panel-accent) 55%, transparent);
+    --panel-nav-icon-1: #2563eb;
+    --panel-nav-icon-2: #7c3aed;
+    --panel-nav-icon-3: #db2777;
+    --panel-nav-icon-4: #d97706;
+    --panel-nav-icon-5: #059669;
+    --panel-nav-icon-6: #0891b2;
+
+    background-image:
+        radial-gradient(56rem 26rem at 100% -6rem, color-mix(in oklab, var(--panel-accent) var(--panel-glow), transparent), transparent 70%),
+        radial-gradient(48rem 24rem at 0% -4rem, color-mix(in oklab, var(--panel-accent-2) var(--panel-glow), transparent), transparent 70%);
+    background-repeat: no-repeat;
+}
+
+@supports (color: oklch(from red l c h)) {
+    .profile-panel:not([data-admin-exam-frame]) {
+        --panel-accent-2: oklch(from var(--color-brand-600) l c calc(h + 80));
+    }
+}
+
+.profile-panel[data-profile-theme="dark"]:not([data-admin-exam-frame]) {
+    --panel-glow: 9%;
+    --panel-card-shadow: 0 1px 2px rgb(0 0 0 / 30%);
+    --panel-card-shadow-hover: 0 12px 32px -14px color-mix(in oklab, var(--panel-accent) 35%, transparent);
+    --panel-nav-icon-1: #93b4fd;
+    --panel-nav-icon-2: #c4a8fe;
+    --panel-nav-icon-3: #f9a8d4;
+    --panel-nav-icon-4: #fcd34d;
+    --panel-nav-icon-5: #6ee7b7;
+    --panel-nav-icon-6: #67e8f9;
+}
+
+.profile-panel:not([data-admin-exam-frame]) .panel-card {
+    box-shadow: var(--panel-card-shadow);
+}
+
+.profile-panel:not([data-admin-exam-frame]) .panel-card-link {
+    transition: border-color 150ms, box-shadow 200ms, translate 200ms;
+}
+
+@media (hover: hover) {
+    .profile-panel:not([data-admin-exam-frame]) a:where(:hover) > .panel-card-link {
+        box-shadow: var(--panel-card-shadow-hover);
+    }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .profile-panel:not([data-admin-exam-frame]) a:where(:hover) > .panel-card-link {
+        translate: 0 -2px;
+    }
+}
+
+.profile-panel:not([data-admin-exam-frame]) .panel-page-header {
+    --panel-card-border: color-mix(in oklab, var(--panel-accent) 22%, var(--color-ui-line));
+    --panel-card-overflow: hidden;
+    position: relative;
+    isolation: isolate;
+    background-image:
+        radial-gradient(22rem 14rem at 100% 0, color-mix(in oklab, var(--panel-accent) 26%, transparent), transparent 70%),
+        radial-gradient(20rem 12rem at 0 100%, color-mix(in oklab, var(--panel-accent-2) 24%, transparent), transparent 70%),
+        linear-gradient(115deg, color-mix(in oklab, var(--panel-accent) 13%, var(--color-ui-surface)), color-mix(in oklab, var(--panel-accent-2) 11%, var(--color-ui-surface)));
+}
+
+.profile-panel:not([data-admin-exam-frame]) .panel-page-header-icon,
+.profile-panel:not([data-admin-exam-frame]) .panel-navigation .panel-account-avatar {
+    background-image: linear-gradient(135deg, var(--panel-accent), color-mix(in oklab, var(--panel-accent) 45%, var(--panel-accent-2)));
+    color: var(--color-brand-contrast);
+    box-shadow: 0 8px 18px -8px color-mix(in oklab, var(--panel-accent) 70%, transparent);
+}
+
+.profile-panel .panel-page-header-icon {
+    background-color: var(--color-brand-50);
+    color: var(--color-brand-700);
+}
+
+.profile-panel:not([data-admin-exam-frame]) .panel-navigation .panel-account {
+    background-image: linear-gradient(160deg, color-mix(in oklab, var(--panel-accent) 12%, transparent), color-mix(in oklab, var(--panel-accent-2) 8%, transparent));
+}
+
+.profile-panel:not([data-admin-exam-frame]) .panel-navigation li:nth-child(6n + 1) { --panel-nav-icon: var(--panel-nav-icon-1); }
+.profile-panel:not([data-admin-exam-frame]) .panel-navigation li:nth-child(6n + 2) { --panel-nav-icon: var(--panel-nav-icon-2); }
+.profile-panel:not([data-admin-exam-frame]) .panel-navigation li:nth-child(6n + 3) { --panel-nav-icon: var(--panel-nav-icon-3); }
+.profile-panel:not([data-admin-exam-frame]) .panel-navigation li:nth-child(6n + 4) { --panel-nav-icon: var(--panel-nav-icon-4); }
+.profile-panel:not([data-admin-exam-frame]) .panel-navigation li:nth-child(6n + 5) { --panel-nav-icon: var(--panel-nav-icon-5); }
+.profile-panel:not([data-admin-exam-frame]) .panel-navigation li:nth-child(6n) { --panel-nav-icon: var(--panel-nav-icon-6); }
+
+.profile-panel:not([data-admin-exam-frame]) .el-button.panel-nav-button {
+    border-inline-start-width: 0;
+    border-radius: 0.75rem;
+}
+
+.profile-panel:not([data-admin-exam-frame]) .el-button.panel-nav-button > span > svg:first-child {
+    box-sizing: content-box;
+    padding: 0.375rem;
+    border-radius: 0.625rem;
+    background-color: color-mix(in oklab, var(--panel-nav-icon, var(--panel-accent)) 14%, transparent);
+    color: var(--panel-nav-icon, var(--panel-accent));
+}
+
+.profile-panel:not([data-admin-exam-frame]) .el-button.panel-nav-button[aria-current="page"] {
+    background-image: linear-gradient(120deg, var(--panel-accent), color-mix(in oklab, var(--panel-accent) 55%, var(--panel-accent-2)));
+    color: var(--color-brand-contrast);
+    box-shadow: 0 10px 22px -12px color-mix(in oklab, var(--panel-accent) 80%, transparent);
+}
+
+.profile-panel:not([data-admin-exam-frame]) .el-button.panel-nav-button[aria-current="page"] > span > svg:first-child {
+    background-color: color-mix(in oklab, var(--color-brand-contrast) 20%, transparent);
+    color: inherit;
+}
+
+.profile-panel:not([data-admin-exam-frame]) .el-table {
+    --el-table-header-bg-color: color-mix(in oklab, var(--panel-accent) 9%, var(--color-ui-surface));
+}
+
+.profile-panel:not([data-admin-exam-frame]) .el-button--primary:not(.is-plain, .is-link, .is-text, .is-dashed, .is-disabled) {
+    box-shadow: 0 8px 18px -10px color-mix(in oklab, var(--el-button-bg-color) 85%, transparent);
+}
+
 .profile-panel[data-admin-exam-frame] {
     --color-ui-canvas: var(--color-gray-50);
     --color-ui-surface: white;

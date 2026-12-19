@@ -39,7 +39,7 @@ function logout() {
 
 <template>
     <div class="panel-navigation flex h-full min-h-0 flex-col">
-        <div class="grid gap-2 border-b border-ui-line px-4 py-3.5">
+        <div class="panel-account grid gap-2 border-b border-ui-line px-4 py-3.5">
             <div class="flex min-w-0 items-center justify-between gap-2">
                 <div class="flex min-w-0 items-center gap-3">
                     <ElAvatar :size="32" class="shrink-0 panel-account-avatar">

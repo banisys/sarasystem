@@ -22,7 +22,7 @@ defineProps({
         </PanelButton>
         <div class="flex flex-wrap items-center justify-between gap-3 sm:gap-5">
             <div class="flex min-w-0 items-center gap-3">
-                <span v-if="icon" class="grid size-10 shrink-0 place-items-center rounded-ui bg-brand-50 text-brand-700 sm:size-12">
+                <span v-if="icon" class="panel-page-header-icon grid size-10 shrink-0 place-items-center rounded-ui sm:size-12">
                     <PanelIcon :name="icon" class="size-6" />
                 </span>
                 <div class="min-w-0">
