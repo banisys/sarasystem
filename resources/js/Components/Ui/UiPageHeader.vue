@@ -36,10 +36,3 @@ defineProps({
         </div>
     </PanelCard>
 </template>
-
-<style scoped>
-.panel-page-header {
-    background-image: url('./page-header-pattern.svg');
-    background-position: center;
-}
-</style>

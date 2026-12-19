@@ -14,7 +14,7 @@ An organization's tenants can address different audiences, e.g. a girls' institu
 ## Decision
 - In the tenant editor’s «ظاهر» tab, select a named palette with a shade preview. Its accent is saved in `tenants.primary_color`. The empty choice uses the system defaults, and an existing custom value remains available to its tenant until replaced.
 - [TenantPalette](../../app/PublicSite/TenantPalette.php) maps preset accents to their standard shade scales. The public site and user panel receive the resolved tenant's accent, contrast and palette through `PublicSite::layoutProps()`.
-- [app.css](../../resources/css/app.css) applies the shade scale to public branding and surfaces. [profile.css](../../resources/css/profile.css) applies the same palette to panel accents, surfaces, navigation and Element Plus controls in both light and dark modes.
+- [app.css](../../resources/css/app.css) applies the shade scale to public branding and surfaces. [profile.css](../../resources/css/profile.css) applies the same palette to panel accents, surfaces, navigation and Element Plus controls in both light and dark modes. In dark mode, surfaces, lines and text are near-neutral with only a small tint of the palette; the palette's colour shows in accents, buttons and the active item, so warm palettes such as Amber don't turn the page brown.
 - `Tenant::primaryColorContrast()` chooses white or black for higher contrast on the tenant colour ([ADR 0094](0094-vue-design-system.md)).
 - Legacy custom accents use the existing public color mix.
 

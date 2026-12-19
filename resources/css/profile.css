@@ -161,27 +161,30 @@ html:has(.profile-panel[data-profile-theme="dark"]) {
     --color-brand-action-hover: color-mix(in oklab, var(--brand) 86%, var(--brand-hover-mix));
 }
 
+/* Dark surfaces stay near-neutral and take only a hint of the tenant's hue:
+   warm palettes (Amber, Pink) turn muddy brown or purple when the dark shades
+   carry more of it. The colour itself lives in accents, buttons and the active item. */
 .tenant-palette[data-profile-theme="dark"],
 .tenant-palette .profile-panel[data-profile-theme="dark"] {
-    --profile-nav-surface: color-mix(in oklab, var(--brand-shade-950) 65%, #090b10);
-    --profile-nav-ink: var(--brand-shade-50);
-    --profile-nav-muted: var(--brand-shade-200);
-    --profile-nav-line: color-mix(in oklab, var(--brand-shade-800) 35%, #252a34);
-    --profile-nav-fill: color-mix(in oklab, var(--brand-shade-900) 48%, #161b24);
+    --profile-nav-surface: color-mix(in oklab, var(--brand-shade-900) 9%, #101217);
+    --profile-nav-ink: color-mix(in oklab, var(--brand-shade-50) 30%, #eceef2);
+    --profile-nav-muted: color-mix(in oklab, var(--brand-shade-200) 30%, #a9afba);
+    --profile-nav-line: color-mix(in oklab, var(--brand-shade-700) 12%, #2a2e36);
+    --profile-nav-fill: color-mix(in oklab, var(--brand-shade-800) 9%, #1b1e25);
     --profile-nav-accent: var(--brand-shade-300);
 }
 
 .tenant-palette .profile-panel[data-profile-theme="dark"] {
-    --color-ui-canvas: color-mix(in oklab, var(--brand-shade-950) 55%, #090b10);
+    --color-ui-canvas: color-mix(in oklab, var(--brand-shade-900) 7%, #0c0e12);
     --color-ui-surface: var(--profile-nav-fill);
     --color-ui-ink: var(--profile-nav-ink);
     --color-ui-muted: var(--profile-nav-muted);
     --color-ui-line: var(--profile-nav-line);
-    --color-ui-field: var(--brand-shade-400);
-    --profile-control-fill: color-mix(in oklab, var(--brand-shade-800) 32%, var(--color-ui-surface));
-    --color-brand-50: color-mix(in oklab, var(--brand-shade-400) 17%, var(--color-ui-surface));
-    --color-brand-200: var(--brand-shade-800);
-    --color-brand-300: var(--brand-shade-600);
+    --color-ui-field: color-mix(in oklab, var(--brand-shade-400) 35%, #7d8491);
+    --profile-control-fill: color-mix(in oklab, var(--brand-shade-700) 10%, #23272f);
+    --color-brand-50: color-mix(in oklab, var(--brand-shade-400) 12%, var(--color-ui-surface));
+    --color-brand-200: color-mix(in oklab, var(--brand-shade-600) 28%, var(--color-ui-surface));
+    --color-brand-300: color-mix(in oklab, var(--brand-shade-500) 55%, var(--color-ui-surface));
     --color-brand-400: var(--brand-shade-400);
     --color-brand-500: var(--brand-shade-500);
     --color-brand-600: var(--brand-shade-300);
@@ -683,13 +686,9 @@ html:has(.profile-panel[data-profile-theme="dark"]) {
 
     background-color: transparent;
 
-    & .panel-page-header {
-        background-image: none;
-
-        & > .el-card__body {
-            min-height: 0;
-            padding: 1rem;
-        }
+    & .panel-page-header > .el-card__body {
+        min-height: 0;
+        padding: 1rem;
     }
 
     & .el-tabs__header {
