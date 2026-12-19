@@ -21,6 +21,11 @@ function route(name, params, absolute, config = typeof Ziggy !== 'undefined' ? Z
     return ziggyRoute(name, params, absolute, config);
 }
 
+// Script code calls the global `route` (from @routes), not the template's; both
+// must add the current branch, or actions on /profile/{branch}/… pages go to the
+// branchless URL and use the session's branch instead (ADR 0093).
+globalThis.route = route;
+
 createInertiaApp({
     title: (title) => (title ? `${title} - ${appName}` : appName),
     // "Welcome" is resources/js/Pages/Welcome.vue; "Exam::Attempts/Show" is a module page,
