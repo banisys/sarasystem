@@ -19,7 +19,7 @@ const colors = {
         <h2 class="mx-auto max-w-4xl text-center text-lg leading-snug font-extrabold wrap-break-word text-ui-ink sm:text-xl lg:text-2xl">
             {{ heading }}
         </h2>
-        <ul class="mt-12 grid gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
+        <ul class="mt-12 grid gap-x-6 gap-y-12 @md:grid-cols-2 @2xl:grid-cols-3">
             <li
                 v-for="(card, index) in cards"
                 :key="index"

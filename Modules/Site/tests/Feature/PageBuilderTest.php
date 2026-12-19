@@ -4,9 +4,12 @@ namespace Modules\Site\Tests\Feature;
 
 use App\Models\Tenant;
 use App\Models\User;
+use Filament\Actions\Testing\TestAction;
+use Filament\Forms\Components\Builder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Inertia\Testing\AssertableInertia;
 use Livewire\Livewire;
 use Modules\Site\Filament\Resources\SitePages\PageResource;
 use Modules\Site\Filament\Resources\SitePages\Pages\PageBuilder;
@@ -170,6 +173,83 @@ class PageBuilderTest extends TestCase
             ->assertHasErrors(['data.content']);
 
         $this->assertEquals($newContent, $destination->refresh()->content);
+    }
+
+    public function test_widgets_go_into_the_chosen_column_and_the_site_shows_the_columns(): void
+    {
+        Builder::fake();
+        $tenant = Tenant::factory()->create();
+        $tenant->makePrimary();
+        $this->actingInPanel(User::factory()->superAdmin()->create(), $tenant);
+        $page = Page::factory()->for($tenant)->create(['path' => '/columns', 'content' => [self::htmlWidget('اول')]]);
+
+        Livewire::test(PageBuilder::class, ['record' => $page->id])
+            ->assertSet('data.column_count', 1)
+            ->set('data.column_count', 2)
+            ->assertHasNoErrors()
+            ->callAction(
+                TestAction::make('add')->schemaComponent('second_column_content')->arguments(['block' => 'html']),
+                ['title' => 'دوم', 'html' => '<p>دوم</p>'],
+            )
+            ->assertHasNoActionErrors();
+
+        $page->refresh();
+        $this->assertSame(2, $page->column_count);
+        $this->assertSame(['اول'], array_column(array_column($page->content, 'data'), 'title'));
+        $this->assertSame(['دوم'], array_column(array_column($page->second_column_content, 'data'), 'title'));
+
+        $this->get('/columns')
+            ->assertOk()
+            ->assertInertia(fn (AssertableInertia $inertia) => $inertia
+                ->has('columns', 2)
+                ->where('columns.0.0.props.html', '<p>محتوا</p>')
+                ->where('columns.1.0.props.html', '<p>دوم</p>'));
+    }
+
+    public function test_narrowing_the_layout_moves_widgets_of_removed_columns_to_the_end_of_the_last_column(): void
+    {
+        $tenant = Tenant::factory()->create();
+        $this->actingInPanel(User::factory()->superAdmin()->create(), $tenant);
+        $page = Page::factory()->for($tenant)->create([
+            'column_count' => 3,
+            'content' => [self::htmlWidget('اول')],
+            'second_column_content' => [self::htmlWidget('دوم')],
+            'third_column_content' => [self::htmlWidget('سوم')],
+        ]);
+
+        Livewire::test(PageBuilder::class, ['record' => $page->id])
+            ->set('data.column_count', 2)
+            ->assertHasNoErrors()
+            ->assertSeeHtmlInOrder(['<bdi>دوم</bdi>', '<bdi>سوم</bdi>'])
+            ->set('data.column_count', 1)
+            ->assertHasNoErrors();
+
+        $page->refresh();
+        $this->assertSame(1, $page->column_count);
+        $this->assertSame(['اول', 'دوم', 'سوم'], array_column(array_column($page->content, 'data'), 'title'));
+        $this->assertSame([], $page->second_column_content);
+        $this->assertSame([], $page->third_column_content);
+    }
+
+    public function test_import_keeps_source_columns_and_puts_extra_ones_into_the_last_destination_column(): void
+    {
+        $tenant = Tenant::factory()->create();
+        $this->actingInPanel(User::factory()->superAdmin()->create(), $tenant);
+        $destination = Page::factory()->for($tenant)->create(['column_count' => 2, 'content' => [self::htmlWidget('مقصد')]]);
+        $source = Page::factory()->for($tenant)->create([
+            'column_count' => 3,
+            'content' => [self::htmlWidget('اول')],
+            'second_column_content' => [self::htmlWidget('دوم')],
+            'third_column_content' => [self::htmlWidget('سوم')],
+        ]);
+
+        Livewire::test(PageBuilder::class, ['record' => $destination->id])
+            ->callAction('importWidgets', ['source_url' => $source->url()])
+            ->assertHasNoActionErrors();
+
+        $destination->refresh();
+        $this->assertSame(['مقصد', 'اول'], array_column(array_column($destination->content, 'data'), 'title'));
+        $this->assertSame(['دوم', 'سوم'], array_column(array_column($destination->second_column_content, 'data'), 'title'));
     }
 
     /** @return array{type: string, data: array{title: string, is_visible: bool, html: string}} */

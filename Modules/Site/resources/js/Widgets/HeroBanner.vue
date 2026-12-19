@@ -47,7 +47,7 @@ onUnmounted(stopTimer);
 </script>
 
 <template>
-    <div class="grid items-center gap-8 md:grid-cols-2 lg:gap-12">
+    <div class="grid items-center gap-8 @3xl:grid-cols-2 lg:gap-12">
         <div class="min-w-0">
             <p v-if="eyebrow" class="mb-4 inline-flex rounded-full bg-brand-50 px-4 py-1.5 text-sm font-bold text-brand-700">
                 {{ eyebrow }}
@@ -78,7 +78,7 @@ onUnmounted(stopTimer);
             role="region"
             aria-label="اسلایدر بنر"
             class="relative min-w-0"
-            :class="sliderSide === 'right' ? 'rtl:md:order-first' : 'ltr:md:order-first'"
+            :class="sliderSide === 'right' ? 'rtl:@3xl:order-first' : 'ltr:@3xl:order-first'"
             @mouseenter="pointerInside = true"
             @mouseleave="pointerInside = false"
             @focusin="focusInside = true"

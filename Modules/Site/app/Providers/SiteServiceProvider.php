@@ -71,7 +71,7 @@ class SiteServiceProvider extends ModuleServiceProvider
                 ->where('tenant_id', $tenant->getKey())
                 ->where('path', Page::HOME_PATH)
                 ->get()
-                ->filter(fn (Page $page): bool => blank($page->content))
+                ->filter(fn (Page $page): bool => $page->allWidgets() === [])
                 // A query delete: the model itself refuses to delete a home page.
                 ->each(fn (Page $page) => Page::withoutTenantScope()->whereKey($page->getKey())->delete());
         });

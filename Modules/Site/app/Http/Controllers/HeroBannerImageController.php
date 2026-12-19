@@ -18,7 +18,7 @@ class HeroBannerImageController
             ->findOrFail($page);
 
         $path = HeroBannerWidget::imageDirectory($publishedPage).'/'.$filename;
-        $isVisibleSlide = collect($publishedPage->content)
+        $isVisibleSlide = collect($publishedPage->allWidgets())
             ->contains(fn (array $widget): bool => ($widget['type'] ?? null) === HeroBannerWidget::type()
                 && Widget::isVisible($widget['data'] ?? [])
                 && in_array($path, array_column($widget['data']['slides'] ?? [], 'image'), true));

@@ -104,11 +104,11 @@ class HeroBannerWidgetTest extends TestCase
         $imageUrl = route('site.hero-banner-image', [$page->id, 'banner.png']);
         $this->get('/introducing-us')->assertInertia(fn (AssertableInertia $props) => $props
             ->component('Site::Page')
-            ->where('widgets.0.component', 'HeroBanner')
-            ->where('widgets.0.props.heading', 'بنر سایت')
-            ->where('widgets.0.props.sliderSide', 'right')
-            ->has('widgets.0.props.slides', 1)
-            ->where('widgets.0.props.slides.0', ['image' => $imageUrl, 'alt' => 'بنر', 'href' => '/about-us']));
+            ->where('columns.0.0.component', 'HeroBanner')
+            ->where('columns.0.0.props.heading', 'بنر سایت')
+            ->where('columns.0.0.props.sliderSide', 'right')
+            ->has('columns.0.0.props.slides', 1)
+            ->where('columns.0.0.props.slides.0', ['image' => $imageUrl, 'alt' => 'بنر', 'href' => '/about-us']));
         $this->get($imageUrl)->assertOk()->assertHeader('Content-Type', 'image/png');
         $this->get(route('site.hero-banner-image', [$page->id, 'foreign.png']))->assertNotFound();
 

@@ -61,7 +61,7 @@ class HtmlWidgetTest extends TestCase
             ->assertOk()
             ->assertInertia(fn (AssertableInertia $page) => $page
                 ->component('Site::Page')
-                ->where('widgets', [
+                ->where('columns.0', [
                     ['component' => 'Html', 'title' => 'معرفی', 'paddingPercentage' => 7.5, 'paddingTopPercentage' => 0, 'paddingBottomPercentage' => 0, 'props' => ['html' => '<p>اول</p>']],
                     ['component' => 'Html', 'title' => null, 'paddingPercentage' => 0, 'paddingTopPercentage' => 0, 'paddingBottomPercentage' => 0, 'props' => ['html' => '<p>دوم</p>']],
                 ]));

@@ -52,8 +52,8 @@ class FaqWidgetTest extends TestCase
 
         $this->get('/faq')->assertInertia(fn (AssertableInertia $props) => $props
             ->component('Site::Page')
-            ->where('widgets.0.component', 'Faq')
-            ->where('widgets.0.paddingPercentage', 8)
-            ->where('widgets.0.props', ['heading' => 'پرسش‌های دوره‌ها', 'items' => $items]));
+            ->where('columns.0.0.component', 'Faq')
+            ->where('columns.0.0.paddingPercentage', 8)
+            ->where('columns.0.0.props', ['heading' => 'پرسش‌های دوره‌ها', 'items' => $items]));
     }
 }

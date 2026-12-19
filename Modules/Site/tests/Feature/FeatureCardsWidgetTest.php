@@ -76,7 +76,7 @@ class FeatureCardsWidgetTest extends TestCase
         $this->assertEquals($cards, $page->fresh()->content[0]['data']['cards']);
         $this->get('/about-us')->assertInertia(fn (AssertableInertia $props) => $props
             ->component('Site::Page')
-            ->where('widgets', [
+            ->where('columns.0', [
                 [
                     'component' => 'FeatureCards',
                     'title' => null,

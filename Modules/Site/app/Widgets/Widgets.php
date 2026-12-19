@@ -65,16 +65,17 @@ class Widgets
     }
 
     /**
-     * Stored content → what the public page renders. Hidden widgets and
+     * Stored content → what the public page renders: each column of the
+     * page's layout (ADR 0240), with its widgets in order. Hidden widgets and
      * unknown types (e.g. of a removed widget) are skipped.
      *
-     * @return list<array{component: string, title: string|null, paddingPercentage: float, paddingTopPercentage: float, paddingBottomPercentage: float, props: array<string, mixed>}>
+     * @return list<list<array{component: string, title: string|null, paddingPercentage: float, paddingTopPercentage: float, paddingBottomPercentage: float, props: array<string, mixed>}>>
      */
     public static function render(Page $page): array
     {
         $widgets = static::all();
 
-        return collect($page->content ?? [])
+        return array_map(fn (array $content): array => collect($content)
             ->filter(fn (array $item): bool => isset($widgets[$item['type'] ?? '']) && Widget::isVisible($item['data'] ?? []))
             ->map(function (array $item) use ($widgets, $page): array {
                 $data = $item['data'] ?? [];
@@ -89,6 +90,6 @@ class Widgets
                 ];
             })
             ->values()
-            ->all();
+            ->all(), $page->columnWidgets());
     }
 }

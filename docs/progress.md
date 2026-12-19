@@ -10,7 +10,7 @@ Defining scope of the redesign: which LMS features to keep, drop and add.
 ## In progress
 - Classes (`Class` module, [ADR 0022](decisions/0022-classes.md)): steps 1–5 done (ADR 0022–0026), plus guardians, absence SMS and homework (ADR 0027–0030).
 - School (`School` module, [ADR 0031](decisions/0031-school-structure.md)): stages, curricula and academic records with promotion are implemented. Admission does not set a grade yet. Possible grading extensions in Class include year-final scores (combining several periods, resits), rankings, and the activity notebook.
-- Page builder (`Site` module, ADR 0010/0011): pages and the widget framework done; widget types: HTML, Hero Banner, feature cards and FAQ. More widget types next.
+- Page builder (`Site` module, ADR 0010/0011): pages and the widget framework done, with one-, two- or three-column layouts (ADR 0240); widget types: HTML, Hero Banner, feature cards and FAQ. More widget types next.
 - Online class platforms ([ADR 0073](decisions/0073-online-class-platforms.md)): link, Adobe Connect and Skyroom (ADR 0076) done. A room per class or per session on Adobe Connect (ADR 0074); one reusable room per class on Skyroom. Next: try both API integrations on real servers; recordings and other drivers.
 
 ## Paused
@@ -25,6 +25,7 @@ Defining scope of the redesign: which LMS features to keep, drop and add.
 - Real SMS provider driver (choose provider: Kavenegar / Ghasedak / …; credentials from the user).
 
 ## Done
+- 2026-12-19 — The page builder «صفحه‌ساز» can make two- and three-column pages. «چیدمان صفحه» offers «یک ستونه» (default), «دو ستونه» and «سه ستونه». Each column has its own widgets, and narrowing the layout moves the widgets of removed columns to the end of the last column. On the site, columns sit side by side from tablet width and stack on phones. Feature cards and the hero banner now lay out by their own width (container queries), so they fit in a narrow column; the one-column look is unchanged. Import keeps the source's columns ([ADR 0240](decisions/0240-site-page-columns.md)). Checked switching the layout in the builder and the public page at desktop and mobile width. Site tests pass (70).
 - 2026-12-19 — Synced the upload storage for the HTTPS preview. Transferred the 10 missing files, verified checksums for all 30 local uploads and checked all 18 database file references. The public logo and four hero images returned matching bytes over HTTPS, and the course media service opened all four private lesson files. Kept a backup of the previous upload storage.
 - 2026-12-19 — Refreshed the HTTPS preview from a full local PostgreSQL snapshot. Verified 105 tables, 2,577 rows, and 85 sequences before switching the application. Rotated the preview administrator’s password on the server only and verified it was the sole data difference at cutover. The previous database and backup remain available for rollback. The health endpoint, homepage, and login page returned HTTP 200.
 - 2026-12-18 — Renamed the programs admin list from «برنامه‌های آموزشی» to «فراخوان‌های ثبت‌نام» (resource labels and the document-requirement owner label). The preregistration field labels and the public form still say «برنامه‌ی آموزشی».
