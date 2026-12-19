@@ -128,7 +128,7 @@ class SessionPageTest extends TestCase
         Livewire::test(ViewClassSession::class, ['record' => $session->id])
             ->assertDontSee('افراد جلسه')
             ->callAction(TestAction::make('impersonate')->schemaComponent('teacher_'.$teacher->id, 'infolist'))
-            ->assertRedirect(route('dashboard'));
+            ->assertRedirect(url('/profile'));
 
         $this->assertAuthenticatedAs($teacher);
         $this->assertSame($admin->id, session(Impersonation::SESSION_KEY));
@@ -193,7 +193,7 @@ class SessionPageTest extends TestCase
             ->mountAction($action)
             ->assertMountedActionModalSee('ورود با حساب '.$learner->name)
             ->callMountedAction()
-            ->assertRedirect(route('dashboard'));
+            ->assertRedirect(url('/profile'));
 
         $this->assertAuthenticatedAs($learner);
         $this->assertDatabaseMissing('class_attendances', ['session_id' => $session->id]);

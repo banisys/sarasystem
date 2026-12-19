@@ -227,7 +227,7 @@ class UsersTable
                 // The panel root picks a tenant the user can open; the
                 // current tenant may not be one of them.
                 $panel = Filament::getPanel('admin');
-                $livewire->redirect($target->canAccessPanel($panel) ? url($panel->getPath()) : route('dashboard'));
+                $livewire->redirect($target->canAccessPanel($panel) ? url($panel->getPath()) : route('profile.edit'));
             });
     }
 

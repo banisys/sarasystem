@@ -13,7 +13,7 @@ Support and testing need to see the system exactly as a given user sees it (thei
 ## Decision
 Own service, [Impersonation](../../app/Auth/Impersonation.php):
 - **Only super admins** may impersonate, and never another super admin or themselves, and not while already impersonating. Managers with `Update:User` may not: impersonation gives the actor every tenant the target belongs to, beyond the tenants the manager manages (compare ADR 0003).
-- The users list and the class members list share the row action «ورود با این کاربر». Session pages offer the same action beside teachers and substitutes in «مدرس‌ها» and beside attendees in «حضور و غیاب». Staff land on the panel root, which picks one of their tenants. Other users land on `/dashboard`.
+- The users list and the class members list share the row action «ورود با این کاربر». Session pages offer the same action beside teachers and substitutes in «مدرس‌ها» and beside attendees in «حضور و غیاب». Users with admin panel access land on the panel root, which picks one of their tenants. Users without admin panel access land on `/profile`.
 - The session stores the super admin's ID and the originating page. The «بازگشت به حساب خودم» bar (panel render hook and `AppLayout.vue`) posts to `/impersonation/leave`, which restores the super admin’s session and returns them to that page.
 - On each switch, the web-side tenant choice and the `RecentCodeLogin` mark are dropped (so the actor can't change the target's password without the current one), and the session's password hash is set for the new user so `auth.session` does not log them out.
 - Start and end are written to the application log.

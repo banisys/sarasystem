@@ -173,7 +173,7 @@ class ClassMembersTest extends TestCase
 
         Livewire::test(MembersRelationManager::class, ['ownerRecord' => $this->classroom, 'pageClass' => ClassMembersPage::class])
             ->callAction(TestAction::make('impersonate')->table($member))
-            ->assertRedirect(route('dashboard'));
+            ->assertRedirect(url('/profile'));
 
         $this->assertAuthenticatedAs($student);
         $this->post(route('impersonation.leave'))->assertRedirect($url);

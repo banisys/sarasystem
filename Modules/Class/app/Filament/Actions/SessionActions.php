@@ -402,7 +402,7 @@ class SessionActions
                 Impersonation::start(auth()->user(), $record, ClassSessionResource::detailsUrl($session));
 
                 $panel = Filament::getPanel('admin');
-                $livewire->redirect($record->canAccessPanel($panel) ? url($panel->getPath()) : route('dashboard'));
+                $livewire->redirect($record->canAccessPanel($panel) ? url($panel->getPath()) : route('profile.edit'));
             });
     }
 

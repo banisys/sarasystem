@@ -48,7 +48,7 @@ class ImpersonationTest extends TestCase
 
         Livewire::test(ListUsers::class)
             ->callAction(TestAction::make('impersonate')->table($this->teacher))
-            ->assertRedirect(route('dashboard'));
+            ->assertRedirect(url('/profile'));
 
         $this->assertAuthenticatedAs($this->teacher);
         $this->assertSame($this->admin->getKey(), session(Impersonation::SESSION_KEY));
@@ -79,7 +79,7 @@ class ImpersonationTest extends TestCase
         Livewire::withQueryParams(['filters' => $filters])
             ->test(ListUsers::class)
             ->callAction(TestAction::make('impersonate')->table($this->teacher))
-            ->assertRedirect(route('dashboard'));
+            ->assertRedirect(url('/profile'));
 
         $this->assertAuthenticatedAs($this->teacher);
         $this->assertSame(UserResource::getUrl('index', ['filters' => $filters], tenant: $primary), session(Impersonation::RETURN_URL_SESSION_KEY));
