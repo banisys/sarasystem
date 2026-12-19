@@ -8,6 +8,7 @@ body:has(.profile-panel[data-profile-theme="dark"]:not([data-admin-exam-frame]))
 }
 
 .profile-panel {
+    --radius-ui: 0.625rem;
     --color-ui-surface: oklch(99.5% 0.002 165);
     --color-ui-ink: #101c17;
     --color-ui-muted: #4f625a;
@@ -54,7 +55,7 @@ body:has(.profile-panel[data-profile-theme="dark"]:not([data-admin-exam-frame]))
     --el-border-color-lighter: var(--color-ui-line);
     --el-fill-color-light: var(--profile-control-fill);
     --el-text-color-placeholder: var(--color-ui-muted);
-    --el-border-radius-base: 0.5rem;
+    --el-border-radius-base: 0.375rem;
 }
 
 /* The document scrollbar needs the same scheme on panel pages. */
@@ -782,13 +783,13 @@ html:has(.profile-panel[data-profile-theme="dark"]) {
 
 .profile-panel:not([data-admin-exam-frame]) .el-button.panel-nav-button {
     border-inline-start-width: 0;
-    border-radius: 0.75rem;
+    border-radius: 0.5rem;
 }
 
 .profile-panel:not([data-admin-exam-frame]) .el-button.panel-nav-button > span > svg:first-child {
     box-sizing: content-box;
     padding: 0.375rem;
-    border-radius: 0.625rem;
+    border-radius: 0.5rem;
     background-color: color-mix(in oklab, var(--panel-nav-icon, var(--panel-accent)) 14%, transparent);
     color: var(--panel-nav-icon, var(--panel-accent));
 }
