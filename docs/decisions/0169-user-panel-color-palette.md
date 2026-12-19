@@ -22,7 +22,7 @@ Use the [Signal user form](https://signal-devops.dashboardpack.com/users/new) as
 
 ### Lively surfaces (2026-12-19)
 
-The panel is used mostly by students, so flat near-white surfaces were too plain. Outside the embedded admin exam frame, shared components now carry colour from the active palette (the branch's palette or the default green) and a second hue rotated 80° from it: a soft glow behind the page, a tinted page header with a gradient icon, soft coloured card shadows with a hover lift on card links, a tinted account box and table header, a gradient for the active menu item, and a fixed set of six icon colours that repeat down the menu. Text keeps the plain ink colours, so contrast does not depend on the palette. Browsers without relative colour syntax use the palette's lighter shade as the second hue.
+The panel is used mostly by students, so flat near-white surfaces were too plain. Outside the embedded admin exam frame, shared components now carry colour from the active palette (the branch's palette or the default green) and a second hue rotated 80° from it: a soft glow behind the page, a plain page header with a gradient icon (a tinted header background was tried and dropped as too much), soft coloured card shadows with a hover lift on card links, a tinted account box and table header, a gradient for the active menu item, and a fixed set of six icon colours that repeat down the menu. Text keeps the plain ink colours, so contrast does not depend on the palette. Browsers without relative colour syntax use the palette's lighter shade as the second hue.
 
 ## Consequences
 

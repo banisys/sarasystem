@@ -269,6 +269,11 @@ html:has(.profile-panel[data-profile-theme="dark"]) {
     margin-inline: 0;
 }
 
+.profile-panel .el-switch {
+    --el-switch-on-color: var(--color-brand-600);
+    --el-switch-off-color: color-mix(in oklab, var(--color-ui-field) 60%, var(--color-ui-surface));
+}
+
 .profile-panel .el-table {
     --el-table-header-bg-color: var(--profile-control-fill);
 }
@@ -726,17 +731,6 @@ html:has(.profile-panel[data-profile-theme="dark"]) {
     .profile-panel:not([data-admin-exam-frame]) a:where(:hover) > .panel-card-link {
         translate: 0 -2px;
     }
-}
-
-.profile-panel:not([data-admin-exam-frame]) .panel-page-header {
-    --panel-card-border: color-mix(in oklab, var(--panel-accent) 22%, var(--color-ui-line));
-    --panel-card-overflow: hidden;
-    position: relative;
-    isolation: isolate;
-    background-image:
-        radial-gradient(22rem 14rem at 100% 0, color-mix(in oklab, var(--panel-accent) 26%, transparent), transparent 70%),
-        radial-gradient(20rem 12rem at 0 100%, color-mix(in oklab, var(--panel-accent-2) 24%, transparent), transparent 70%),
-        linear-gradient(115deg, color-mix(in oklab, var(--panel-accent) 13%, var(--color-ui-surface)), color-mix(in oklab, var(--panel-accent-2) 11%, var(--color-ui-surface)));
 }
 
 .profile-panel:not([data-admin-exam-frame]) .panel-page-header-icon,
