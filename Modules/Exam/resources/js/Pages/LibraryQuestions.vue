@@ -216,14 +216,14 @@ function removeOption(index) {
             </nav>
 
             <PanelDialog v-model="questionEditorOpen" :title="editingQuestion ? 'ویرایش سؤال' : 'افزودن سؤال'"
-                width="min(44rem, calc(100% - 2rem))" :busy="question.processing" @opened="questionBody?.focus()">
-                <ElForm id="question-form" class="grid gap-6" novalidate @submit.prevent="saveQuestion">
-                    <p v-if="selectedBank && !editingQuestion" class="flex min-w-0 items-center gap-2 text-sm text-ui-muted">
+                class="question-editor-dialog" width="min(46rem, calc(100% - 2rem))" :busy="question.processing" @opened="questionBody?.focus()">
+                <ElForm id="question-form" class="grid gap-8" novalidate @submit.prevent="saveQuestion">
+                    <p v-if="selectedBank && !editingQuestion" class="flex min-w-0 items-center gap-2 text-ui-muted">
                         <PanelIcon name="book" class="size-4 shrink-0" />
                         <span class="min-w-0 wrap-break-word">بانک مقصد: <bdi class="font-semibold text-ui-ink">{{ selectedBank.title }}</bdi></span>
                     </p>
 
-                    <div class="grid gap-4 sm:grid-cols-[minmax(0,1fr)_9rem]">
+                    <div class="grid gap-5 sm:grid-cols-[minmax(0,1fr)_10rem]">
                         <PanelFormField label="نوع سؤال">
                             <ElSelect v-model="question.type" aria-label="نوع سؤال" append-to="#profile-overlays">
                                 <ElOption v-for="(label, value) in types" :key="value" :value="value" :label="label" />
@@ -239,19 +239,19 @@ function removeOption(index) {
                             :autosize="{ minRows: 4, maxRows: 10 }" placeholder="صورت سؤال را بنویسید…" />
                     </PanelFormField>
 
-                    <fieldset v-if="question.type === 'choice'" class="grid gap-3">
-                        <legend class="mb-1 text-sm font-semibold">گزینه‌ها</legend>
-                        <p class="-mt-2 text-sm text-ui-muted">گزینهٔ درست را با دایرهٔ کنار آن مشخص کنید.</p>
+                    <fieldset v-if="question.type === 'choice'" class="grid gap-4">
+                        <legend class="mb-1 font-semibold">گزینه‌ها</legend>
+                        <p class="text-sm text-ui-muted">گزینهٔ درست را با دایرهٔ کنار آن مشخص کنید.</p>
                         <ElRadioGroup v-model="correctIndex" aria-label="پاسخ درست" class="panel-option-stack">
                             <div v-for="(option, index) in question.options" :key="index"
-                                class="flex w-full items-center gap-2 rounded-ui border p-1.5 ps-3 transition-colors"
+                                class="flex w-full items-center gap-2 rounded-ui border p-2 ps-3 transition-colors sm:gap-3 sm:p-2.5 sm:ps-4"
                                 :class="correctIndex === index ? 'border-brand-600 bg-brand-50' : 'border-transparent bg-ui-canvas'">
                                 <ElRadio :value="index" :aria-label="`گزینهٔ درست ${index + 1}`" class="me-0!" />
-                                <span class="grid size-7 shrink-0 place-items-center rounded-full text-xs font-bold"
+                                <span class="hidden size-8 shrink-0 place-items-center rounded-full text-sm font-bold sm:grid"
                                     :class="correctIndex === index ? 'bg-brand-600 text-brand-contrast' : 'bg-ui-surface text-ui-muted'"
                                     aria-hidden="true">{{ (index + 1).toLocaleString('fa-IR') }}</span>
-                                <ElInput v-model="option.text" :aria-label="`متن گزینهٔ ${index + 1}`" :placeholder="`گزینهٔ ${(index + 1).toLocaleString('fa-IR')}`" />
-                                <span v-if="correctIndex === index" class="hidden shrink-0 text-xs font-semibold text-brand-700 sm:inline">پاسخ درست</span>
+                                <ElInput v-model="option.text" class="min-w-0 flex-1" :aria-label="`متن گزینهٔ ${index + 1}`" :placeholder="`گزینهٔ ${(index + 1).toLocaleString('fa-IR')}`" />
+                                <span v-if="correctIndex === index" class="hidden shrink-0 text-sm font-semibold text-brand-700 sm:inline">پاسخ درست</span>
                                 <PanelButton v-if="question.options.length > 2" variant="ghost" class="shrink-0 px-2!"
                                     :aria-label="`حذف گزینهٔ ${index + 1}`" :title="`حذف گزینهٔ ${index + 1}`" @click="removeOption(index)">
                                     <PanelIcon name="close" class="size-4" />
@@ -264,13 +264,13 @@ function removeOption(index) {
                             افزودن گزینه
                         </PanelButton>
                     </fieldset>
-                    <fieldset v-else-if="question.type === 'fill_in_the_blank'" class="grid gap-3">
-                        <legend class="mb-1 text-sm font-semibold">پاسخ‌های پذیرفتنی</legend>
-                        <p class="-mt-2 text-sm text-ui-muted">
+                    <fieldset v-else-if="question.type === 'fill_in_the_blank'" class="grid gap-4">
+                        <legend class="mb-1 font-semibold">پاسخ‌های پذیرفتنی</legend>
+                        <p class="text-sm text-ui-muted">
                             جای پاسخ را در متن سؤال با سه زیرخط <bdi dir="ltr" class="rounded bg-ui-canvas px-1.5 font-mono text-ui-ink">___</bdi> مشخص کنید.
                         </p>
-                        <div v-for="(_, index) in question.accepted_answers" :key="index" class="flex items-center gap-2">
-                            <ElInput v-model="question.accepted_answers[index]" :aria-label="`پاسخ پذیرفتنی ${index + 1}`" :placeholder="`پاسخ ${(index + 1).toLocaleString('fa-IR')}`" />
+                        <div v-for="(_, index) in question.accepted_answers" :key="index" class="flex items-center gap-3">
+                            <ElInput v-model="question.accepted_answers[index]" class="min-w-0 flex-1" :aria-label="`پاسخ پذیرفتنی ${index + 1}`" :placeholder="`پاسخ ${(index + 1).toLocaleString('fa-IR')}`" />
                             <PanelButton v-if="question.accepted_answers.length > 1" variant="ghost" class="shrink-0 px-2!"
                                 :aria-label="`حذف پاسخ ${index + 1}`" :title="`حذف پاسخ ${index + 1}`" @click="question.accepted_answers.splice(index, 1)">
                                 <PanelIcon name="close" class="size-4" />
@@ -285,10 +285,10 @@ function removeOption(index) {
                         <ElInput id="question-model-answer" type="textarea" v-model="question.model_answer" :autosize="{ minRows: 2, maxRows: 8 }" />
                     </PanelFormField>
 
-                    <fieldset v-if="availableBanks.length" class="grid gap-2">
-                        <legend class="mb-1 text-sm font-semibold">{{ selectedBank && !editingQuestion ? 'افزودن به بانک‌های دیگر من' : 'بانک‌های من' }}</legend>
+                    <fieldset v-if="availableBanks.length" class="grid gap-3">
+                        <legend class="mb-1 font-semibold">{{ selectedBank && !editingQuestion ? 'افزودن به بانک‌های دیگر من' : 'بانک‌های من' }}</legend>
                         <ElCheckboxGroup v-model="question.bank_ids" :aria-label="selectedBank && !editingQuestion ? 'بانک‌های دیگر من' : 'بانک‌های من'"
-                            class="panel-option-stack max-h-40 overflow-y-auto rounded-ui border border-ui-line p-3">
+                            class="panel-option-stack max-h-44 overflow-y-auto rounded-ui border border-ui-line px-4 py-3">
                             <ElCheckbox v-for="record in availableBanks" :key="record.id" :value="record.id" class="panel-wrap-option">
                                 {{ record.title }}
                             </ElCheckbox>
@@ -296,17 +296,17 @@ function removeOption(index) {
                     </fieldset>
 
                     <div class="grid divide-y divide-ui-line rounded-ui border border-ui-line">
-                        <label class="flex cursor-pointer items-center justify-between gap-4 px-4 py-3">
-                            <span class="grid gap-0.5">
-                                <span class="text-sm font-semibold">فعال برای ساخت آزمون</span>
-                                <span class="text-xs text-ui-muted">فقط سؤال‌های فعال در ساخت آزمون به کار می‌روند.</span>
+                        <label class="flex cursor-pointer items-center justify-between gap-6 px-5 py-4">
+                            <span class="grid gap-1">
+                                <span class="font-semibold">فعال برای ساخت آزمون</span>
+                                <span class="text-sm text-ui-muted">فقط سؤال‌های فعال در ساخت آزمون به کار می‌روند.</span>
                             </span>
                             <ElSwitch v-model="question.is_active" />
                         </label>
-                        <label class="flex cursor-pointer items-center justify-between gap-4 px-4 py-3">
-                            <span class="grid gap-0.5">
-                                <span class="text-sm font-semibold">عمومی در این شعبه</span>
-                                <span class="text-xs text-ui-muted">کاربران دیگر این شعبه که به بانک سؤال دسترسی دارند هم آن را می‌بینند و می‌توانند به بانک خود اضافه کنند.</span>
+                        <label class="flex cursor-pointer items-center justify-between gap-6 px-5 py-4">
+                            <span class="grid gap-1">
+                                <span class="font-semibold">عمومی در این شعبه</span>
+                                <span class="text-sm text-ui-muted">کاربران دیگر این شعبه که به بانک سؤال دسترسی دارند هم آن را می‌بینند و می‌توانند به بانک خود اضافه کنند.</span>
                             </span>
                             <ElSwitch v-model="question.is_shared" />
                         </label>
@@ -317,9 +317,9 @@ function removeOption(index) {
                     </PanelNotice>
                 </ElForm>
                 <template #footer>
-                    <div class="flex flex-wrap items-center justify-end gap-2">
-                        <PanelButton variant="outline" :disabled="question.processing" @click="questionEditorOpen = false">انصراف</PanelButton>
-                        <PanelButton type="submit" form="question-form" :loading="question.processing">
+                    <div class="flex flex-wrap items-center justify-end gap-3">
+                        <PanelButton variant="outline" size="large" :disabled="question.processing" @click="questionEditorOpen = false">انصراف</PanelButton>
+                        <PanelButton type="submit" form="question-form" size="large" :loading="question.processing">
                             <PanelIcon name="check" class="size-4" />
                             ذخیرهٔ سؤال
                         </PanelButton>

@@ -320,6 +320,30 @@ html:has(.profile-panel[data-profile-theme="dark"]) {
     --el-dialog-bg-color: var(--el-bg-color-overlay, white);
 }
 
+.profile-panel .question-editor-dialog {
+    --el-dialog-padding-primary: 1.5rem;
+    --el-dialog-title-font-size: 1.25rem;
+    --el-font-size-base: 1rem;
+    --el-input-height: 2.75rem;
+    font-size: 1rem;
+}
+
+.profile-panel .question-editor-dialog .el-dialog__header {
+    padding-bottom: 1.25rem;
+    font-weight: 700;
+}
+
+.profile-panel .question-editor-dialog .el-dialog__footer {
+    padding-top: 1.5rem;
+}
+
+.profile-panel .question-editor-dialog .panel-form-field > .el-form-item__label {
+    margin-bottom: 0.5rem;
+    color: var(--color-ui-ink);
+    font-size: 1rem;
+    font-weight: 600;
+}
+
 .profile-panel .el-dialog__body {
     min-height: 0;
     overflow-y: auto;
