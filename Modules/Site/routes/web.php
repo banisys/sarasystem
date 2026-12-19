@@ -1,11 +1,11 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
-use Modules\Site\Http\Controllers\HeroBannerImageController;
-use Modules\Site\Widgets\HeroBannerWidget;
+use Modules\Site\Http\Controllers\PageImageController;
+use Modules\Site\Widgets\Widget;
 
 Route::middleware('web')
-    ->get('/_site-media/{page}/hero/{filename}', HeroBannerImageController::class)
+    ->get('/_site-media/{page}/images/{filename}', PageImageController::class)
     ->whereNumber('page')
-    ->where('filename', HeroBannerWidget::IMAGE_NAME)
-    ->name('site.hero-banner-image');
+    ->where('filename', Widget::IMAGE_NAME)
+    ->name('site.page-image');

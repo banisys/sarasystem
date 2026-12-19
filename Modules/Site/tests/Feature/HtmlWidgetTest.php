@@ -61,7 +61,7 @@ class HtmlWidgetTest extends TestCase
             ->assertOk()
             ->assertInertia(fn (AssertableInertia $page) => $page
                 ->component('Site::Page')
-                ->where('columns.0', [
+                ->where('columns.main', [
                     ['component' => 'Html', 'title' => 'معرفی', 'paddingPercentage' => 7.5, 'paddingTopPercentage' => 0, 'paddingBottomPercentage' => 0, 'props' => ['html' => '<p>اول</p>']],
                     ['component' => 'Html', 'title' => null, 'paddingPercentage' => 0, 'paddingTopPercentage' => 0, 'paddingBottomPercentage' => 0, 'props' => ['html' => '<p>دوم</p>']],
                 ]));
@@ -82,7 +82,7 @@ class HtmlWidgetTest extends TestCase
         $this->get(PageResource::getUrl('builder', ['record' => $page], tenant: $tenant))
             ->assertOk()
             ->assertSee('افزودن ویجت')
-            ->assertDontSee('ذخیره تغییرات')
+            ->assertSee('ذخیره تغییرات')
             // Widget headers only, edited in a modal: no bodies, nothing to expand.
             ->assertSee('[&_.fi-fo-builder-item-content]:hidden', false);
         $this->get(PageResource::getUrl('edit', ['record' => $page], tenant: $tenant))
@@ -98,6 +98,9 @@ class HtmlWidgetTest extends TestCase
                 ['title' => 'خوش‌آمد', 'show_title' => true, 'is_visible' => true, 'padding_percentage' => '4.5', 'html' => '<p onclick="x()">خوش آمدید</p>'],
             )
             ->assertHasNoActionErrors()
+            // Nothing is stored until «ذخیره تغییرات».
+            ->tap(fn () => $this->assertSame([], $page->fresh()->content ?? []))
+            ->call('save')
             ->assertHasNoFormErrors();
 
         $this->assertEquals([['type' => 'html', 'data' => [
@@ -155,6 +158,7 @@ class HtmlWidgetTest extends TestCase
         // The browser only gets the re-rendered builder back (Filament
         // partials); it must show the new state at once, before saving.
         $this->assertStringContainsString('— مخفی', implode('', $builder->effects['partials'] ?? []));
+        $builder->call('save')->assertHasNoFormErrors();
 
         $this->assertFalse($page->fresh()->content[0]['data']['is_visible']);
     }
@@ -179,7 +183,9 @@ class HtmlWidgetTest extends TestCase
             ->callAction(TestAction::make('edit')->schemaComponent('content')->arguments(['item' => '0']), [
                 'html' => '<p>ویرایش</p>',
             ])
-            ->assertHasNoActionErrors();
+            ->assertHasNoActionErrors()
+            ->call('save')
+            ->assertHasNoFormErrors();
 
         $this->assertEquals([
             ['title' => 'HTML', 'show_title' => false, 'is_visible' => true, 'padding_percentage' => 0, 'padding_top_percentage' => 0, 'padding_bottom_percentage' => 0, 'html' => '<p>ویرایش</p>'],
@@ -187,7 +193,7 @@ class HtmlWidgetTest extends TestCase
         ], array_column($page->fresh()->content, 'data'));
     }
 
-    public function test_reorder_and_confirmed_delete_are_saved_and_a_stale_builder_cannot_overwrite_them(): void
+    public function test_reorder_and_confirmed_delete_are_saved_on_request_and_a_stale_builder_cannot_overwrite_them(): void
     {
         $tenant = Tenant::factory()->create();
         $this->actingInPanel(User::factory()->superAdmin()->create(), $tenant);
@@ -202,16 +208,23 @@ class HtmlWidgetTest extends TestCase
         $builder->callAction(TestAction::make('reorder')->schemaComponent('content')->arguments(['items' => [$second, $first]]))
             ->assertHasNoActionErrors();
 
+        $this->assertSame(['اول', 'دوم'], array_column(array_column($page->fresh()->content, 'data'), 'title'));
+        $builder->call('save')->assertHasNoFormErrors();
+
         $this->assertSame(['دوم', 'اول'], array_column(array_column($page->fresh()->content, 'data'), 'title'));
 
         $builder->mountAction(TestAction::make('delete')->schemaComponent('content')->arguments(['item' => $first]))
             ->assertActionMounted(TestAction::make('delete')->schemaComponent('content'))
             ->callMountedAction()
-            ->assertHasNoActionErrors();
+            ->assertHasNoActionErrors()
+            ->call('save')
+            ->assertHasNoFormErrors();
 
         $staleBuilder->callAction(TestAction::make('edit')->schemaComponent('content')->arguments([
             'item' => array_key_first($staleBuilder->get('data.content')),
         ]), ['title' => 'ویرایش هم‌زمان'])
+            ->assertHasNoActionErrors()
+            ->call('save')
             ->assertHasErrors(['data.content']);
 
         $this->assertSame(['دوم'], array_column(array_column($page->fresh()->content, 'data'), 'title'));

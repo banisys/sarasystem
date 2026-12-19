@@ -14,7 +14,7 @@ Editors want to reuse a page’s widgets by pasting its URL in the destination p
 
 ## Decision
 
-- «درون‌ریزی ویجت‌ها» appends the saved widgets in source order and preserves their settings and visibility. Import uses the builder’s existing version check and saves immediately.
+- «درون‌ریزی ویجت‌ها» appends the saved widgets in source order and preserves their settings and visibility. Import adds the widgets to the form; «ذخیره تغییرات» stores them with the builder’s version check ([ADR 0241](0241-page-builder-explicit-save.md)).
 - Accept a public page URL or a page edit or builder URL from this installation. Resolve the record locally. The editor needs access to the source tenant’s admin panel and `View:Page` or `Update:Page` there, and `Update:Page` in the destination. Those permissions also govern imports from unpublished sources.
 - Copy Hero Banner images into the destination page’s private directory and rewrite their paths so they can be served independently. Failed imports discard any files copied during that attempt.
 

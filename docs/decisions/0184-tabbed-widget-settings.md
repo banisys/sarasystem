@@ -1,7 +1,7 @@
 # 0184 — Tabbed widget settings and immediate saves
 
 - **Date:** 2026-12-04
-- **Status:** accepted
+- **Status:** accepted; immediate saves superseded by [0241](0241-page-builder-explicit-save.md)
 
 ## Context
 

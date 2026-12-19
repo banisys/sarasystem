@@ -18,16 +18,6 @@ class FeatureCardsWidget extends Widget
         'brand' => 'رنگ سایت',
     ];
 
-    private const array ICONS = [
-        'academic' => 'کلاه دانش‌آموختگی',
-        'pin' => 'نشان مکان',
-        'document' => 'سند',
-        'book' => 'کتاب',
-        'users' => 'افراد',
-        'calendar' => 'تقویم',
-        'check' => 'علامت تأیید',
-    ];
-
     public static function type(): string
     {
         return 'feature-cards';
@@ -58,7 +48,7 @@ class FeatureCardsWidget extends Widget
                     TextInput::make('title')->label('عنوان کارت')->required()->maxLength(120)->columnSpanFull(),
                     Textarea::make('description')->label('توضیحات کارت')->rows(2)->maxLength(500)->columnSpanFull(),
                     self::linkField()->columnSpanFull(),
-                    Select::make('icon')->label('آیکن کارت')->options(self::ICONS)->required()->default('book'),
+                    Select::make('icon')->label('آیکن کارت')->options(self::ICON_OPTIONS)->required()->default('book'),
                     Select::make('color')->label('رنگ کارت')->options(self::COLORS)->required()->default('teal'),
                 ])
                 ->columns(2)
@@ -84,7 +74,7 @@ class FeatureCardsWidget extends Widget
                     'title' => $card['title'],
                     'description' => $card['description'] ?? '',
                     'href' => self::safeHref($card['href'] ?? null),
-                    'icon' => isset(self::ICONS[$card['icon'] ?? '']) ? $card['icon'] : 'book',
+                    'icon' => isset(self::ICON_OPTIONS[$card['icon'] ?? '']) ? $card['icon'] : 'book',
                     'color' => isset(self::COLORS[$card['color'] ?? '']) ? $card['color'] : 'teal',
                 ])
                 ->values()

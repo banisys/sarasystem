@@ -4,6 +4,7 @@ namespace Modules\Site\Widgets;
 
 use Closure;
 use Filament\Forms\Components\Builder\Block;
+use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Component;
@@ -22,6 +23,26 @@ use Modules\Site\Models\Page;
  */
 abstract class Widget
 {
+    /** File names of uploaded widget images, as stored and as served. */
+    public const IMAGE_NAME = '[a-zA-Z0-9_-]+\.(?:jpg|jpeg|png|webp|gif|avif)';
+
+    /** Icons a widget can pick, by PanelIcon name. */
+    protected const array ICON_OPTIONS = [
+        'academic' => 'کلاه دانش‌آموختگی',
+        'pin' => 'نشان مکان',
+        'document' => 'سند',
+        'book' => 'کتاب',
+        'users' => 'افراد',
+        'calendar' => 'تقویم',
+        'check' => 'علامت تأیید',
+        'video' => 'ویدئو',
+        'building' => 'ساختمان',
+        'clipboard' => 'یادداشت',
+        'user' => 'شخص',
+        'home' => 'خانه',
+        'paperclip' => 'پیوست',
+    ];
+
     private const int MAX_PADDING_PERCENTAGE = 25;
 
     private const int LEGACY_REFERENCE_WIDTH = 1440;
@@ -170,6 +191,78 @@ abstract class Widget
             'type' => static::label(),
             'isVisible' => static::isVisible($data),
         ])->render());
+    }
+
+    /**
+     * Stored paths of the images the widget's data refers to; the public
+     * image route serves only these, for visible widgets of shown columns.
+     *
+     * @param  array<string, mixed>  $data
+     * @return list<string>
+     */
+    public static function imagePaths(array $data): array
+    {
+        return [];
+    }
+
+    /**
+     * The data with each image path replaced by $map($path), for copying a
+     * widget to another page.
+     *
+     * @param  array<string, mixed>  $data
+     * @param  Closure(string): string  $map
+     * @return array<string, mixed>
+     */
+    public static function mapImagePaths(array $data, Closure $map): array
+    {
+        return $data;
+    }
+
+    /**
+     * Where a page's widget images are stored. The name predates other
+     * widgets with images; stored paths depend on it.
+     */
+    public static function imageDirectory(Page $page): string
+    {
+        return 'site/hero-banners/'.$page->getKey();
+    }
+
+    /**
+     * The file name of an image path, if it is in the page's image directory.
+     */
+    public static function imageName(string $path, Page $page): ?string
+    {
+        $filename = basename($path);
+
+        return $path === self::imageDirectory($page).'/'.$filename && preg_match('~\A'.self::IMAGE_NAME.'\z~', $filename)
+            ? $filename
+            : null;
+    }
+
+    /**
+     * The public URL of a stored image of the page, or null if the path is
+     * not one of its images.
+     */
+    protected static function imageUrl(?string $path, Page $page): ?string
+    {
+        $filename = self::imageName((string) $path, $page);
+
+        return $filename === null ? null : route('site.page-image', ['page' => $page->getKey(), 'filename' => $filename]);
+    }
+
+    /**
+     * An image upload kept privately in the page's image directory.
+     */
+    protected static function imageUpload(string $name): FileUpload
+    {
+        return FileUpload::make($name)
+            ->image()
+            ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/avif'])
+            ->disk('local')
+            ->directory(fn (Page $record): string => self::imageDirectory($record))
+            ->visibility('private')
+            ->preventFilePathTampering(allowFilePathUsing: fn (string $file, Page $record): bool => self::imageName($file, $record) !== null)
+            ->maxSize(12288);
     }
 
     protected static function safeHref(?string $href): ?string

@@ -5,15 +5,25 @@ import PublicLayout from '@/Layouts/PublicLayout.vue';
 
 const props = defineProps({
     page: { type: Object, required: true },
-    // The layout's columns (1 to 3), each with its visible widgets in order,
-    // from Modules\Site\Widgets\Widgets::render().
-    columns: { type: Array, required: true },
+    // { main, rightSidebar, leftSidebar }: each column's visible widgets in
+    // order, a switched-off sidebar null (Modules\Site\Widgets\Widgets::render()).
+    columns: { type: Object, required: true },
 });
 
-const startsWithHero = computed(() => props.columns.length === 1 && props.columns[0][0]?.component === 'HeroBanner');
+const hasSidebar = computed(() => props.columns.rightSidebar !== null || props.columns.leftSidebar !== null);
 
-// Columns sit side by side from the md breakpoint and stack on phones.
-const gridClass = computed(() => ({ 2: 'md:grid-cols-2', 3: 'md:grid-cols-3' })[props.columns.length] ?? '');
+const startsWithHero = computed(() => !hasSidebar.value && props.columns.main[0]?.component === 'HeroBanner');
+
+// Side by side from the lg breakpoint (RTL: right sidebar, main, left
+// sidebar); a sidebar takes a quarter, the main column the rest, so a
+// switched-off sidebar leaves no gap. Stacked below lg, main column first.
+const columnList = computed(() =>
+    [
+        { key: 'rightSidebar', widgets: props.columns.rightSidebar, class: 'order-2 lg:order-none lg:w-1/4 lg:shrink-0' },
+        { key: 'main', widgets: props.columns.main, class: 'order-1 lg:order-none lg:flex-1' },
+        { key: 'leftSidebar', widgets: props.columns.leftSidebar, class: 'order-3 lg:order-none lg:w-1/4 lg:shrink-0' },
+    ].filter((column) => column.widgets !== null),
+);
 
 // Widget components by name (Widgets/Html.vue → "Html").
 const components = Object.fromEntries(
@@ -31,11 +41,11 @@ const components = Object.fromEntries(
         <article>
             <h1 :class="startsWithHero ? 'sr-only' : 'px-[5%] pt-8 text-3xl font-extrabold wrap-break-word text-ui-ink sm:px-[15%] sm:text-4xl'">{{ page.title }}</h1>
 
-            <div :class="['grid grid-cols-1 items-start', gridClass, { 'gap-x-6': columns.length > 1 }]">
-                <div v-for="(widgets, columnIndex) in columns" :key="columnIndex" class="min-w-0">
+            <div class="flex flex-col items-start lg:flex-row lg:gap-x-6">
+                <div v-for="column in columnList" :key="column.key" :class="['w-full min-w-0', column.class]">
                     <!-- A container: widgets lay out by their own width, which a column narrows. -->
                     <section
-                        v-for="(widget, index) in widgets"
+                        v-for="(widget, index) in column.widgets"
                         :key="index"
                         class="@container"
                         :style="{

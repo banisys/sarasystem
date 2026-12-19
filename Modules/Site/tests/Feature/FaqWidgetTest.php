@@ -48,12 +48,14 @@ class FaqWidgetTest extends TestCase
             ->assertHasActionErrors(['items.0.answer' => 'required'])
             ->fillForm(['items' => $items, 'padding_percentage' => '8'])
             ->callMountedAction()
-            ->assertHasNoActionErrors();
+            ->assertHasNoActionErrors()
+            ->call('save')
+            ->assertHasNoFormErrors();
 
         $this->get('/faq')->assertInertia(fn (AssertableInertia $props) => $props
             ->component('Site::Page')
-            ->where('columns.0.0.component', 'Faq')
-            ->where('columns.0.0.paddingPercentage', 8)
-            ->where('columns.0.0.props', ['heading' => 'پرسش‌های دوره‌ها', 'items' => $items]));
+            ->where('columns.main.0.component', 'Faq')
+            ->where('columns.main.0.paddingPercentage', 8)
+            ->where('columns.main.0.props', ['heading' => 'پرسش‌های دوره‌ها', 'items' => $items]));
     }
 }

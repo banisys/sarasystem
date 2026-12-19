@@ -18,6 +18,10 @@ class Widgets
         return collect([
             HeroBannerWidget::class,
             FeatureCardsWidget::class,
+            TextImageWidget::class,
+            CallToActionWidget::class,
+            LinkListWidget::class,
+            ContactWidget::class,
             FaqWidget::class,
             HtmlWidget::class,
         ])->mapWithKeys(fn (string $widget): array => [$widget::type() => $widget])->all();
@@ -65,17 +69,33 @@ class Widgets
     }
 
     /**
-     * Stored content → what the public page renders: each column of the
-     * page's layout (ADR 0240), with its widgets in order. Hidden widgets and
-     * unknown types (e.g. of a removed widget) are skipped.
+     * Stored content → what the public page renders: the main column's
+     * widgets and each sidebar's, or null for a switched-off sidebar
+     * (ADR 0242). Hidden widgets and unknown types (e.g. of a removed widget)
+     * are skipped.
      *
-     * @return list<list<array{component: string, title: string|null, paddingPercentage: float, paddingTopPercentage: float, paddingBottomPercentage: float, props: array<string, mixed>}>>
+     * @return array{main: list<array<string, mixed>>, rightSidebar: list<array<string, mixed>>|null, leftSidebar: list<array<string, mixed>>|null}
      */
     public static function render(Page $page): array
     {
+        $shown = $page->shownColumnWidgets();
+
+        return [
+            'main' => static::renderColumn($page, $shown['content']),
+            'rightSidebar' => isset($shown['right_sidebar_content']) ? static::renderColumn($page, $shown['right_sidebar_content']) : null,
+            'leftSidebar' => isset($shown['left_sidebar_content']) ? static::renderColumn($page, $shown['left_sidebar_content']) : null,
+        ];
+    }
+
+    /**
+     * @param  array<array{type?: string, data?: array<string, mixed>}>  $content
+     * @return list<array{component: string, title: string|null, paddingPercentage: float, paddingTopPercentage: float, paddingBottomPercentage: float, props: array<string, mixed>}>
+     */
+    private static function renderColumn(Page $page, array $content): array
+    {
         $widgets = static::all();
 
-        return array_map(fn (array $content): array => collect($content)
+        return collect($content)
             ->filter(fn (array $item): bool => isset($widgets[$item['type'] ?? '']) && Widget::isVisible($item['data'] ?? []))
             ->map(function (array $item) use ($widgets, $page): array {
                 $data = $item['data'] ?? [];
@@ -90,6 +110,6 @@ class Widgets
                 ];
             })
             ->values()
-            ->all(), $page->columnWidgets());
+            ->all();
     }
 }

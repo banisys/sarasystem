@@ -61,6 +61,7 @@ class HeroBannerWidgetTest extends TestCase
             ])
             ->callMountedAction()
             ->assertHasNoActionErrors()
+            ->call('save')
             ->assertHasNoFormErrors();
 
         $content = $page->refresh()->content;
@@ -76,6 +77,7 @@ class HeroBannerWidgetTest extends TestCase
                 'padding_percentage' => '5.5',
             ])
             ->assertHasNoActionErrors()
+            ->call('save')
             ->assertHasNoFormErrors();
 
         $content[1]['data']['description'] = 'متن ویرایش‌شده';
@@ -101,16 +103,16 @@ class HeroBannerWidgetTest extends TestCase
             ],
         ];
         $page->update(['content' => [['type' => 'hero-banner', 'data' => $data]]]);
-        $imageUrl = route('site.hero-banner-image', [$page->id, 'banner.png']);
+        $imageUrl = route('site.page-image', [$page->id, 'banner.png']);
         $this->get('/introducing-us')->assertInertia(fn (AssertableInertia $props) => $props
             ->component('Site::Page')
-            ->where('columns.0.0.component', 'HeroBanner')
-            ->where('columns.0.0.props.heading', 'بنر سایت')
-            ->where('columns.0.0.props.sliderSide', 'right')
-            ->has('columns.0.0.props.slides', 1)
-            ->where('columns.0.0.props.slides.0', ['image' => $imageUrl, 'alt' => 'بنر', 'href' => '/about-us']));
+            ->where('columns.main.0.component', 'HeroBanner')
+            ->where('columns.main.0.props.heading', 'بنر سایت')
+            ->where('columns.main.0.props.sliderSide', 'right')
+            ->has('columns.main.0.props.slides', 1)
+            ->where('columns.main.0.props.slides.0', ['image' => $imageUrl, 'alt' => 'بنر', 'href' => '/about-us']));
         $this->get($imageUrl)->assertOk()->assertHeader('Content-Type', 'image/png');
-        $this->get(route('site.hero-banner-image', [$page->id, 'foreign.png']))->assertNotFound();
+        $this->get(route('site.page-image', [$page->id, 'foreign.png']))->assertNotFound();
 
         $page->update(['is_published' => false]);
         $this->get($imageUrl)->assertNotFound();

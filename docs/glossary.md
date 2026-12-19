@@ -51,6 +51,8 @@ Domain terms used in this project. Include the Persian term when the UI or users
 | Module | ماژول | One switchable feature of the installation (`Modules/{Name}`: classes, contracts, exams, …). A client may have only some of them; super admins switch them in «ماژول‌ها» ([ADR 0042](decisions/0042-module-manager.md)). A module can `requires` others ([ADR 0041](decisions/0041-independent-modules-per-feature-licensing.md)). |
 | Site page | صفحه | A public page of one tenant's site at a path such as `/about-us` (`Site` module, ADR 0010); the page at `/` is the tenant's home page, which every tenant has. Its content will be made of widgets. |
 | Widget | ویجت | A building block of a site page's content (HTML, …), placed in order with the page builder (ADR 0011). Not the same as a Filament dashboard widget. |
+| Page sidebar | سایدبار | A narrower widget column to the right or left of a site page's main column, switched on or off per page ([ADR 0242](decisions/0242-site-page-sidebars.md)). |
+| Call to action | دعوت به اقدام | A page widget: a colored band with a heading and one or two buttons that ask the visitor to act, e.g. register ([ADR 0243](decisions/0243-content-widgets.md)). |
 | Site menu | منو | A named tree of links of one tenant's site (to its pages, to any address, or a title over a submenu), made in «وب‌سایت → منوها» and chosen per tenant in the tenants list («منوی سایت»), shown in that tenant's site header (ADR 0012). |
 | Page builder | صفحه‌ساز | The admin screen where a site page's widgets are added and ordered (`pages/{id}/builder`, ADR 0011). |
 | Impersonation | ورود با حساب کاربر | A super admin temporarily logged in as another user, with a way back to their own account (ADR 0008). |

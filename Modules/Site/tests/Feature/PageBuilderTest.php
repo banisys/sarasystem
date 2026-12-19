@@ -15,6 +15,7 @@ use Modules\Site\Filament\Resources\SitePages\PageResource;
 use Modules\Site\Filament\Resources\SitePages\Pages\PageBuilder;
 use Modules\Site\Models\Page;
 use Modules\Site\Widgets\HeroBannerWidget;
+use Modules\Site\Widgets\Widgets;
 use PHPUnit\Framework\Attributes\TestWith;
 use Tests\Concerns\InteractsWithTenants;
 use Tests\TestCase;
@@ -47,10 +48,17 @@ class PageBuilderTest extends TestCase
         Livewire::test(PageBuilder::class, ['record' => $destination->id])
             ->callAction('importWidgets', ['source_url' => $source->url().'?ref=test#top'])
             ->assertHasNoActionErrors()
-            ->assertNotified('ویجت‌ها درون‌ریزی شدند.')
-            ->assertSeeHtmlInOrder(['<bdi>ویجت موجود</bdi>', '<bdi>ویجت اول</bdi>', '<bdi>ویجت مخفی</bdi>']);
+            ->assertNotified('ویجت‌ها درون‌ریزی شدند. برای ماندگاری، تغییرات را ذخیره کنید.')
+            ->assertSeeHtmlInOrder(['<bdi>ویجت موجود</bdi>', '<bdi>ویجت اول</bdi>', '<bdi>ویجت مخفی</bdi>'])
+            // Imported widgets wait in the form for «ذخیره تغییرات».
+            ->tap(fn () => $this->assertEquals([$existingWidget], $destination->refresh()->content))
+            ->call('save')
+            ->assertHasNoFormErrors();
 
-        $this->assertEquals([$existingWidget, ...$sourceWidgets], $destination->refresh()->content);
+        // Saved through the form, so each widget also gets its default fields.
+        $saved = array_column($destination->refresh()->content, 'data');
+        $this->assertSame(['ویجت موجود', 'ویجت اول', 'ویجت مخفی'], array_column($saved, 'title'));
+        $this->assertSame([true, true, false], array_column($saved, 'is_visible'));
         $this->assertFalse($destination->is_published);
         $this->assertEquals($sourceWidgets, $source->refresh()->content);
     }
@@ -75,13 +83,16 @@ class PageBuilderTest extends TestCase
         $source->update(['content' => [['type' => 'hero-banner', 'data' => [
             'title' => 'بنر',
             'heading' => 'عنوان',
+            'slider_side' => 'left',
             'slides' => [['image' => $sourceImage, 'alt' => 'چشم‌انداز']],
         ]]]]);
 
         Livewire::test(PageBuilder::class, ['record' => $destination->id])
             ->callAction('importWidgets', ['source_url' => PageResource::getUrl('builder', ['record' => $source], tenant: $sourceTenant)])
             ->assertHasNoActionErrors()
-            ->assertSee('بنر');
+            ->assertSee('بنر')
+            ->call('save')
+            ->assertHasNoFormErrors();
 
         $slide = $destination->refresh()->content[0]['data']['slides'][0];
         $disk = Storage::disk('local');
@@ -89,7 +100,7 @@ class PageBuilderTest extends TestCase
         $this->assertSame(HeroBannerWidget::imageDirectory($destination), dirname($slide['image']));
         $this->assertSame($disk->get($sourceImage), $disk->get($slide['image']));
         $this->assertSame($sourceImage, $source->refresh()->content[0]['data']['slides'][0]['image']);
-        $this->get(route('site.hero-banner-image', [$destination->id, basename($slide['image'])]))->assertOk();
+        $this->get(route('site.page-image', [$destination->id, basename($slide['image'])]))->assertOk();
     }
 
     public function test_public_and_builder_urls_cannot_import_another_branch_without_its_page_permission(): void
@@ -152,14 +163,14 @@ class PageBuilderTest extends TestCase
 
         Livewire::test(PageBuilder::class, ['record' => $destination->id])
             ->callAction('importWidgets', ['source_url' => $source->url()])
-            ->assertHasActionErrors(['source_url' => 'کپی یکی از تصاویر بنر انجام نشد. تصویر را در صفحهٔ مبدأ بررسی کنید.']);
+            ->assertHasActionErrors(['source_url' => 'کپی یکی از تصاویر ویجت‌ها انجام نشد. تصویر را در صفحهٔ مبدأ بررسی کنید.']);
 
         $this->assertSame([], $destination->refresh()->content);
         $this->assertSame([], $disk->allFiles(HeroBannerWidget::imageDirectory($destination)));
         $disk->assertExists($directory.'/available.png');
     }
 
-    public function test_a_stale_builder_cannot_overwrite_widget_changes_by_importing(): void
+    public function test_a_stale_builder_cannot_save_over_widget_changes_after_importing(): void
     {
         $tenant = Tenant::factory()->create();
         $this->actingInPanel(User::factory()->superAdmin()->create(), $tenant);
@@ -170,86 +181,83 @@ class PageBuilderTest extends TestCase
         $destination->update(['content' => $newContent]);
 
         $builder->callAction('importWidgets', ['source_url' => $source->url()])
+            ->assertHasNoActionErrors()
+            ->call('save')
             ->assertHasErrors(['data.content']);
 
         $this->assertEquals($newContent, $destination->refresh()->content);
     }
 
-    public function test_widgets_go_into_the_chosen_column_and_the_site_shows_the_columns(): void
+    public function test_widgets_go_into_their_column_and_only_switched_on_sidebars_show_on_the_site(): void
     {
         Builder::fake();
         $tenant = Tenant::factory()->create();
         $tenant->makePrimary();
         $this->actingInPanel(User::factory()->superAdmin()->create(), $tenant);
-        $page = Page::factory()->for($tenant)->create(['path' => '/columns', 'content' => [self::htmlWidget('اول')]]);
-
-        Livewire::test(PageBuilder::class, ['record' => $page->id])
-            ->assertSet('data.column_count', 1)
-            ->set('data.column_count', 2)
-            ->assertHasNoErrors()
-            ->callAction(
-                TestAction::make('add')->schemaComponent('second_column_content')->arguments(['block' => 'html']),
-                ['title' => 'دوم', 'html' => '<p>دوم</p>'],
-            )
-            ->assertHasNoActionErrors();
-
-        $page->refresh();
-        $this->assertSame(2, $page->column_count);
-        $this->assertSame(['اول'], array_column(array_column($page->content, 'data'), 'title'));
-        $this->assertSame(['دوم'], array_column(array_column($page->second_column_content, 'data'), 'title'));
-
-        $this->get('/columns')
-            ->assertOk()
-            ->assertInertia(fn (AssertableInertia $inertia) => $inertia
-                ->has('columns', 2)
-                ->where('columns.0.0.props.html', '<p>محتوا</p>')
-                ->where('columns.1.0.props.html', '<p>دوم</p>'));
-    }
-
-    public function test_narrowing_the_layout_moves_widgets_of_removed_columns_to_the_end_of_the_last_column(): void
-    {
-        $tenant = Tenant::factory()->create();
-        $this->actingInPanel(User::factory()->superAdmin()->create(), $tenant);
         $page = Page::factory()->for($tenant)->create([
-            'column_count' => 3,
-            'content' => [self::htmlWidget('اول')],
-            'second_column_content' => [self::htmlWidget('دوم')],
-            'third_column_content' => [self::htmlWidget('سوم')],
+            'path' => '/columns',
+            'content' => [self::htmlWidget('اصلی')],
+            'left_sidebar_content' => [self::htmlWidget('چپ')],
         ]);
 
+        // Both sidebars are always in the builder, even when switched off.
+        $this->get(PageResource::getUrl('builder', ['record' => $page], tenant: $tenant))
+            ->assertOk()
+            ->assertSeeInOrder(['سایدبار راست', 'محتوای اصلی', 'سایدبار چپ']);
+
+        $rendered = Widgets::render($page);
+        $this->assertNull($rendered['rightSidebar']);
+        $this->assertNull($rendered['leftSidebar']);
+        $this->assertSame('<p>محتوا</p>', $rendered['main'][0]['props']['html']);
+
         Livewire::test(PageBuilder::class, ['record' => $page->id])
-            ->set('data.column_count', 2)
-            ->assertHasNoErrors()
-            ->assertSeeHtmlInOrder(['<bdi>دوم</bdi>', '<bdi>سوم</bdi>'])
-            ->set('data.column_count', 1)
-            ->assertHasNoErrors();
+            ->set('data.has_right_sidebar', true)
+            ->callAction(
+                TestAction::make('add')->schemaComponent('right_sidebar_content')->arguments(['block' => 'html']),
+                ['title' => 'راست', 'html' => '<p>راست</p>'],
+            )
+            ->assertHasNoActionErrors()
+            ->call('save')
+            ->assertHasNoFormErrors();
 
         $page->refresh();
-        $this->assertSame(1, $page->column_count);
-        $this->assertSame(['اول', 'دوم', 'سوم'], array_column(array_column($page->content, 'data'), 'title'));
-        $this->assertSame([], $page->second_column_content);
-        $this->assertSame([], $page->third_column_content);
+        $this->assertTrue($page->has_right_sidebar);
+        $this->assertFalse($page->has_left_sidebar);
+        $this->assertSame(['راست'], array_column(array_column($page->right_sidebar_content, 'data'), 'title'));
+        // A switched-off sidebar keeps its widgets.
+        $this->assertSame(['چپ'], array_column(array_column($page->left_sidebar_content, 'data'), 'title'));
+
+        $this->get('/columns')->assertInertia(fn (AssertableInertia $inertia) => $inertia
+            ->where('columns.rightSidebar.0.props.html', '<p>راست</p>')
+            ->where('columns.leftSidebar', null)
+            ->has('columns.main', 1));
     }
 
-    public function test_import_keeps_source_columns_and_puts_extra_ones_into_the_last_destination_column(): void
+    public function test_import_copies_the_shown_columns_and_switches_on_the_sidebars_it_fills(): void
     {
         $tenant = Tenant::factory()->create();
         $this->actingInPanel(User::factory()->superAdmin()->create(), $tenant);
-        $destination = Page::factory()->for($tenant)->create(['column_count' => 2, 'content' => [self::htmlWidget('مقصد')]]);
+        $destination = Page::factory()->for($tenant)->create(['content' => [self::htmlWidget('مقصد')]]);
         $source = Page::factory()->for($tenant)->create([
-            'column_count' => 3,
-            'content' => [self::htmlWidget('اول')],
-            'second_column_content' => [self::htmlWidget('دوم')],
-            'third_column_content' => [self::htmlWidget('سوم')],
+            'content' => [self::htmlWidget('اصلی')],
+            'has_right_sidebar' => true,
+            'right_sidebar_content' => [self::htmlWidget('راست')],
+            'has_left_sidebar' => false,
+            'left_sidebar_content' => [self::htmlWidget('چپ خاموش')],
         ]);
 
         Livewire::test(PageBuilder::class, ['record' => $destination->id])
             ->callAction('importWidgets', ['source_url' => $source->url()])
-            ->assertHasNoActionErrors();
+            ->assertHasNoActionErrors()
+            ->call('save')
+            ->assertHasNoFormErrors();
 
         $destination->refresh();
-        $this->assertSame(['مقصد', 'اول'], array_column(array_column($destination->content, 'data'), 'title'));
-        $this->assertSame(['دوم', 'سوم'], array_column(array_column($destination->second_column_content, 'data'), 'title'));
+        $this->assertSame(['مقصد', 'اصلی'], array_column(array_column($destination->content, 'data'), 'title'));
+        $this->assertTrue($destination->has_right_sidebar);
+        $this->assertSame(['راست'], array_column(array_column($destination->right_sidebar_content, 'data'), 'title'));
+        $this->assertFalse($destination->has_left_sidebar);
+        $this->assertSame([], $destination->left_sidebar_content);
     }
 
     /** @return array{type: string, data: array{title: string, is_visible: bool, html: string}} */

@@ -4,11 +4,15 @@ namespace Modules\Site\Http\Controllers;
 
 use Illuminate\Support\Facades\Storage;
 use Modules\Site\Models\Page;
-use Modules\Site\Widgets\HeroBannerWidget;
 use Modules\Site\Widgets\Widget;
+use Modules\Site\Widgets\Widgets;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
-class HeroBannerImageController
+/**
+ * A widget image of a published page. Only images that a visible widget of
+ * a shown column refers to are served (ADR 0243).
+ */
+class PageImageController
 {
     public function __invoke(int $page, string $filename): StreamedResponse
     {
@@ -17,14 +21,15 @@ class HeroBannerImageController
             ->whereHas('tenant', fn ($query) => $query->active())
             ->findOrFail($page);
 
-        $path = HeroBannerWidget::imageDirectory($publishedPage).'/'.$filename;
-        $isVisibleSlide = collect($publishedPage->allWidgets())
-            ->contains(fn (array $widget): bool => ($widget['type'] ?? null) === HeroBannerWidget::type()
+        $path = Widget::imageDirectory($publishedPage).'/'.$filename;
+        $widgets = Widgets::all();
+        $isShownImage = collect(array_merge(...array_values($publishedPage->shownColumnWidgets())))
+            ->contains(fn (array $widget): bool => isset($widgets[$widget['type'] ?? ''])
                 && Widget::isVisible($widget['data'] ?? [])
-                && in_array($path, array_column($widget['data']['slides'] ?? [], 'image'), true));
+                && in_array($path, $widgets[$widget['type']]::imagePaths($widget['data'] ?? []), true));
 
         $disk = Storage::disk('local');
-        abort_unless($isVisibleSlide && $disk->fileExists($path), 404);
+        abort_unless($isShownImage && $disk->fileExists($path), 404);
 
         return $disk->response($path, headers: [
             'Cache-Control' => 'public, max-age=300',

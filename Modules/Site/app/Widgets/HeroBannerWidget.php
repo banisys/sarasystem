@@ -2,7 +2,7 @@
 
 namespace Modules\Site\Widgets;
 
-use Filament\Forms\Components\FileUpload;
+use Closure;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -14,8 +14,6 @@ use Modules\Site\Models\Page;
 
 class HeroBannerWidget extends Widget
 {
-    public const IMAGE_NAME = '[a-zA-Z0-9_-]+\.(?:jpg|jpeg|png|webp|gif|avif)';
-
     public static function type(): string
     {
         return 'hero-banner';
@@ -67,15 +65,8 @@ class HeroBannerWidget extends Widget
             Repeater::make('slides')
                 ->label('تصاویر اسلایدر')
                 ->schema([
-                    FileUpload::make('image')
+                    self::imageUpload('image')
                         ->label('تصویر بنر')
-                        ->image()
-                        ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/avif'])
-                        ->disk('local')
-                        ->directory(fn (Page $record): string => self::imageDirectory($record))
-                        ->visibility('private')
-                        ->preventFilePathTampering(allowFilePathUsing: fn (string $file, Page $record): bool => self::imageName($file, $record) !== null)
-                        ->maxSize(12288)
                         ->required()
                         ->columnSpanFull(),
                     TextInput::make('alt')->label('متن جایگزین تصویر')->maxLength(255),
@@ -94,10 +85,10 @@ class HeroBannerWidget extends Widget
     {
         $slides = collect($data['slides'] ?? [])
             ->map(function (array $slide) use ($page): ?array {
-                $filename = self::imageName((string) ($slide['image'] ?? ''), $page);
+                $image = self::imageUrl($slide['image'] ?? null, $page);
 
-                return $filename === null ? null : [
-                    'image' => route('site.hero-banner-image', ['page' => $page->getKey(), 'filename' => $filename]),
+                return $image === null ? null : [
+                    'image' => $image,
                     'alt' => $slide['alt'] ?? '',
                     'href' => self::safeHref($slide['href'] ?? null),
                 ];
@@ -121,17 +112,15 @@ class HeroBannerWidget extends Widget
         ];
     }
 
-    public static function imageDirectory(Page $page): string
+    public static function imagePaths(array $data): array
     {
-        return 'site/hero-banners/'.$page->getKey();
+        return array_values(array_filter(array_map(fn (array $slide): string => (string) ($slide['image'] ?? ''), $data['slides'] ?? [])));
     }
 
-    public static function imageName(string $path, Page $page): ?string
+    public static function mapImagePaths(array $data, Closure $map): array
     {
-        $filename = basename($path);
+        $data['slides'] = array_map(fn (array $slide): array => [...$slide, 'image' => $map((string) ($slide['image'] ?? ''))], $data['slides'] ?? []);
 
-        return $path === self::imageDirectory($page).'/'.$filename && preg_match('~\A'.self::IMAGE_NAME.'\z~', $filename)
-            ? $filename
-            : null;
+        return $data;
     }
 }
